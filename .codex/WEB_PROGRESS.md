@@ -1,7 +1,31 @@
 # Drishti frontend progress
 
-- C0 rebuilt locally on `web`. Five URL-backed workspaces, collapsible sidebar, keyboard ISIN search, URL-backed as-of date, config drawer, and disconnected states.
-- C1 implemented a typed valuation and chart kit, with a component preview at `/components` and render tests. ECharts loads on demand. The guided tour walks through the disconnected workspace.
-- The starter uses the project design tokens. Approved mockups and the real data layouts will be integrated in the corresponding page milestones.
-- I1 is blocked on the M2 backend commit with OpenAPI 1.0.0 and the contract-owned JSON fixtures. The local OpenAPI file is still an outline and `contracts/fixtures/` is empty.
-- Local commits only. The worktree has no Git remote configured. The original `web-c0` tag refers to the discarded scaffold.
+## Web C1 — Component kit: DONE (pushed `web`, tag `web-c1`)
+
+Built: typed local-prop valuation components, lazy ECharts wrapper, empty and insufficient-data states, route-backed component preview, and guided-tour controls.
+
+Checks: lint, typecheck, 16 Vitest tests, and Vite build all pass. The production build reports the expected lazy ECharts chunk; no new dependencies were added.
+
+Contract requests: none. The backend contract and fixtures are not present yet, so the UI keeps explicit disconnected states and does not fabricate metrics.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+## Web C0 — Shell: DONE (pushed `web`, tag `web-c0`)
+
+Built: Vite scaffold, pinned toolchain, Drishti shell, five URL-backed workspaces, collapsible sidebar, keyboard ISIN search, URL-backed as-of date, Live config drawer shell, status bar, routing, and project tokens.
+
+Checks: lint, typecheck, 16 Vitest tests, and Vite build all pass.
+
+Contract requests: none.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C2 — Bond Valuation and Home market card, starting now when the contract/fixtures integration point appears.
