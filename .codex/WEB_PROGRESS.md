@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C8 — Final verification: DONE (pushed `web`, tag `web-c8`)
+
+Built: no additional owner-requested changes; final scope, lint, typecheck, test, build, and forbidden-pattern verification.
+
+Checks: lint ✓ · typecheck ✓ · 32 Vitest tests ✓ · build ✓ · `git diff --check` ✓ · forbidden patterns none · worktree clean. Build output: 129.63 KB gzip initial app chunk, 190.61 KB gzip lazy ECharts chunk.
+
+Contract requests: none. `m2-contract`, `m8-api`, and `WEB_AUDIT.md` were not present during this session, so contract-backed fixture/live verification remains pending backend integration.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: none; `WEB_AUDIT.md` was absent.
+
+Next: owner integration when `m2-contract`/`m8-api` and audit findings arrive.
+
 ## Web C7 — Guided tour and accessibility polish: DONE (pushed `web`, tag `web-c7`)
 
 Built: 10-step URL-backed guided tour aligned to Home, Bond, Calibration, Crisis and Live Config anchors; target highlighting/scrolling with reduced-motion handling; dialog Escape handling; and explicit tour anchors on shell panels.
