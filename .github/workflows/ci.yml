@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main, web]
+  pull_request:
+
+jobs:
+  python:
+    if: github.ref_name != 'web'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          version: 0.13.12
+      - run: uv lock --check
+      - run: uv sync --locked
+      - run: uv run ruff check src tests
+      - run: uv run mypy
+      - run: uv run pytest -q --hypothesis-profile=ci --cov
+
+  run-budget:
+    if: github.ref_name != 'web'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Cold docker build and pipeline run must finish in under 180 s
+        run: |
+          start=$(date +%s)
+          docker build -t yubi-p2 .
+          docker run --rm -e YUBI__runtime__serve=false yubi-p2
+          seconds=$(( $(date +%s) - start ))
+          echo "time-run seconds: $seconds"
+          test "$seconds" -le 180
+
+  web-scope:
+    if: github.ref_name == 'web'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: The web branch may only touch src/web and .codex
+        run: |
+          outside=$(git diff --name-only origin/main...HEAD | grep -v -e '^src/web/' -e '^\.codex/' || true)
+          if [ -n "$outside" ]; then echo "$outside"; exit 1; fi

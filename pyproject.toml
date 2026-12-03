@@ -1,0 +1,70 @@
+[project]
+name = "drishti-valuation"
+version = "0.1.0"
+description = "Drishti: illiquid Indian corporate-bond valuation with calibrated, backtested intervals"
+requires-python = "==3.12.*"
+dependencies = [
+    "duckdb==2.0.1",
+    "fastapi==0.165.1",
+    "lightgbm==4.7.0",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "pyarrow==26.0.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pyyaml==6.0.4",
+    "scipy==1.18.1",
+    "uvicorn==0.55.0",
+]
+
+[build-system]
+requires = ["uv_build==0.13.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "valuation"
+module-root = "src"
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "hypothesis==6.170.27",
+    "mypy==2.4.1",
+    "pandas-stubs==3.1.2.261202",
+    "pytest==9.2.0",
+    "pytest-benchmark==5.3.1",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+    "types-pyyaml==6.0.12.20261122",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "B", "UP", "SIM", "RET", "ARG", "ERA", "T20"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src"
+packages = ["valuation"]
+
+[[tool.mypy.overrides]]
+module = ["lightgbm.*", "scipy.*", "duckdb.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["src/valuation"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true

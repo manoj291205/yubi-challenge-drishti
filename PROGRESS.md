@@ -1,0 +1,64 @@
+# Progress
+
+Status: `[ ]` todo · `[~]` in progress · `[x]` done (tag pushed and verified) · `[-]` cut (stated limitation)
+
+Clock check: compare against CLAUDE.md §6.1 at every session start.
+
+## Claude track (main)
+### Stage A · Engine → Gate 1
+- [x] M0 skeleton · Thu 18:30–21:30 · `m0-skeleton`
+- [ ] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
+- [ ] M2 contract freeze · Fri 08:00–10:00 · `m2-contract` · **I1 10:00**
+- [ ] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
+- [ ] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
+- [ ] CP1 Opus checkpoint · Fri 16:30–17:30
+- [ ] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
+- [ ] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
+- [ ] **Gate 1** (owner)
+
+### Stage B · Proof + API → Gate 2
+
+- [ ] M7 backtest + stats + crisis · Sat 08:00–11:30 · `m7-backtest`
+- [ ] CP2 Opus checkpoint · Sat 11:30–12:30
+- [ ] M8 real API + live config + live feed · Sat 12:30–15:30 · `m8-api` · **I2 15:30**
+- [ ] M9 invariants + stress + benchmarks · Sat 15:30–19:00 · `m9-invariants` · **must-haves complete**
+- [ ] **Gate 2** (owner) + I3 merge `web` → `main`
+
+### Stage C · Ship → Final gate
+
+- [ ] M10 Docker+frontend, e2e · Sat 19:00–21:00 · `m10-integration` · **I3 19:00**
+- [ ] M11 hardening + rehearsal · Sat 21:00–02:00 · `m11-hardening` (no new features)
+- [ ] M12 docs + defense pack · Sun 07:30–10:00 · `m12-docs` · **I4 10:00**
+- [ ] CP3 final audit + code freeze · Sun 10:00–11:00 · `v1.0-freeze`
+- [ ] **Final gate** (owner)
+- [ ] Submission commit + submit · by Sun 14:00 · `submission`
+
+## Design (D0, parallel Claude session; `docs/design/`)
+- [ ] tokens.md · [ ] 01 Home · [ ] 02 Bond · [ ] 03 Calibration · [ ] 04 Crisis · [ ] 05 Batch · [ ] Config panel
+- [ ] Owner approved core pages (Fri 09:00) · [ ] Crisis + Config approved (Sat 09:00) · [ ] committed at M2
+
+## Codex track (branch `web`; Codex updates `.codex/WEB_PROGRESS.md`, owner mirrors here)
+- [ ] C0 scaffold · [ ] C1 component kit · [ ] C2 Bond Valuation + Home market card · [ ] C3 Calibration + Batch
+- [ ] C4 Crisis Replay · [ ] C5 Live config panel · [ ] C6 live API · [ ] C7 Home proof tiles + guided tour + polish · [ ] C8 fixes / freeze
+
+## Invariant tests (CLAUDE.md §3.15)
+I1 [ ] I2 [ ] I3 [ ] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I12 [ ] I13 [ ] I14 [ ] I15 [ ] I16 [ ] I17 [ ] I18 [ ] I19 [ ] I20 [ ] I21 [ ] I22 [ ]
+
+## Cuts taken
+(none)
+
+## Latest numbers (filled from real runs only)
+| Metric | Value | Source |
+|---|---|---|
+| `make run` cold seconds | — | CI time-run |
+| Pipeline seconds | — | `/health` |
+| 90% coverage (all) | — | artifacts/calibration.json |
+| Worst cell gap | — | same |
+| Crisis min rolling coverage split / tracker | — | artifacts/crisis.json |
+| Median MAE vs B0 / B1 / B2 (bp) | — | artifacts/backtest.json |
+
+## Log (one line per milestone: tag · tests · audit verdict · pipeline seconds)
+- M0 · `m0-skeleton` · 29 tests, ruff + mypy strict clean, coverage 96% · Opus step audit: FAIL on first pass (config hash differed Windows vs Linux; fixed, logged A-5, plus non-blocking items), mandate-checker: only M-3 open (invariant tests start M1) · cold docker build + run 67 s, pipeline < 1 s
+
+## Gate reports
+(append each §7 gate report summary)
