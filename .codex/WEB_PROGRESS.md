@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C5 — Config and quote foundations: DONE (pushed `web`, tag `web-c5`)
+
+Built: Live Config slide-in content with judge preset and alpha input, explicit unavailable/apply-disabled state, Quote Checker price/yield controls, rich/cheap/inside/no-band verdict logic, and Bond integration.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass. No dependency changes.
+
+Contract requests: none. `m2-contract` and `m8-api` are absent, so config mutations and quote responses remain safely unavailable.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C6 — live API integration when `m8-api` appears; until then, harden states and accessibility.
+
 ## Web C4 — Crisis Replay interaction shell: DONE (pushed `web`, tag `web-c4`)
 
 Built: typed replay state machine, play/pause/reset, 1×/2×/4× controls, scrubber, completion caption, coverage chart integration, and honest no-data state.

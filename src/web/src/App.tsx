@@ -4,6 +4,8 @@ import type { FormEvent, MouseEvent } from "react";
 import { Button } from "./components/Button";
 import { BatchWorkspace } from "./components/BatchWorkspace";
 import { CrisisWorkspace } from "./components/CrisisWorkspace";
+import { ConfigPanel } from "./components/ConfigPanel";
+import { QuoteChecker } from "./components/QuoteChecker";
 import { TourStep } from "./components/TourStep";
 import { EmptyState, ProofTile, Skeleton } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
@@ -201,7 +203,7 @@ export function App() {
           ) : route === "/bond" ? (
             <div className="bond-workspace">
               <EmptyState title={isin ?? "Find a bond"} body={isin ? "This bond’s valuation, interval, evidence and quote checker will appear when valuation data is connected." : "Enter an ISIN to open its valuation workspace."} action={!isin ? <Button onClick={() => setModal("search")}><Search size={16} aria-hidden="true" /> Search by ISIN</Button> : undefined} />
-              {isin && <div className="bond-panels"><section className="panel card" data-tour="price-hero"><h2>Price and interval</h2><p>No valuation response available.</p></section><section className="panel card" data-tour="waterfall"><h2>Why this price</h2><p>No explanation response available.</p></section><section className="panel card" data-tour="evidence"><h2>Evidence</h2><p>No evidence response available.</p></section><section className="panel card" data-tour="quote"><h2>Quote checker</h2><p>No quote-check response available.</p></section></div>}
+              {isin && <div className="bond-panels"><section className="panel card" data-tour="price-hero"><h2>Price and interval</h2><p>No valuation response available.</p></section><section className="panel card" data-tour="waterfall"><h2>Why this price</h2><p>No explanation response available.</p></section><section className="panel card" data-tour="evidence"><h2>Evidence</h2><p>No evidence response available.</p></section><section className="panel card" data-tour="quote"><QuoteChecker /></section></div>}
             </div>
           ) : route === "/batch" ? <BatchWorkspace /> : route === "/crisis" ? <CrisisWorkspace /> : route === "/calibration" ? (
             <EmptyState title="Calibration data unavailable" body="Reliability, coverage cells and statistical tests will appear when the calibration endpoint is connected." />
@@ -229,11 +231,7 @@ export function App() {
         </div>
         {modal === "config" ? (
           <>
-            <p>Connect the valuation service to preview, apply or roll back changes.</p>
-            <fieldset disabled>
-              <legend>Judge presets</legend>
-              <div className="presets"><Button>95% coverage</Button><Button>AA-only cell</Button><Button>Lower lot size</Button></div>
-            </fieldset>
+            <ConfigPanel onClose={() => setModal(null)} />
           </>
         ) : (
           <form className="search-form" onSubmit={search}>

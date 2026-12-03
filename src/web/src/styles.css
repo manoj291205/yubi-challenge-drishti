@@ -125,6 +125,14 @@
 .replay-controls select { min-height: 32px; padding: 4px; border: 1px solid #8e95a0; border-radius: 6px; }
 .crisis-workspace input[type="range"] { width: 100%; accent-color: var(--color-accent); }
 .replay-caption { color: var(--color-muted); font-size: .875rem; }
+.config-panel-content { display: grid; gap: 16px; margin-top: 8px; }
+.config-panel-content fieldset { display: grid; gap: 8px; margin: 0; }
+.config-setting input { width: 140px; min-height: 36px; padding: 6px; border: 1px solid #8e95a0; border-radius: 6px; font-family: var(--font-mono); }
+.config-setting small { color: var(--color-muted); }
+.config-actions { display: flex; justify-content: end; gap: 8px; }
+.quote-checker { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.quote-checker label { display: grid; gap: 6px; }.quote-checker input { min-height: 36px; padding: 6px; border: 1px solid #8e95a0; border-radius: 6px; font-family: var(--font-mono); }
+.quote-mode { display: flex; gap: 8px; }.quote-result { padding: 10px; border-radius: 6px; }.quote-result--rich, .quote-result--cheap { background: #fff1cf; }.quote-result--inside { background: #e5f6eb; }.quote-result--no_band { background: #f3eeeb; }
 
 @media (max-width: 960px) {
   .workspace, .workspace--collapsed { grid-template-columns: 64px minmax(0, 1fr); }
