@@ -119,6 +119,12 @@
 .batch-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; color: var(--color-muted); font-size: .875rem; }
 .batch-errors { display: grid; gap: 6px; margin-top: 16px; padding-left: 20px; color: #9c2525; font-size: .875rem; }
 .bond-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crisis-workspace { display: grid; gap: 12px; }
+.replay-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+.replay-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.replay-controls select { min-height: 32px; padding: 4px; border: 1px solid #8e95a0; border-radius: 6px; }
+.crisis-workspace input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+.replay-caption { color: var(--color-muted); font-size: .875rem; }
 
 @media (max-width: 960px) {
   .workspace, .workspace--collapsed { grid-template-columns: 64px minmax(0, 1fr); }

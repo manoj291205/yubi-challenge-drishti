@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C4 — Crisis Replay interaction shell: DONE (pushed `web`, tag `web-c4`)
+
+Built: typed replay state machine, play/pause/reset, 1×/2×/4× controls, scrubber, completion caption, coverage chart integration, and honest no-data state.
+
+Checks: lint, typecheck, 29 Vitest tests, and Vite build all pass. The ECharts runtime remains lazy-loaded.
+
+Contract requests: none. `m2-contract` is still absent; replay frames are supplied only through typed props.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C5 — Live config and quote-checker foundations, starting now.
+
 ## Web C3 — Calibration and batch foundation: DONE (pushed `web`, tag `web-c3`)
 
 Built: client-side batch CSV parser with optional header support, 5,000-row guard, normalized ISINs, line-specific validation errors, Batch workspace, and explicit Calibration/Bond/Batch unavailable states.
