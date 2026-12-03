@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C7 — Guided tour and accessibility polish: DONE (pushed `web`, tag `web-c7`)
+
+Built: 10-step URL-backed guided tour aligned to Home, Bond, Calibration, Crisis and Live Config anchors; target highlighting/scrolling with reduced-motion handling; dialog Escape handling; and explicit tour anchors on shell panels.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass. Initial app chunk is 129.63 KB gzip; ECharts remains lazy-loaded at 190.61 KB gzip.
+
+Contract requests: none. Live fixture data remains blocked on the missing backend tags; no numbers were fabricated.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C8 — final verification and owner-requested fixes only; starting now.
+
 ## Web C6 — API mode/status plumbing: DONE (pushed `web`, tag `web-c6`)
 
 Built: status bar now reflects the configured fixtures/live mode and shared response metadata (`config_hash`, `as_of`, `pipeline_seconds`); the API hook updates metadata on successful responses.

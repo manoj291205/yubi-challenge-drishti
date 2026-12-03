@@ -23,14 +23,16 @@ const workspace = {
 };
 
 const tour = [
-  { route: "/", title: "Overview", copy: "Start with the valuation method and market overview." },
-  { route: "/", title: "Market context", copy: "The market panel will show spreads by sector and rating once market data is available." },
-  { route: "/bond", title: "Find a bond", copy: "Use bond search or enter an ISIN directly." },
-  { route: "/bond", title: "Inspect the evidence", copy: "Bond Valuation will connect each estimate to comparable trades and a price interval." },
-  { route: "/calibration", title: "Check interval coverage", copy: "Calibration Lab will show how often observed trades fall inside the interval." },
-  { route: "/crisis", title: "Replay a shock", copy: "Crisis Replay will compare fixed and adaptive intervals as new trades arrive." },
-  { route: "/batch", title: "Review a portfolio", copy: "Batch Valuation is the workspace for valuing holdings together." },
-  { route: "/batch", title: "Review runtime controls", copy: "Live config will support preview, apply and rollback when the valuation service is connected." },
+  { route: "/", targetSelector: '[data-tour="home-hero"]', title: "Overview", copy: "Drishti prices bonds that rarely trade, with a range you can check." },
+  { route: "/", targetSelector: '[data-tour="proof-tiles"]', title: "Proof tiles", copy: "Three claims, each linked to its proof." },
+  { route: "/", targetSelector: '[data-tour="market-heatmap"]', title: "Market today", copy: "Today's market by sector and rating." },
+  { route: "/bond", targetSelector: '[data-tour="price-hero"]', title: "Price hero", copy: "Fair price, interval and action tier." },
+  { route: "/bond", targetSelector: '[data-tour="priced-like"]', title: "Priced like", copy: "A priced-like warning appears when the market grade differs." },
+  { route: "/bond", targetSelector: '[data-tour="waterfall"]', title: "Why this price", copy: "Last trade, market move and model adjustment." },
+  { route: "/bond", targetSelector: '[data-tour="quote-checker"]', title: "Quote checker", copy: "Check a platform quote against the interval." },
+  { route: "/calibration", targetSelector: '[data-tour="calibration"]', title: "Calibration", copy: "Promised versus delivered coverage." },
+  { route: "/crisis", targetSelector: '[data-tour="crisis-race"]', title: "Crisis replay", copy: "Watch the static and adaptive intervals through a shock." },
+  { route: "/", targetSelector: '[data-tour="config"]', title: "Live config", copy: "Switch to 95% coverage when the live config endpoint is connected." },
 ] as const;
 
 export function App() {
@@ -171,7 +173,7 @@ export function App() {
           {showComponents ? <Suspense fallback={<Skeleton label="Loading component preview" />}><ComponentPreview /></Suspense> : route === "/" ? (
             <>
               <div className="overview-grid">
-                <section className="panel methodology">
+              <section className="panel methodology" data-tour="home-hero">
                   <h2>How valuation works</h2>
                   <ol>
                     <li><strong>Last trade</strong><span>Start with the bond’s most recent eligible trade.</span></li>
@@ -180,7 +182,7 @@ export function App() {
                     <li><strong>Calibrated interval</strong><span>Check the range against subsequent trades.</span></li>
                   </ol>
                 </section>
-                <section className="panel market">
+                <section className="panel market" data-tour="market-heatmap">
                   <h2>Market today</h2>
                   <div className="market-empty">
                     <Database size={26} aria-hidden="true" />
@@ -189,7 +191,7 @@ export function App() {
                   </div>
                 </section>
               </div>
-              <section className="research" aria-labelledby="research-title">
+              <section className="research" aria-labelledby="research-title" data-tour="proof-tiles">
                 <h2 id="research-title">Valuation evidence</h2>
                 <div className="evidence-grid">
                   {([
@@ -205,10 +207,10 @@ export function App() {
           ) : route === "/bond" ? (
             <div className="bond-workspace">
               <EmptyState title={isin ?? "Find a bond"} body={isin ? "This bond’s valuation, interval, evidence and quote checker will appear when valuation data is connected." : "Enter an ISIN to open its valuation workspace."} action={!isin ? <Button onClick={() => setModal("search")}><Search size={16} aria-hidden="true" /> Search by ISIN</Button> : undefined} />
-              {isin && <div className="bond-panels"><section className="panel card" data-tour="price-hero"><h2>Price and interval</h2><p>No valuation response available.</p></section><section className="panel card" data-tour="waterfall"><h2>Why this price</h2><p>No explanation response available.</p></section><section className="panel card" data-tour="evidence"><h2>Evidence</h2><p>No evidence response available.</p></section><section className="panel card" data-tour="quote"><QuoteChecker /></section></div>}
+              {isin && <div className="bond-panels"><section className="panel card" data-tour="price-hero"><h2>Price and interval</h2><p>No valuation response available.</p><p data-tour="priced-like">Priced-like status unavailable.</p></section><section className="panel card" data-tour="waterfall"><h2>Why this price</h2><p>No explanation response available.</p></section><section className="panel card" data-tour="evidence"><h2>Evidence</h2><p>No evidence response available.</p></section><section className="panel card" data-tour="quote"><QuoteChecker /></section></div>}
             </div>
           ) : route === "/batch" ? <BatchWorkspace /> : route === "/crisis" ? <CrisisWorkspace /> : route === "/calibration" ? (
-            <EmptyState title="Calibration data unavailable" body="Reliability, coverage cells and statistical tests will appear when the calibration endpoint is connected." />
+            <div data-tour="calibration"><EmptyState title="Calibration data unavailable" body="Reliability, coverage cells and statistical tests will appear when the calibration endpoint is connected." /></div>
           ) : (
             <section className="panel route-empty">
               <page.icon size={26} aria-hidden="true" />
@@ -226,7 +228,7 @@ export function App() {
         </footer>
       </div>
 
-      <dialog ref={dialog} className={modal === "config" ? "dialog drawer" : "dialog"} aria-labelledby="dialog-title" onClose={() => setModal(null)}>
+      <dialog ref={dialog} className={modal === "config" ? "dialog drawer" : "dialog"} aria-labelledby="dialog-title" onClose={() => setModal(null)} onCancel={(event) => { event.preventDefault(); setModal(null); }}>
         <div className="dialog-heading">
           <h2 id="dialog-title">{modal === "config" ? "Live config" : "Search bonds"}</h2>
           <Button variant="quiet" autoFocus={modal === "config"} aria-label="Close dialog" onClick={() => setModal(null)}><X size={20} /></Button>
@@ -249,6 +251,7 @@ export function App() {
       {tourItem && (
         <TourStep title={tourItem.title} copy={tourItem.copy} step={step + 1} total={tour.length}
           onBack={() => goToStep(step - 1)} onNext={() => goToStep(step + 1)} onExit={() => goToStep(-1)}
+          targetSelector={tourItem.targetSelector}
           action={step === tour.length - 1 ? <Button onClick={() => setModal("config")}>Live config</Button> : undefined} />
       )}
     </div>

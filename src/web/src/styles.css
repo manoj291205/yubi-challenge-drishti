@@ -84,6 +84,7 @@
 .tour { position: fixed; bottom: 54px; right: 16px; width: min(380px, calc(100vw - 32px)); padding: 16px; box-shadow: 0 12px 38px #12192626; }
 .tour .dialog-heading { font-size: .875rem; color: var(--color-muted); }
 .tour p { margin-top: 8px; }
+.tour-target { outline: 3px solid #f86147; outline-offset: 5px; }
 .tour-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
 .skip-link { position: fixed; z-index: 4; left: 12px; top: 12px; padding: 8px; background: white; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
