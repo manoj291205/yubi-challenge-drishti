@@ -35,6 +35,7 @@ Do not decide an OWNER item yourself. If your task depends on one, stop: `BLOCKE
 | OQ-17 | AMFI outlier-table columns | Read as **residual maturity** buckets (≤15 d / 15–30 d / >30 d), as CRISIL does | `waterfall.outlier_bp` | The published table is ambiguous | ASSUMED |
 | OQ-19 | Convention of a quoted YTM entered in the quote checker | Treated as SEBI RFQ convention (May 2025): scheduled payment dates, no day-count adjustment, compounding `pricing.compounding_per_year` | `pricing.compounding_per_year` | Platforms may display YTM with other conventions; a mismatch shifts the verdict by a few bp | ASSUMED |
 | OQ-20 | "Priced like" grade matrix | Letter grades (notches merged), tenor buckets from `waterfall.maturity_buckets`, cells need ≥ `flags.min_matrix_trades` (10) trades; flag at ≥ 1 grade worse | `flags.*` | Grade granularity and thresholds are modelling choices; finer notches would be too sparse in synthetic data | ASSUMED |
+| OQ-21 | Month-end coupon dates | A maturity on a month-end rolls to month-end dues (30 Jun maturity gives 31 Dec coupons; 28 Feb non-leap gives 31 Aug); other days keep their day number, clamped | — | Indian same-day convention not separately sourced | ASSUMED |
 | OQ-18 | Act/Act accrual basis | Days in the coupon period, between payment dates | — | Accrual convention not separately sourced | ASSUMED |
 
 ## C. Engineering questions raised during the build

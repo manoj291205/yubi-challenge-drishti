@@ -139,8 +139,9 @@ Zero coupon (`coupon_rate == 0`): a single flow of 100 at maturity. Edge cases t
 ```
 def yearfrac_actact(a: date, b: date) → Fraction:          # Act/Act-SEBI, exact
     if b <= a: return Fraction(0) if b == a else -yearfrac_actact(b, a)
-    years = 0; end = b
-    while add_years(end, -1) >= a: end = add_years(end, -1); years += 1   # add_years: 29 Feb → 28 Feb
+    years = b.year - a.year
+    while add_years(b, -years) < a: years -= 1       # whole anniversaries counted directly from b (no drift)
+    end = add_years(b, -years)                        # add_years: 29 Feb → 28 Feb in a non-leap year
     stub_days = (end - a).days
     denom = 366 if contains_feb29(a, end) else 365      # 29 Feb in (a, end]
     return Fraction(years) + Fraction(stub_days, denom)

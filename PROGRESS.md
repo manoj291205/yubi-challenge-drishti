@@ -7,7 +7,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 ## Claude track (main)
 ### Stage A · Engine → Gate 1
 - [x] M0 skeleton · Thu 18:30–21:30 · `m0-skeleton`
-- [ ] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
+- [x] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
 - [ ] M2 contract freeze · Fri 08:00–10:00 · `m2-contract` · **I1 10:00**
 - [ ] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
 - [ ] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
@@ -42,7 +42,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [ ] C4 Crisis Replay · [ ] C5 Live config panel · [ ] C6 live API · [ ] C7 Home proof tiles + guided tour + polish · [ ] C8 fixes / freeze
 
 ## Invariant tests (CLAUDE.md §3.15)
-I1 [ ] I2 [ ] I3 [ ] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I12 [ ] I13 [ ] I14 [ ] I15 [ ] I16 [ ] I17 [ ] I18 [ ] I19 [ ] I20 [ ] I21 [ ] I22 [ ]
+I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I12 [ ] I13 [ ] I14 [ ] I15 [ ] I16 [ ] I17 [ ] I18 [x] I19 [ ] I20 [ ] I21 [ ] I22 [ ]
 
 ## Cuts taken
 (none)
@@ -59,6 +59,7 @@ I1 [ ] I2 [ ] I3 [ ] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 
 ## Log (one line per milestone: tag · tests · audit verdict · pipeline seconds)
 - M0 · `m0-skeleton` · 29 tests, ruff + mypy strict clean, coverage 96% · Opus step audit: FAIL on first pass (config hash differed Windows vs Linux; fixed, logged A-5, plus non-blocking items), mandate-checker: only M-3 open (invariant tests start M1) · cold docker build + run 67 s, pipeline < 1 s
+- M1 · `m1-pricing-core` · 93 tests (ruff, mypy strict clean, coverage 97.7%) · Opus step audit: FAIL then PASS (NaN solver price, coupon_freq validation, 10k benchmark; logged A-7) · mandate-checker: nothing open at M1 · solver 10k bonds 0.046 s vs scalar Decimal 26.6 s = 581x · pipeline < 1 s
 
 ## Gate reports
 (append each §7 gate report summary)

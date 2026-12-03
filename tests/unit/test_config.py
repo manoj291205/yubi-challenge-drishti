@@ -110,3 +110,16 @@ def test_dumped_paths_use_forward_slashes() -> None:
 
 def test_data_dir_shortcut_is_a_plain_string() -> None:
     assert load_settings(DEFAULT_CONFIG, {"DATA_DIR": "yes"}).data.dir == Path("yes")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"YUBI__solver__lo": "-1.0"}, "solver.lo"),
+        ({"YUBI__pricing__compounding_per_year": "2", "YUBI__solver__lo": "-2.0"}, "solver.lo"),
+        ({"YUBI__solver__lo": "1.5"}, "solver.lo"),
+    ],
+)
+def test_solver_bracket_validators(overrides: dict[str, str], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        load_settings(DEFAULT_CONFIG, overrides)

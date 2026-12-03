@@ -43,3 +43,19 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus step audit of M0, which dumped the config on Windows.
 - **Fix:** `DataCfg.dir` serialises with `as_posix()`.
 - **Guard:** `tests/unit/test_config.py::test_dumped_paths_use_forward_slashes`.
+
+## A-6 · Wrong hand-derived test expectations in M1
+- **Date:** 4 Dec 2026, M1
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** two tests encoded the AI's own arithmetic mistakes. A last-coupon-period test divided 91 days by 365 although the span contains 29 Feb 2020 (Act/Act-SEBI uses 366). The face-doubling invariant compared `round(2x)` with `2 * round(x)`, which differ by a rounding step (197.8363 vs 197.8364).
+- **Caught by:** the tests failing against code that was right; each expectation was re-derived by hand from the day-count rule.
+- **Fix:** denominator 366 in the golden; I1 compares `round(2x)` with `round(2 * single)` and bounds the unrounded gap by 10^-(decimal_prec-4).
+- **Guard:** `tests/edge_cases/test_pricing_edges.py::test_last_coupon_period_prices_a_single_flow`, `tests/invariants/test_pricing_invariants.py::test_I1_doubling_face_doubles_the_decimal_price`.
+
+## A-7 · Solver returned NaN on an invalid price
+- **Date:** 4 Dec 2026, M1
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the solver docstring promised "never NaN", but a NaN dirty price produced a NaN starting yield that survived `np.clip` and every bisection, so the result was `x = NaN, converged = False`. Also `coupon_freq = 5` silently built a 2-month schedule.
+- **Caught by:** the Opus step audit of M1, which probed the solver with a NaN target and the schedule with freq 5.
+- **Fix:** `solve_yield`/`solve_zspread` reject non-finite or non-positive dirty prices and bonds with no flows left; `build_schedule` requires `coupon_freq` to divide 12.
+- **Guard:** `tests/edge_cases/test_pricing_edges.py::test_invalid_dirty_price_is_rejected_not_returned_as_nan`, `::test_coupon_frequency_must_divide_twelve`.

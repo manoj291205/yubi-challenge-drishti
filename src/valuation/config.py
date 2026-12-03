@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_CONFIG = Path("config/default.yaml")
@@ -56,6 +56,27 @@ class LoggingCfg(Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(json_schema_extra=_hot())
 
 
+class PricingCfg(Section):
+    compounding_per_year: int = Field(ge=1, le=12, json_schema_extra=_cold())
+    settlement_lag_days: int = Field(ge=0, le=5, json_schema_extra=_cold())
+    decimal_prec: int = Field(ge=15, le=60, json_schema_extra=_cold())
+    round_dp: int = Field(ge=0, le=10, json_schema_extra=_cold())
+    pre_aug2025_use_payment_date: bool = Field(json_schema_extra=_cold())
+
+
+class SolverCfg(Section):
+    lo: float = Field(json_schema_extra=_cold())
+    hi: float = Field(json_schema_extra=_cold())
+    price_tol: float = Field(gt=0, json_schema_extra=_cold())
+    max_iter: int = Field(ge=1, le=500, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _bracket_is_ordered(self) -> SolverCfg:
+        if not self.lo < self.hi:
+            raise ValueError("solver.lo must be below solver.hi")
+        return self
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(frozen=True, extra="forbid")
 
@@ -63,6 +84,14 @@ class Settings(BaseSettings):
     runtime: RuntimeCfg
     data: DataCfg
     logging: LoggingCfg
+    pricing: PricingCfg
+    solver: SolverCfg
+
+    @model_validator(mode="after")
+    def _bracket_keeps_prices_defined(self) -> Settings:
+        if self.solver.lo <= -self.pricing.compounding_per_year:
+            raise ValueError("solver.lo must exceed -pricing.compounding_per_year")
+        return self
 
 
 def deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str, Any]:
