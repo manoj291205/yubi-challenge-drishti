@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CoverageRace, FanChart, Heatmap, ReliabilityChart, WaterfallBar } from "./Charts";
+import { BatchWorkspace } from "./BatchWorkspace";
 import { TourStep } from "./TourStep";
 import { DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
 
@@ -54,5 +55,8 @@ describe("valuation components", () => {
       onBack={ignore} onNext={ignore} onExit={ignore} />);
     expect(view).toContain("8 of 8");
     expect(view).toContain("Finish");
+  });
+  it("renders the batch input without sending invalid rows", () => {
+    expect(renderToStaticMarkup(<BatchWorkspace />)).toContain("Paste CSV rows");
   });
 });

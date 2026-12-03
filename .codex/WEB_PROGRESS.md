@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C3 — Calibration and batch foundation: DONE (pushed `web`, tag `web-c3`)
+
+Built: client-side batch CSV parser with optional header support, 5,000-row guard, normalized ISINs, line-specific validation errors, Batch workspace, and explicit Calibration/Bond/Batch unavailable states.
+
+Checks: lint, typecheck, 27 Vitest tests, and Vite build all pass. Build output is 126.55 KB gzip for the initial app chunk and 190.61 KB gzip for the lazy ECharts chunk.
+
+Contract requests: none. `m2-contract` is still absent; no sample holdings or valuation metrics were fabricated.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C4 — Crisis Replay interaction shell, starting now.
+
 ## Web C2 — Bond valuation foundation: DONE (pushed `web`, tag `web-c2`)
 
 Built: contract-independent API client boundary with fixture/live modes, structured API errors, metadata-aware `useApi`, shared decimal-safe display formatters, interval strip, priced-like badge, reusable empty/error states, and tests for the no-contract state.

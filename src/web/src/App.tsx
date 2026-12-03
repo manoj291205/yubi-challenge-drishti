@@ -2,8 +2,9 @@ import { Activity, BarChart3, CalendarDays, Database, House, Layers3, ListFilter
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent } from "react";
 import { Button } from "./components/Button";
+import { BatchWorkspace } from "./components/BatchWorkspace";
 import { TourStep } from "./components/TourStep";
-import { ProofTile, Skeleton } from "./components/Valuation";
+import { EmptyState, ProofTile, Skeleton } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
 import type { Route } from "./routes";
 
@@ -196,12 +197,18 @@ export function App() {
                 </div>
               </section>
             </>
+          ) : route === "/bond" ? (
+            <div className="bond-workspace">
+              <EmptyState title={isin ?? "Find a bond"} body={isin ? "This bond’s valuation, interval, evidence and quote checker will appear when valuation data is connected." : "Enter an ISIN to open its valuation workspace."} action={!isin ? <Button onClick={() => setModal("search")}><Search size={16} aria-hidden="true" /> Search by ISIN</Button> : undefined} />
+              {isin && <div className="bond-panels"><section className="panel card" data-tour="price-hero"><h2>Price and interval</h2><p>No valuation response available.</p></section><section className="panel card" data-tour="waterfall"><h2>Why this price</h2><p>No explanation response available.</p></section><section className="panel card" data-tour="evidence"><h2>Evidence</h2><p>No evidence response available.</p></section><section className="panel card" data-tour="quote"><h2>Quote checker</h2><p>No quote-check response available.</p></section></div>}
+            </div>
+          ) : route === "/batch" ? <BatchWorkspace /> : route === "/calibration" ? (
+            <EmptyState title="Calibration data unavailable" body="Reliability, coverage cells and statistical tests will appear when the calibration endpoint is connected." />
           ) : (
             <section className="panel route-empty">
               <page.icon size={26} aria-hidden="true" />
-              <h2>{isin ?? (route === "/bond" ? "Find a bond" : "Data unavailable")}</h2>
-              <p>{route === "/bond" && !isin ? "Enter an ISIN to open its valuation workspace." : "This workspace will display results when valuation data is connected."}</p>
-              {route === "/bond" && <Button onClick={() => setModal("search")}><Search size={16} aria-hidden="true" /> Search by ISIN</Button>}
+              <h2>Data unavailable</h2>
+              <p>This workspace will display results when valuation data is connected.</p>
             </section>
           )}
         </main>
