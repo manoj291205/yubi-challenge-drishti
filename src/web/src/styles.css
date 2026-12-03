@@ -95,6 +95,17 @@
 .tier--auto { color: #196644; background: #e5f6eb; }
 .tier--review { color: #7c4800; background: #fff1cf; }
 .tier--challenge { color: #9c2525; background: #fde9e9; }
+.tier--sm { padding: 3px 6px; font-size: .75rem; }
+.priced-like { display: inline-flex; padding: 4px 8px; border-radius: 6px; color: #7c4800; background: #fff1cf; font-size: .8125rem; font-weight: 650; }
+.priced-like--muted { color: var(--color-muted); background: #f3eeeb; font-weight: 500; }
+.interval-strip { position: relative; min-height: 64px; margin-top: 16px; padding: 20px 0 12px; }
+.interval-strip__band { display: block; height: 12px; border-radius: 999px; background: #dce9ff; }
+.interval-strip__point { position: absolute; top: 15px; left: 50%; width: 2px; height: 22px; background: var(--color-ink); }
+.interval-strip__marker { position: absolute; top: -4px; padding: 3px 6px; border-radius: 4px; background: #fff1cf; color: #7c4800; font-size: .75rem; }
+.interval-strip__marker--left { left: 0; }.interval-strip__marker--right { right: 0; }.interval-strip__marker--inside { left: 50%; transform: translateX(-50%); }
+.interval-strip__labels { display: flex; justify-content: space-between; margin-top: 6px; color: var(--color-muted); }
+.empty-state, .error-panel { display: grid; gap: 8px; justify-items: start; padding: 24px; }
+.error-panel { border-color: #e0a7a7; }.error-panel strong { color: #9c2525; }
 .facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
 .chart { min-width: 0; height: 270px; }
 .table-scroll { overflow: auto; }

@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C2 — Bond valuation foundation: DONE (pushed `web`, tag `web-c2`)
+
+Built: contract-independent API client boundary with fixture/live modes, structured API errors, metadata-aware `useApi`, shared decimal-safe display formatters, interval strip, priced-like badge, reusable empty/error states, and tests for the no-contract state.
+
+Checks: lint, typecheck, 23 Vitest tests, and Vite build all pass. Largest lazy ECharts chunk is 190.61 KB gzip; initial app chunk is 125.47 KB gzip.
+
+Contract requests: none. `m2-contract` is not present; fixture loaders remain explicit and empty, so no response data is invented.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C3 — Calibration Lab and Batch Valuation, starting now.
+
 ## Web C1 — Component kit: DONE (pushed `web`, tag `web-c1`)
 
 Built: typed local-prop valuation components, lazy ECharts wrapper, empty and insufficient-data states, route-backed component preview, and guided-tour controls.

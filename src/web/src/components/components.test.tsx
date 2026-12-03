@@ -2,11 +2,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CoverageRace, FanChart, Heatmap, ReliabilityChart, WaterfallBar } from "./Charts";
 import { TourStep } from "./TourStep";
-import { DataTable, EvidenceList, KpiTile, PriceHero, ProofTile, Skeleton, TierBadge } from "./Valuation";
+import { DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
 
 describe("valuation components", () => {
   it.each(["auto", "review", "challenge"] as const)("labels the %s tier", (tier) => {
     expect(renderToStaticMarkup(<TierBadge tier={tier} />)).toContain(`tier--${tier}`);
+  });
+  it("renders priced-like states and quote markers without changing the interval", () => {
+    expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={null} />)).toContain("n/a");
+    expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={{ flag: true, actualGrade: "BBB", impliedGrade: "BB", gapGrades: 1 }} />)).toContain("Priced like BB");
+    expect(renderToStaticMarkup(<IntervalStrip low="97.30" high="99.20" point="98.12" marker={{ side: "right", label: "Rich" }} />)).toContain("Rich");
+  });
+  it("renders reusable error and empty states", () => {
+    const view = renderToStaticMarkup(<><EmptyState title="No bond" body="Search for an ISIN." /><ErrorPanel code="OFFLINE" message="Try again." /></>);
+    expect(view).toContain("No bond");
+    expect(view).toContain("OFFLINE");
   });
   it("reports insufficient evidence without inventing an interval", () => {
     const view = renderToStaticMarkup(<PriceHero price="98.12" band={null} yieldPct="9%" tier="challenge" reason="Sparse trading" />);

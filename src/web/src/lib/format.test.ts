@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { bp, date, days, pct, price, range, yieldPct } from "./format";
+
+describe("display formatting", () => {
+  it("keeps decimal display string-safe", () => {
+    expect(price("98.1")).toBe("98.10");
+    expect(range("97.3", "99.20")).toBe("97.30 – 99.20");
+  });
+  it("formats percentages, basis points and days", () => {
+    expect(yieldPct(9)).toBe("9.00%");
+    expect(pct(0.905)).toBe("90.5%");
+    expect(bp(-38, true)).toBe("−38 bp");
+    expect(days(null)).toBe("never traded");
+    expect(days(0)).toBe("today");
+  });
+  it("formats ISO dates in the product locale", () => {
+    expect(date("2019-06-28")).toBe("28 Jun 2019");
+  });
+});

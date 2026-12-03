@@ -8,9 +8,31 @@ const tiers = {
   challenge: { label: "Challenge", icon: Flag },
 };
 
-export function TierBadge({ tier }: { tier: Tier }) {
+export function TierBadge({ tier, size = "md" }: { tier: Tier; size?: "sm" | "md" }) {
   const { label, icon: Icon } = tiers[tier];
-  return <span className={`tier tier--${tier}`}><Icon size={15} aria-hidden="true" />{label}</span>;
+  return <span className={`tier tier--${tier} tier--${size}`}><Icon size={15} aria-hidden="true" />{label}</span>;
+}
+
+export function PricedLikeBadge({ pricedLike }: { pricedLike: { flag: boolean; actualGrade: string; impliedGrade: string; gapGrades: number } | null }) {
+  if (pricedLike === null) return <span className="priced-like priced-like--muted" title="Too few comparable trades to judge">Priced like: n/a</span>;
+  if (!pricedLike.flag) return null;
+  return <span className="priced-like" title={`Its spread matches ${pricedLike.impliedGrade}-rated bonds of the same tenor, ${pricedLike.gapGrades} grade(s) worse than its ${pricedLike.actualGrade} rating`}>
+    Priced like {pricedLike.impliedGrade}
+  </span>;
+}
+
+export function IntervalStrip({ low, high, point, marker }: {
+  low: string;
+  high: string;
+  point: string;
+  marker?: { side: "left" | "right" | "inside"; label: string };
+}) {
+  return <div className="interval-strip" aria-label={`Price interval ${low} to ${high}; point ${point}`}>
+    <span className="interval-strip__band" />
+    <span className="interval-strip__point" title={`Estimated price ${point}`} />
+    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} aria-label={marker.label}>{marker.label}</span>}
+    <div className="interval-strip__labels"><code>{low}</code><code>{high}</code></div>
+  </div>;
 }
 
 export function PriceHero({ price, band, yieldPct, tier, reason }: {
@@ -48,6 +70,14 @@ export function EvidenceList({ ownTrades, daysSinceTrade, issuerTrades, cellSize
 
 export function KpiTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return <section className="panel card"><h2>{label}</h2><p className="price-value">{value}</p>{detail && <p>{detail}</p>}</section>;
+}
+
+export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+  return <section className="panel empty-state"><h2>{title}</h2><p>{body}</p>{action}</section>;
+}
+
+export function ErrorPanel({ code, message, onRetry }: { code: string; message: string; onRetry?: () => void }) {
+  return <section className="panel error-panel" role="alert"><strong>{code}</strong><p>{message}</p>{onRetry && <button type="button" onClick={onRetry}>Retry</button>}</section>;
 }
 
 export function ProofTile({ title, children, href, onClick }: {
