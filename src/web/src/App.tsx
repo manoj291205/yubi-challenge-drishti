@@ -9,6 +9,7 @@ import { QuoteChecker } from "./components/QuoteChecker";
 import { TourStep } from "./components/TourStep";
 import { EmptyState, ProofTile, Skeleton } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
+import { useAppState } from "./state/store";
 import type { Route } from "./routes";
 
 const ComponentPreview = lazy(() => import("./components/ComponentPreview").then((module) => ({ default: module.ComponentPreview })));
@@ -33,6 +34,7 @@ const tour = [
 ] as const;
 
 export function App() {
+  const appState = useAppState();
   const [url, setUrl] = useState(() => new URL(window.location.href));
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("drishti-sidebar") === "collapsed");
   const [modal, setModal] = useState<"config" | "search" | null>(null);
@@ -217,10 +219,10 @@ export function App() {
         </main>
 
         <footer className="statusbar">
-          <span>API disconnected</span>
-          <span>Config hash <code>—</code></span>
-          <span>As of <code>—</code></span>
-          <span>Pipeline <code>—</code></span>
+          <span>API {appState.meta.api_mode}</span>
+          <span>Config hash <code>{appState.meta.config_hash}</code></span>
+          <span>As of <code>{appState.meta.as_of}</code></span>
+          <span>Pipeline <code>{appState.meta.pipeline_seconds === null ? "—" : `${appState.meta.pipeline_seconds}s`}</code></span>
         </footer>
       </div>
 

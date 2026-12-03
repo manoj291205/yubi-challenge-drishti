@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { mode } from "../api/client";
 
 export type Meta = { config_hash: string; as_of: string; api_mode: "fixtures" | "live"; pipeline_seconds: number | null };
 export type AppState = { meta: Meta; configOpen: boolean; alpha: number | null };
 
-let state: AppState = { meta: { config_hash: "—", as_of: "—", api_mode: "fixtures", pipeline_seconds: null }, configOpen: false, alpha: null };
+let state: AppState = { meta: { config_hash: "—", as_of: "—", api_mode: mode(), pipeline_seconds: null }, configOpen: false, alpha: null };
 const listeners = new Set<() => void>();
 
 export function getState(): AppState { return state; }

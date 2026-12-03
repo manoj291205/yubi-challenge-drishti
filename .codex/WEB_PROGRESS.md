@@ -1,5 +1,21 @@
 # Drishti frontend progress
 
+## Web C6 — API mode/status plumbing: DONE (pushed `web`, tag `web-c6`)
+
+Built: status bar now reflects the configured fixtures/live mode and shared response metadata (`config_hash`, `as_of`, `pipeline_seconds`); the API hook updates metadata on successful responses.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass.
+
+Contract requests: none. `m8-api` is not present, so live endpoint verification could not be claimed; fixture mode remains the honest default.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+Next: C7 — guided tour and final accessibility/performance polish, starting now.
+
 ## Web C5 — Config and quote foundations: DONE (pushed `web`, tag `web-c5`)
 
 Built: Live Config slide-in content with judge preset and alpha input, explicit unavailable/apply-disabled state, Quote Checker price/yield controls, rich/cheap/inside/no-band verdict logic, and Bond integration.
