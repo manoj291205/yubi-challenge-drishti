@@ -1,0 +1,30 @@
+{
+  "name": "drishti-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "4.4.1",
+    "vite": "6.3.5",
+    "typescript": "5.8.3",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "lucide-react": "0.511.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "@typescript-eslint/eslint-plugin": "8.32.1",
+    "@typescript-eslint/parser": "8.32.1",
+    "eslint": "9.26.0",
+    "eslint-config-prettier": "10.1.2",
+    "vitest": "3.1.2"
+  }
+}
