@@ -323,6 +323,7 @@ class FeaturesCfg(Section):
 class TrackerCfg(Section):
     enabled: bool = Field(json_schema_extra=_hot())
     eta_factor: float = Field(gt=0, json_schema_extra=_hot())
+    carry_over: bool = Field(json_schema_extra=_cold())
 
 
 class ConformalCfg(Section):
@@ -437,6 +438,7 @@ class LgbmCfg(Section):
 class ModelCfg(Section):
     quantiles: tuple[float, float, float] = Field(json_schema_extra=_cold())
     num_threads: int = Field(ge=1, json_schema_extra=_cold())
+    learn_move_weight: bool = Field(json_schema_extra=_cold())
     lgbm: LgbmCfg
 
     @model_validator(mode="after")

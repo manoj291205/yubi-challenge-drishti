@@ -18,7 +18,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 
 ### Stage B · Proof + API → Gate 2
 
-- [ ] M7 backtest + stats + crisis · Sat 08:00–11:30 · `m7-backtest`
+- [x] M7 backtest + stats + crisis · Sat 08:00–11:30 · `m7-backtest`
 - [ ] CP2 Opus checkpoint · Sat 11:30–12:30
 - [ ] M8 real API + live config + live feed · Sat 12:30–15:30 · `m8-api` · **I2 15:30**
 - [ ] M9 invariants + stress + benchmarks · Sat 15:30–19:00 · `m9-invariants` · **must-haves complete**
@@ -69,3 +69,4 @@ I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 ## Gate reports
 (append each §7 gate report summary)
 - M6 · `m6-conformal` · 335 tests pass (the 15 s generator timing test fails only while another heavy process loads the CPU), ruff + mypy strict clean · Opus step-auditor: FAIL then fixed (fan ignored an insufficient main band; I12 bound loosened to 2 eta; mis-named float-rank test; logged A-13) · I8 (unmerged cells, tracker off), I9, I12, I15 pass · holdout month Mar 2019: coverage 0.904 at the 90% target, mean width 138 bp, model MAE 32.5 bp vs B0 37.7, B1 58.3, B2 46.6 (smoke) · pipeline about 19 s
+- M7 · `m7-backtest` · 363 tests pass (the 15 s generator timing test is load-sensitive and passes alone), ruff + mypy strict clean · Opus CP2 (quant): formulas and leakage verified, one hand-recomputed coverage and LR matched; found A-14 (I11 unions were the cells) and blocker B-2, resolved by owner-approved changes (learned anchor weight, tracker carried across refits) · 17 monthly refits, 4614 out-of-sample rows: shipped-band coverage 0.902 (Kupiec p=0.68, Christoffersen cc p=0.50), no cell or union under-covered, static split band 0.873; model MAE 28.0 bp vs B0 28.7 (DM p=0.010), B1 46.4, B2 48.0 · crisis: minimum rolling coverage static 0.60 vs tracker 0.76; recovery 94 trades for both (predicted 2: not comparable, see OQ-31) · pipeline about 25 s

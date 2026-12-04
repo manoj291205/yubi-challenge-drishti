@@ -241,3 +241,13 @@ def test_replay_reports_the_quantiles_in_force_before_each_row() -> None:
 def test_a_negative_staleness_is_rejected() -> None:
     with pytest.raises(ValueError, match="negative"):
         staleness_bucket(np.array([-1.0]), EDGES)
+
+
+def test_a_carried_tracker_keeps_the_correction_the_prior_one_learned() -> None:
+    key = (0, 0, 0)
+    prior = Tracker(0.1, {key: (12.0, 15.0)}, {key: 1.0}, {key: (10.0, 10.0)})
+    fresh = Tracker(0.1, {key: (20.0, 30.0), (1, 0, 0): (5.0, 5.0)}, {key: 1.0}, {})
+    carried = fresh.carried(prior)
+    assert carried.q[key] == (22.0, 35.0)  # conformal start plus (+2, +5)
+    assert carried.q[(1, 0, 0)] == (5.0, 5.0)  # a pool the prior tracker had no state for
+    assert carried.base == fresh.base

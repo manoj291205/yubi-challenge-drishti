@@ -203,6 +203,7 @@ conformal:
   tracker:
     enabled: true
     eta_factor: 0.1
+    carry_over: true
   rating_buckets:
     AAA: [AAA]
     AA: [AA+, AA, AA-]
@@ -243,6 +244,7 @@ waterfall:
 model:
   quantiles: [0.1, 0.5, 0.9]
   num_threads: 4
+  learn_move_weight: true
   lgbm:
     num_leaves: 15
     learning_rate: 0.05

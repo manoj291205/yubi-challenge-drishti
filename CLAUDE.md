@@ -214,7 +214,7 @@ For a valuation of bond i on date d:
 - `s_last`: the last eligible daily spread before d, and `Δt` = working days since it.
 - **Sector × rating index** I_{g}(d): the median eligible daily spread of cell g = (sector, rating bucket) over the trailing `index.window_days` (20), using dates < d only, forward-filled.
 - **Anchor:** `A = s_last + (I_g(d) − I_g(d_last))`. If the bond has no last trade, A = I_g(d), `has_anchor` = 0, and the cohort median is used. If cell g has no index yet, fall back to the rating-bucket index, then the all-bond index (PSEUDOCODE D-4).
-- **Target:** `y = s_next − A`, where s_next is the next eligible daily spread observed on date d. The model predicts residuals; the anchor passes market moves through linearly.
+- **Target:** `y = s_next − A`, where s_next is the next eligible daily spread observed on date d. The model predicts residuals; the anchor passes market moves through linearly. *Amended at M7 (owner-approved B-2):* the anchor carries a share w of the index move, `A = s_last + w (I_g(d) − I_g(d_last))`, with w the least-squares slope of (s_next − s_last) on the move over the **training rows only**, clipped to [0, 1] (`model.learn_move_weight`). A thin 20-day median measures composition as well as market moves, so w is usually below 1. The model's `index_move` feature is unchanged.
 - **Issuer effect:** an empirical-Bayes shrunk mean residual of the issuer's other bonds, with weight n/(n + `issuer.shrink_k`) (k = 10), from dates < d. A new issuer gets 0, i.e. exactly the cell mean.
 - **Other features:** `Δt`, `log1p(Δt)`, rating notch (AAA = 0 … D = 13), sector, residual maturity, modified duration, coupon, `has_anchor`, index move, last trade notional bucket, and rating action in the last `events.window_days` (30).
 - **Waterfall step reached** (for the explanation and the tier; numbered 1–4 in this order for `tiers.auto_max_step`, PSEUDOCODE D-7):
@@ -307,6 +307,7 @@ For a valuation of bond i on date d:
   - **Christoffersen** independence and conditional coverage: LR_cc = LR_uc + LR_ind ~ χ²₂. Run it on the pooled trade-time sequence.
   - **Clopper–Pearson** 95% CI per Mondrian cell and per union (rating, staleness).
   - **Diebold–Mariano** on |error| vs B0, B1 and B2, with an HAC variance and lag `eval.dm_lag` (5).
+- *Amended at M7 (owner-approved B-2):* at each monthly refit the tracker starts from the new conformal quantiles plus the correction the previous month's tracker had learned on the same pool (`conformal.tracker.carry_over`); I11 is judged on the band the product ships (tracker on) and the static split band is reported next to it.
 - **Crisis replay:** run the same backtest with (a) static split conformal and (b) the tracker. Output:
   - rolling `crisis.window_trades` (50) coverage;
   - band width;

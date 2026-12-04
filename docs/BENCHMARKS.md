@@ -8,27 +8,27 @@ Out-of-sample rows: 4614 (17 monthly refits, 0 without a band for lack of eviden
 
 | Measure | Value |
 |---|---|
-| Coverage | 0.897 (95% CI 0.888 to 0.906) |
-| Coverage, static split-conformal band | 0.881 (under-covered cells and unions: 6 (A \| 60d+, AA \| 60d+, AAA \| 60d+, A \| all, AA \| all, all \| 60d+)) |
-| Mean width | 145.7 bp, about 4.17 per 100 face |
-| Interval (Winkler) score | 291.6 |
-| Worst Mondrian cell shortfall | 0.038 |
-| Worst union shortfall | 0.026 |
-| Cells and unions significantly under-covered | 1 (all \| 60d+) |
+| Coverage | 0.902 (95% CI 0.893 to 0.910) |
+| Coverage, static split-conformal band | 0.873 (under-covered cells and unions: 11 (A \| 60d+, AA \| 60d+, AAA \| 60d+, BBB and below \| 5-20d, BBB and below \| 60d+, A \| all, AA \| all, AAA \| all, BBB and below \| all, all \| 20-60d, all \| 60d+)) |
+| Mean width | 142.4 bp, about 4.09 per 100 face |
+| Interval (Winkler) score | 214.1 |
+| Worst Mondrian cell shortfall | 0.035 |
+| Worst union shortfall | 0.014 |
+| Cells and unions significantly under-covered | 0 |
 
 ## Reliability
 
 | Nominal | Empirical | 95% CI |
 |---|---|---|
-| 0.80 | 0.783 | 0.771 to 0.795 |
-| 0.90 | 0.897 | 0.888 to 0.906 |
-| 0.95 | 0.946 | 0.939 to 0.952 |
+| 0.80 | 0.797 | 0.785 to 0.809 |
+| 0.90 | 0.902 | 0.893 to 0.910 |
+| 0.95 | 0.948 | 0.942 to 0.955 |
 
 ## Median accuracy against the baselines
 
 | Method | MAE (bp) | RMSE (bp) |
 |---|---|---|
-| model | 32.6 | 132.7 |
+| model | 28.0 | 96.6 |
 | B0 | 28.7 | 104.0 |
 | B1 | 46.4 | 114.4 |
 | B2 | 48.0 | 143.2 |
@@ -37,12 +37,12 @@ Out-of-sample rows: 4614 (17 monthly refits, 0 without a band for lack of eviden
 
 | Test | Statistic | p-value |
 |---|---|---|
-| kupiec | 0.442 | 0.5064 |
-| christoffersen_ind | 0.030 | 0.8625 |
-| christoffersen_cc | 0.472 | 0.7900 |
-| dm_vs_B0 | 2.635 | 0.0084 |
-| dm_vs_B1 | -7.229 | 0.0000 |
-| dm_vs_B2 | -8.425 | 0.0000 |
+| kupiec | 0.171 | 0.6794 |
+| christoffersen_ind | 1.211 | 0.2711 |
+| christoffersen_cc | 1.382 | 0.5011 |
+| dm_vs_B0 | -2.572 | 0.0101 |
+| dm_vs_B1 | -13.175 | 0.0000 |
+| dm_vs_B2 | -13.134 | 0.0000 |
 
 A negative Diebold-Mariano statistic means the model has the smaller absolute error.
 
@@ -52,8 +52,8 @@ Shock 2018-09-21; rolling window of 50 trades; target 0.90.
 
 | Measure | Value |
 |---|---|
-| Minimum rolling coverage, static band | 0.680 |
-| Minimum rolling coverage, tracker | 0.740 |
-| Trades to recover, tracker (observed) | 21 |
-| Trades to recover, tracker (predicted) | 1 |
-| Trades to recover, static band (observed) | 181 |
+| Minimum rolling coverage, static band | 0.600 |
+| Minimum rolling coverage, tracker | 0.760 |
+| Trades to recover, tracker (observed) | 94 |
+| Trades to recover, tracker (predicted) | 2 |
+| Trades to recover, static band (observed) | 94 |

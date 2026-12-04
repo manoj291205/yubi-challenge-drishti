@@ -69,7 +69,12 @@ class Calibration:
     trackers: Mapping[float, Tracker]
     observed: tuple[FloatArray, FloatArray, FloatArray, IntArray, IntArray]
 
-    def with_levels(self, s: Settings, extra: Sequence[float] = ()) -> Calibration:
+    def with_levels(
+        self,
+        s: Settings,
+        extra: Sequence[float] = (),
+        carry: Mapping[float, Tracker] | None = None,
+    ) -> Calibration:
         """Rebuild tables and trackers for the configured levels plus `extra`, replaying the
         errors observed since calibration. Reads cached scores only; no refit."""
         levels = tuple(sorted({*s.eval.alphas, s.conformal.alpha, *extra}, reverse=True))
@@ -78,6 +83,8 @@ class Calibration:
         trackers: dict[float, Tracker] = {}
         for alpha, table in tables.items():
             tracker = Tracker.start(self.scores, table, s.conformal.tracker.eta_factor)
+            if carry is not None and alpha in carry:
+                tracker = tracker.carried(carry[alpha])
             keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
             trackers[alpha] = conformal.replay(tracker, keys, low, high, y)[2]
         return Calibration(self.models, self.scores, levels, tables, trackers, self.observed)
@@ -106,7 +113,11 @@ class Calibration:
 
 
 def calibrate(
-    models: model.Models, frame: pd.DataFrame, s: Settings, extra: Sequence[float] = ()
+    models: model.Models,
+    frame: pd.DataFrame,
+    s: Settings,
+    extra: Sequence[float] = (),
+    carry: Mapping[float, Tracker] | None = None,
 ) -> Calibration:
     """Calibrate fitted models on held-out feature rows that carry their outcome `y`."""
     predicted = model.predict(models, frame)
@@ -122,7 +133,7 @@ def calibrate(
     )
     empty_f, empty_i = np.zeros(0), np.zeros(0, dtype=np.int64)
     start = Calibration(models, scores, (), {}, {}, (empty_f, empty_f, empty_f, empty_i, empty_i))
-    return start.with_levels(s, extra)
+    return start.with_levels(s, extra, carry)
 
 
 def cells(frame: pd.DataFrame, s: Settings) -> tuple[IntArray, IntArray]:

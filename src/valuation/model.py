@@ -24,7 +24,10 @@ TOP_CONTRIBUTIONS = 3
 
 @dataclass(frozen=True)
 class Models:
+    """`move_weight` is the share of the index move the anchor carries (1 = all of it)."""
+
     boosters: tuple[lgb.Booster, ...]
+    move_weight: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -58,19 +61,40 @@ def _params(alpha: float, s: Settings, seed: int) -> dict[str, object]:
     }
 
 
+def _move(frame: pd.DataFrame) -> FloatArray:
+    """Index move of each row; zero for a bond with no earlier trade."""
+    return np.where(frame["has_anchor"].to_numpy() == 1, frame["index_move"].to_numpy(), 0.0)
+
+
+def fitted_move_weight(frame: pd.DataFrame) -> float:
+    """Least-squares share of the index move that carries to the bond's next spread, from the
+    training rows only: the slope of (s_next - s_last) on the move, clipped to [0, 1]. A thin
+    index measures composition as well as market moves, so the share is usually below one."""
+    move = _move(frame)
+    change = frame["y"].to_numpy(np.float64) + move
+    energy = float(move @ move)
+    return float(np.clip(move @ change / energy, 0.0, 1.0)) if energy > 0 else 1.0
+
+
+def _anchor(frame: pd.DataFrame, weight: float) -> FloatArray:
+    anchor: FloatArray = frame["anchor"].to_numpy(np.float64) - (1 - weight) * _move(frame)
+    return anchor
+
+
 def fit(frame: pd.DataFrame, s: Settings, seed: int) -> Models:
-    """Fit one booster per configured quantile on the residual target `y`."""
+    """Fit one booster per configured quantile on the residual to the anchor."""
     if frame.empty:
         raise ValueError("cannot fit the spread model on zero rows")
+    weight = fitted_move_weight(frame) if s.model.learn_move_weight else 1.0
     matrix = design_matrix(frame)
-    target = frame["y"].to_numpy(np.float64)
+    target = frame["y"].to_numpy(np.float64) + (1 - weight) * _move(frame)
     boosters = []
     for alpha in s.model.quantiles:
         data = lgb.Dataset(matrix, target, categorical_feature=[CATEGORICAL], free_raw_data=False)
         boosters.append(
             lgb.train(_params(alpha, s, seed), data, num_boost_round=s.model.lgbm.num_boost_round)
         )
-    return Models(tuple(boosters))
+    return Models(tuple(boosters), weight)
 
 
 def _raw(models: Models, matrix: pd.DataFrame) -> FloatArray:
@@ -105,7 +129,7 @@ def predict(models: Models, frame: pd.DataFrame) -> Prediction:
     raw = _monotone_in_notch(models, frame)
     ordered = np.sort(raw, axis=1)
     crossing = float(np.mean(np.any(np.diff(raw, axis=1) < 0, axis=1))) if len(raw) else 0.0
-    anchor = frame["anchor"].to_numpy(np.float64)
+    anchor = _anchor(frame, models.move_weight)
     return Prediction(
         low=anchor + ordered[:, 0],
         median=anchor + ordered[:, 1],

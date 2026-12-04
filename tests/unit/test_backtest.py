@@ -38,9 +38,11 @@ def test_each_month_trains_and_calibrates_strictly_before_it_with_an_embargo(
         seen.append(("train", train))
         return fit(train, s, seed)
 
-    def spy_calibrate(models: model.Models, cal: pd.DataFrame, s: Settings) -> engine.Calibration:
+    def spy_calibrate(
+        models: model.Models, cal: pd.DataFrame, s: Settings, **kwargs: object
+    ) -> engine.Calibration:
         seen.append(("cal", cal))
-        return calibrate(models, cal, s)
+        return calibrate(models, cal, s, **kwargs)  # type: ignore[arg-type]
 
     def spy_bands(
         calibration: engine.Calibration,

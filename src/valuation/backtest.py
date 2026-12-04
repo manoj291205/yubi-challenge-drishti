@@ -21,6 +21,7 @@ from numpy.typing import NDArray
 
 from valuation import conformal, engine, log, model, stats
 from valuation.config import Settings
+from valuation.conformal import Tracker
 from valuation.features import positions
 
 logger = logging.getLogger("valuation.backtest")
@@ -57,19 +58,22 @@ def _month_bands(
     predicted: model.Prediction,
     y: FloatArray,
     s: Settings,
-) -> tuple[dict[float, pd.DataFrame], list[str], list[str], FloatArray, FloatArray]:
+) -> tuple[
+    dict[float, pd.DataFrame], list[str], list[str], FloatArray, FloatArray, dict[float, Tracker]
+]:
     rating, stale = engine.cells(test, s)
     labels = engine.labels_of(s)
     levels = levels_of(s)
     split: dict[float, tuple[FloatArray, FloatArray]] = {}
     track: dict[float, tuple[FloatArray, FloatArray]] = {}
+    final: dict[float, Tracker] = {}
     eta = np.full(len(test), np.nan)
     trk_q = np.full(len(test), np.nan)
     for level in levels:
         table = calibration.tables[level]
         keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
         split[level] = table.lookup(rating, stale)[:2]
-        lo, hi, _ = conformal.replay(
+        lo, hi, final[level] = conformal.replay(
             calibration.trackers[level], keys, predicted.low, predicted.high, y
         )
         track[level] = (lo, hi)
@@ -89,7 +93,7 @@ def _month_bands(
         bands[alpha] = pd.DataFrame(columns)
     rating_names = [labels.rating[r] if r >= 0 else "unrated" for r in rating]
     stale_names = [labels.stale[c] for c in stale]
-    return bands, rating_names, stale_names, eta, trk_q
+    return bands, rating_names, stale_names, eta, trk_q, final
 
 
 def walk_forward(
@@ -102,6 +106,7 @@ def walk_forward(
     parts: list[pd.DataFrame] = []
     band_parts: dict[float, list[pd.DataFrame]] = {a: [] for a in levels_of(s)}
     refits = skipped = 0
+    carry: dict[float, Tracker] | None = None
     for index, month in enumerate(starts):
         end = starts[index + 1] if index + 1 < len(starts) else None
         in_test = (rows["date"] >= month) & (rows["date"] < end if end is not None else True)
@@ -115,12 +120,13 @@ def walk_forward(
             continue
         test = rows[in_test].sort_values(["date", "isin"], kind="stable")
         fitted = model.fit(train, s, s.seed)
-        calibration = engine.calibrate(fitted, cal, s)
+        calibration = engine.calibrate(fitted, cal, s, carry=carry)
         predicted = model.predict(fitted, test)
         y = (test["y"] + test["anchor"]).to_numpy(np.float64)
-        bands, rating_names, stale_names, eta, trk_q = _month_bands(
+        bands, rating_names, stale_names, eta, trk_q, final = _month_bands(
             calibration, test, predicted, y, s
         )
+        carry = final if s.conformal.tracker.carry_over else None
         out = pd.DataFrame(
             {
                 "date": test["date"].to_numpy(),
