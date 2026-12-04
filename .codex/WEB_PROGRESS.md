@@ -1,33 +1,33 @@
 # Drishti frontend progress
 
-## Web C6 — M8 live frontend verified through Vite, deployment pending
+## Web C6 — Live API and same-origin hosting: DONE (web-c6)
 
 Merged `origin/main` at `m8-api` (`63b780c`) in `94c7573`. Regenerated the frozen OpenAPI types with no diff. The default frontend and production bundle now use the relative `/v1` endpoints. The test runner retains fixtures and the live build emits no fixture chunks.
 
 Built: paginated live bond selection and Batch issuer lookup, live quote requests, server-provided Calibration slider levels, config preview/apply/rollback, and before/after bond ranges read from the valuation endpoint without changing the active config. The server classifies lot size as cold, so that preset shows a rerun command.
 
-Contract requests: see `CONTRACT_REQUESTS.md`. M8's FastAPI serves `/v1` and returns 404 at `/`. Same-origin deployment requires the backend to serve the built HTML and assets. The frontend was verified locally through the Vite proxy. The original fixture-based C5 audit remains documented below.
+Contract requests: see `CONTRACT_REQUESTS.md`. Hosting commit `955d36e` was merged in `4a571db`. FastAPI on port 8000 serves the built HTML at `/`, `/bond`, a real ISIN deep link, `/calibration`, `/crisis` and `/batch`. Compiled JavaScript, CSS and fonts load. Missing assets and API routes return 404, and `/v1/health` returns live JSON.
 
 AI bugs logged: W-17.
 
-Checks: clean `npm ci` ✓ · lint ✓ · typecheck ✓ · 83 Vitest tests ✓ · production build ✓ · Chromium and axe against the production bundle and live M8 ✓. Home heatmap selection, a live quote, live calibration, crisis playback, batch valuation with issuer metadata, preview ranges, apply and rollback passed. Captures use 1366×768 and 1920×1080. Initial JS is 158.16 KB gzip and the lazy chart chunk is 190.61 KB gzip.
+Checks: clean `npm ci` ✓ · lint ✓ · typecheck ✓ · 83 Vitest tests ✓ · production build ✓ · Chromium and axe through FastAPI on the same origin ✓. Home heatmap selection, a live quote, live calibration, crisis playback, batch valuation with issuer metadata, preview ranges, apply and rollback passed. Captures use 1366×768 and 1920×1080. Initial JS is 158.16 KB gzip and the lazy chart chunk is 190.61 KB gzip.
 
 | Part C item | Result | Evidence |
 |---|---|---|
 | C1 Scope | ✓ | Main-relative changes are under `src/web/` and `.codex/`. |
-| C2 Checks | ✓ | Clean install, all four scripts, and local production-bundle browser QA passed. |
+| C2 Checks | ✓ | Clean install, all four scripts, direct HTTP checks, and production browser QA passed. |
 | C3 Pins | ✓ | Existing exact pins and lockfile retained. |
 | C4 Strictness | ✓ | TypeScript and ESLint rules unchanged. |
-| C5 W/W2 and hosting | ✗ | Live calls use the shared API boundary, and the browser verified config-hash updates, refetch and rollback. Same-origin hosting per AGENTS §2 is still pending. |
+| C5 W/W2 and hosting | ✓ | Live calls use the shared API boundary. FastAPI serves the same-origin frontend, and Chromium verified config-hash updates, refetch and rollback. |
 | C6 Contract | ✓ | Frozen types regenerated unchanged. C6 requests are recorded in `CONTRACT_REQUESTS.md`. |
-| C7 States | ✓ | Fixture regression suite retained, and live flows verified through Vite. |
+| C7 States | ✓ | Fixture regression suite retained, and live flows verified through FastAPI. |
 | C8 Design | ✓ | Live captures compared at both sizes. Actual issuer names, price data, statuses and config classes differ from mockup values. Coincident live replay traces can overlap their direct labels. |
 | C9 Maintainability | ✓ | Shared paginated catalog, mode-specific fixture loading and typed config preview queries. |
-| C10 Reporting | ✓ | Production mount gap logged. No C6 tag published. |
+| C10 Reporting | ✓ | The resolved hosting gap and same-origin verification are recorded. |
 
 Audit fixes done: the six C5 blockers were addressed before the M8 merge. No newer frontend audit was present at C6 preflight.
 
-Next: verify the backend serves the built frontend at `/` and frontend routes on the same origin before tagging `web-c6`.
+Next: C7 — guided demo and polish.
 
 ## Web C5 audit follow-up — six blocking items fixed
 
