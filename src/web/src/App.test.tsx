@@ -59,3 +59,22 @@ it("removes the guided demo step from the URL on Escape", async () => {
   expect(new URLSearchParams(location.search).has("tour")).toBe(false);
   expect(new URLSearchParams(location.search).get("asof")).toBe("2019-06-28");
 });
+
+it("restores the fifth step from the URL and opens its preset preview", async () => {
+  const user = userEvent.setup();
+  renderApp("/calibration?tour=5");
+  const drawer = screen.getByRole("dialog", { name: "Live config" });
+  expect(within(drawer).getByText("Guided demo · 5 of 9")).toBeTruthy();
+  expect(await within(drawer).findByText("95.1%")).toBeTruthy();
+  await user.click(within(drawer).getByRole("button", { name: "Back" }));
+  expect(new URLSearchParams(location.search).get("tour")).toBe("4");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("shows the sample size, AMFI test and recovery numbers from the Home responses", async () => {
+  renderApp();
+  expect(await screen.findByText("of 3,054 test trades landed inside the promised 90.0% interval.")).toBeTruthy();
+  expect(screen.getByText(/including AMFI \(p = 0\.0093\)/)).toBeTruthy();
+  expect(await screen.findByText("21 trades")).toBeTruthy();
+  expect(screen.getByText(/Fixed range: 110 trades\. Predicted: 21\.6 trades\./)).toBeTruthy();
+});

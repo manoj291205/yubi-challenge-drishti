@@ -64,6 +64,14 @@ export function useFixture<Key extends keyof Schema>(path: string | null, retain
   return useResponseQuery(path, () => get<Schema[Key] & { meta: Schema["Meta"]; pipeline_seconds?: number }>(path ?? ""), retain);
 }
 
+export function useCrisisRecoveryTolerance(enabled = true): number | null {
+  const config = useFixture<"ConfigView">(enabled ? "/config" : null, false);
+  const tolerance = config.data?.fields.find(({ key }) => key === "crisis.recovery_tol")?.value;
+  if (typeof tolerance === "number" && tolerance >= 0 && tolerance < 1) return tolerance;
+  // The frozen configuration fixture predates this field and uses the original recovery rule.
+  return mode() === "fixtures" ? 0.02 : null;
+}
+
 export function useBondCatalog(sector?: string | null, isins?: readonly string[]) {
   const target = isins ? [...new Set(isins)].sort() : undefined;
   const key = sector === null || target?.length === 0 ? null : `bond-catalog:${sector ?? ""}:${target?.join(",") ?? ""}`;

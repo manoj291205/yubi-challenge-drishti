@@ -1,9 +1,19 @@
-export function price(value: string): string {
+function priceInPaise(value: string): bigint {
   const normalized = value.trim();
   const [whole, fraction = ""] = normalized.replace(/^-/, "").split(".");
   const cents = BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2)) +
     (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n);
-  return `${normalized.startsWith("-") && cents > 0n ? "−" : ""}${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  return normalized.startsWith("-") ? -cents : cents;
+}
+
+export function offsetPrice(value: string, paise: bigint): string {
+  const total = priceInPaise(value) + paise;
+  const magnitude = total < 0n ? -total : total;
+  return `${total < 0n ? "-" : ""}${magnitude / 100n}.${String(magnitude % 100n).padStart(2, "0")}`;
+}
+
+export function price(value: string): string {
+  return offsetPrice(value, 0n).replace("-", "−");
 }
 
 export function range(low: string, high: string): string {
@@ -35,8 +45,8 @@ export function seconds(value: number | null): string {
   return value === null ? "—" : `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })} s`;
 }
 
-export function decimal(value: number, maximumFractionDigits = 1): string {
-  return value.toLocaleString("en-IN", { maximumFractionDigits });
+export function decimal(value: number, maximumFractionDigits = 1, minimumFractionDigits = 0): string {
+  return value.toLocaleString("en-IN", { maximumFractionDigits, minimumFractionDigits });
 }
 
 export function pValue(value: number): string {
@@ -58,6 +68,11 @@ export function rupees(value: string, unit: "full" | "crore" = "full"): string {
 
 export function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
+}
+
+export function percentagePoints(value: number, unit: "short" | "long"): string {
+  const amount = decimal(value * 100, 4);
+  return `${amount} ${unit === "short" ? "pp" : amount === "1" ? "percentage point" : "percentage points"}`;
 }
 
 export function intervalLabel(level: number): string {

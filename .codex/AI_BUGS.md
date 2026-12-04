@@ -1,5 +1,95 @@
 # Frontend AI audit log
 
+## W-32 · Replay range-width labels overlapped
+
+- Date: 4 Dec 2026 IST.
+- The C10 audit found that close width traces placed their end labels on top of each other in the README capture.
+- The range-width heading now has two separately spaced labels. The regression checks coincident values and disabled width end labels, and the browser check verifies that the label rectangles are disjoint.
+
+## W-31 · The replay caption confused coverage recovery with quantile adaptation
+
+- Date: 4 Dec 2026 IST.
+- The C10 audit found that the recovery announcement used the tracker quantile adaptation count as its coverage recovery time.
+- The recovery announcement describes the coverage threshold. The sidebar identifies which trades measure the quantile reaching its post-shock level. One replay regression checks both pieces of copy.
+
+## W-30 · A rich chip showed the signed spread gap
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit noted that the chip showed a negative spread gap beside a sentence that described the same overpayment as positive.
+- The rich chip and verdict sentence now use the same magnitude. The verdict regression checks a −2.71 bp API gap renders as 3 bp in both places.
+
+## W-29 · The guided quote round trip lost large-price precision
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit flagged conversion of a formatted quote back to a JavaScript number. The regression reproduced lost paise above the safe-integer range.
+- The tour offsets the band edge in integer paise and submits an ungrouped decimal string. The regression exercises both the tour button and manual resubmission of the populated price.
+
+## W-28 · Crisis recovery ignored the live tolerance
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit found that both replay series used a fixed two-point threshold and the tour caption repeated that number after a config change.
+- The replay and tour now read `crisis.recovery_tol` through the shared config query. A regression with a 95% target and a three-point tolerance checks recovery at 92% and the matching copy.
+
+## W-27 · Batch results looked current after rollback
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the 95% Batch result stayed on screen with its original interval after config rollback and offered no way to revalue it.
+- Batch compares the response hash with the active hash. The result test and live tour verify the stale notice, hidden old interval label and revaluation with the restored settings.
+
+## W-26 · Replay recovery used the full target
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the UI waited for the full target, while the backend counts recovery at a floor two percentage points lower.
+- Both series use the documented floor for detecting a dip and recovery. A replay with 92% → 93% under a 95% target guards the boundary.
+
+## W-25 · Missing fan horizons disappeared
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that Bond dropped horizons with null bands before passing them to the fan chart.
+- Their positions remain on the axis, with gaps in the band and a visible “no band” note. The Bond test checks both the series values and the note.
+
+## W-24 · Calibration comparisons used mixed visible precision
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that whole-number model errors lost their trailing zero next to decimal baseline errors.
+- The point-error card, score table and DM cards now use one decimal place. A model MAE of 28 displays as 28.0 in the page regression.
+
+## W-23 · The demo quote always appeared inside the band
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the guided quote reused the fair price, which produced a zero-gap verdict.
+- The live example checks a price just above the upper band edge. The Bond test checks the submitted price and the live tour verifies the rich verdict and marker.
+
+## W-22 · Quote copy used the wrong article before A grades
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit observed “a AA bond” in the live quote result.
+- The verdict uses the spoken article for AA, A and A+. A parameterized test also checks that BBB retains “a”.
+
+## W-21 · Tour recap could stop before recovery was visible
+
+- Date: 4 Dec 2026 IST.
+- The live screenshot for step eight showed counting placeholders in the recovery panel. Seeking from the active race relied on computed threshold crossings and concurrent playback state.
+- Step eight now opens at the final recorded frame with playback paused. The Crisis page test and live browser check assert that the observed and predicted results are visible together.
+
+## W-20 · Cold commands lost spaces when Make expanded its recipe
+
+- Date: 4 Dec 2026 IST.
+- The first text-field fix preserved spaces through the caller's shell. A dry run showed the recipe also needed to preserve the argument as one value.
+- The displayed command quotes both shell inputs. The drawer regression checks a raw date, a path with spaces and the serialized quantile list.
+
+## W-19 · Tour text lost contrast during the entry animation
+
+- Date: 4 Dec 2026 IST.
+- Live Chromium with axe flagged low contrast while tour text faded in over the page.
+- The popover now moves into position with its opaque ink background and readable text from the first frame. The live tour audits all nine steps.
+
+## W-18 · Batch row headers joined issuer and ISIN
+
+- Date: 4 Dec 2026 IST.
+- The first Batch ISIN layout joined the issuer and identifier in the accessible row name.
+- A whitespace separator keeps the heading readable with or without CSS. The Batch test finds the combined accessible row header.
+
 ## W-17 · Parallel band previews could hit a live 500
 
 - Date: 4 Dec 2026 IST.

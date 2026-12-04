@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useFixture, useQuoteCheck, useQuoteExamples, type Schema } from "../api/hooks";
-import { ApiError, mode } from "../api/client";
+import { ApiError, mode as apiMode } from "../api/client";
 import { Button } from "../components/Button";
 import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { ContributionList, EmptyState, ErrorPanel, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
 import { QuoteVerdict } from "../components/QuoteVerdict";
-import { bp, days, range, yieldPct } from "../lib/format";
+import { bp, days, horizonDays, offsetPrice, range, yieldPct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
 
-function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
+function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; demoQuote: boolean }) {
   const quoteCheck = useQuoteCheck();
   const examples = useQuoteExamples(valuation.bond.isin).data ?? [];
   const { alpha } = useAppState();
@@ -20,16 +20,21 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
   const [result, setResult] = useState<Schema["QuoteCheck"]>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  async function check(value: number, inputMode: "price" | "yield") {
+  const upperPrice = valuation.band?.clean_price[1];
+  const richExample = demoQuote && apiMode() === "live" && upperPrice !== undefined ? offsetPrice(upperPrice, 10n) : null;
+  async function check(inputValue: string, inputMode: "price" | "yield") {
     setResult(undefined);
+    const trimmed = inputValue.trim();
+    const value = Number(trimmed);
     if (!Number.isFinite(value) || value <= 0) { setError("Enter a positive quote."); return; }
+    const cleanPrice = /^\d+(?:\.\d+)?$/.test(trimmed) ? trimmed : String(value);
     setError("");
     setPending(true);
     try {
       setResult(await quoteCheck.mutateAsync({
         isin: valuation.bond.isin, date: valuation.meta.as_of,
         alpha: alpha ?? undefined,
-        ...(inputMode === "price" ? { clean_price: String(value) } : { yield_pct: value }),
+        ...(inputMode === "price" ? { clean_price: cleanPrice } : { yield_pct: value }),
       }));
     }
     catch (failure) { setError(failure instanceof Error ? failure.message : unavailable); }
@@ -41,10 +46,15 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
       <div className="quote-mode" role="group" aria-label="Quote type">{(["price", "yield"] as const).map((key) =>
         <Button key={key} disabled={pending} aria-pressed={mode === key} onClick={() => { setMode(key); setInput(""); setResult(undefined); setError(""); }}>{key === "price" ? "Price" : "YTM"}</Button>)}</div>
     </div>
-    <form className="quote-form" onSubmit={(event) => { event.preventDefault(); void check(Number(input), mode); }}>
+    <form className="quote-form" onSubmit={(event) => { event.preventDefault(); void check(input, mode); }}>
       <input aria-label={mode === "price" ? "Quoted price" : "Quoted yield (%)"} inputMode="decimal" disabled={pending} value={input} onChange={(event) => { setInput(event.target.value); setResult(undefined); setError(""); }} />
       <Button variant="primary" type="submit" disabled={pending}>Check</Button>
     </form>
+    {richExample !== null && <Button className="tour-quote-button" disabled={pending} onClick={() => {
+      setMode("price");
+      setInput(richExample);
+      void check(richExample, "price");
+    }}>Check a rich quote</Button>}
     {examples.some(({ verdict }) => verdict !== "no_band") && <div className="quote-examples" aria-label="Sample quotes">
       {examples.filter(({ verdict }) => verdict !== "no_band").map(({ verdict, quote }) => {
         const inputMode = quote.input === "clean_price" ? "price" : "yield";
@@ -52,7 +62,7 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
         return <Button key={verdict} disabled={pending} onClick={() => {
           setMode(inputMode);
           setInput(amount);
-          void check(Number(amount), inputMode);
+          void check(amount, inputMode);
         }}>{verdict[0].toUpperCase() + verdict.slice(1)} example</Button>;
       })}
     </div>}
@@ -73,7 +83,9 @@ function TradeHistory({ isin }: { isin: string }) {
   </section>;
 }
 
-export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: string; openSearch: () => void }) {
+export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
+  isin: string | null; asOf: string; openSearch: () => void; demoQuote?: boolean;
+}) {
   const { alpha } = useAppState();
   const market = useFixture<"MarketOverview">(isin || !asOf ? null : `/market/overview?date=${asOf}`);
   const chosen = isin ?? market.data?.top_movers[0]?.isin;
@@ -84,7 +96,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
   if (!bondValuation) {
     const error = valuation.error ?? market.error;
     if (!chosen && market.isSuccess) return <EmptyState title="Find a bond" body="The market snapshot has no featured bonds." action={<Button onClick={openSearch}>Search bonds</Button>} />;
-    if (error && "status" in error && error.status === 404) return <EmptyState title={`No ${mode() === "fixtures" ? "sample " : ""}valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
+    if (error && "status" in error && error.status === 404) return <EmptyState title={`No ${apiMode() === "fixtures" ? "sample " : ""}valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
     const retry = () => void (chosen ? valuation.refetch() : market.refetch());
     return <>
       <header className="page-heading">
@@ -113,16 +125,19 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
     { label: "Model adjustment", start: explanation.anchor_bp, end: point.spread_bp },
     { label: "Fair spread today", start: 0, end: point.spread_bp },
   ];
-  const fanPoints = fan.flatMap(({ horizon_days, band: horizon }) =>
-    horizon ? [{ day: horizon_days, low: Number(horizon.clean_price[0]), high: Number(horizon.clean_price[1]) }] : []);
-  const end = fan.at(-1);
+  const fanPoints = fan.map(({ horizon_days, band: horizon }) => ({
+    day: horizon_days,
+    band: horizon ? [Number(horizon.clean_price[0]), Number(horizon.clean_price[1])] as const : null,
+  }));
+  const end = fan.filter(({ band }) => band !== null).at(-1);
+  const missingHorizons = fanPoints.filter(({ band }) => band === null);
   return <>
     <header className="page-heading">
       <div><h1>{bond.issuer} {yieldPct(bond.coupon_pct)} {bond.maturity_date.slice(0, 4)}</h1>
         <p><button className="tertiary" onClick={() => void navigator.clipboard.writeText(bond.isin)} aria-label={`Copy ISIN ${bond.isin}`}><code>{bond.isin}</code></button> · {bond.sector} · Rated <strong>{bond.rating}</strong>{" "}
           <PricedLikeBadge pricedLike={priced_like && { flag: priced_like.flag, actualGrade: priced_like.actual_grade, impliedGrade: priced_like.implied_grade, gapGrades: priced_like.gap_grades }} /> · {evidence.days_since_trade === null ? "Never traded" : evidence.days_since_trade === 0 ? "Last traded today" : `Last traded ${days(evidence.days_since_trade)} ago`}</p>
       </div>
-      <div><Button onClick={openSearch}>Check another bond</Button>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
+      <div><Button onClick={openSearch}>Check another bond</Button>{apiMode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
     </header>
     <div className="bond-card card-row">
       <PriceHero point={point} band={band} tier={tier} reason={tier_reason} />
@@ -144,12 +159,15 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
       <div className="bond-card charts-row">
         <section data-tour="fan"><h2 className="eyebrow">Price range ahead</h2>
           <p>{end?.band ? `Range of ${range(...end.band.clean_price)} if untraded for ${days(end.horizon_days)}.` : "Not enough comparable trades to show forecast intervals."}</p>
-          {fanPoints.length > 0 ? <FanChart points={fanPoints} point={Number(point.clean_price)} /> :
+          {end ? <FanChart points={fanPoints} point={Number(point.clean_price)} /> :
             <div className="range-empty"><strong>No range to show yet</strong><p>We draw an interval when enough trades back it.</p></div>}
+          {missingHorizons.length > 0 && <p className="caption">
+            {missingHorizons.map(({ day }) => `${horizonDays(day)}: no band`).join(" · ")}
+          </p>}
         </section>
         <TradeHistory isin={bond.isin} />
       </div>
-      <BondQuote key={bond.isin} valuation={bondValuation} />
+      <BondQuote key={bond.isin} valuation={bondValuation} demoQuote={demoQuote} />
     </div>
   </>;
 }

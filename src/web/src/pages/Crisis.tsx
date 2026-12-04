@@ -1,56 +1,68 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFixture, type Schema } from "../api/hooks";
+import { useCrisisRecoveryTolerance, useFixture, type Schema } from "../api/hooks";
 import { Button } from "../components/Button";
 import { CoverageRace } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState } from "../components/Valuation";
-import { count, date, decimal, pct } from "../lib/format";
+import { bp, count, date, decimal, pct, percentagePoints } from "../lib/format";
 
 const speeds = [1, 2, 4] as const;
 const frameMs = 85;
 type CoverageSeries = "tracker_coverage" | "split_coverage";
 
-function coverageAfterShock(series: Schema["CrisisPoint"][], key: CoverageSeries, target: number, shock: number) {
+function coverageAfterShock(series: Schema["CrisisPoint"][], key: CoverageSeries, floor: number, shock: number) {
   const firstObservation = series.findIndex((point, index) => index >= shock && point[key] !== null);
-  const dip = series.findIndex((point, index) => index >= shock && point[key] !== null && point[key] < target);
-  const recovery = dip === -1 ? -1 : series.findIndex((point, index) => index > dip && point[key] !== null && point[key] >= target);
+  const dip = series.findIndex((point, index) => index >= shock && point[key] !== null && point[key] < floor);
+  const recovery = dip === -1 ? -1 : series.findIndex((point, index) => index > dip && point[key] !== null && point[key] >= floor);
   return { firstObservation, dip, recovery };
 }
 
-function recoveredTrades(observed: number | null, coverage: ReturnType<typeof coverageAfterShock>, frame: number, last: number) {
-  if (coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1) {
-    return "Did not drop below target";
+function stayedWithinFloor(coverage: ReturnType<typeof coverageAfterShock> | null, frame: number) {
+  return coverage && coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1;
+}
+
+function recoveredTrades(observed: number | null, coverage: ReturnType<typeof coverageAfterShock> | null,
+  frame: number, last: number, tolerance: string) {
+  if (coverage) {
+    if (observed === null && stayedWithinFloor(coverage, frame)) {
+      return `Stayed within ${tolerance} of target`;
+    }
+    if (frame < last && (coverage.recovery === -1 || frame < coverage.recovery)) return "counting…";
   }
-  if (frame < last && (coverage.recovery === -1 || frame < coverage.recovery)) return "counting…";
   return observed === null ? "No recovery recorded" : `${count(observed)} trades`;
 }
 
-function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
+function CrisisReplay({ replay, demo, recoveryTolerance }: {
+  replay: Schema["CrisisReplay"]; demo?: string; recoveryTolerance: number | null;
+}) {
   const reduceMotion = useReducedMotion();
   const { series, summary, target, shock_date: shockDate } = replay;
   const last = series.length - 1;
   const shock = Math.max(0, series.findIndex((point) => point.date >= shockDate));
-  const [frame, setFrame] = useState(() => Math.max(0, shock - 1));
-  const [playing, setPlaying] = useState(false);
+  const [frame, setFrame] = useState(demo === "recovery" ? last : demo === "crisis-race" ? shock : Math.max(0, shock - 1));
+  const [playing, setPlaying] = useState(demo === "crisis-race" && !reduceMotion);
   const [speed, setSpeed] = useState<(typeof speeds)[number]>(1);
   const [seekCount, setSeekCount] = useState(0);
   const playbackFrame = useRef(frame);
-  const displayedFrame = reduceMotion && seekCount === 0 ? last : Math.min(frame, last);
+  const displayedFrame = reduceMotion && !demo && seekCount === 0 ? last : Math.min(frame, last);
   const current = series[displayedFrame];
-  const tracker = coverageAfterShock(series, "tracker_coverage", target, shock);
-  const fixed = coverageAfterShock(series, "split_coverage", target, shock);
+  const floor = recoveryTolerance === null ? null : target - recoveryTolerance;
+  const tracker = floor === null ? null : coverageAfterShock(series, "tracker_coverage", floor, shock);
+  const fixed = floor === null ? null : coverageAfterShock(series, "split_coverage", floor, shock);
+  const toleranceShort = recoveryTolerance === null ? "" : percentagePoints(recoveryTolerance, "short");
+  const toleranceLong = recoveryTolerance === null ? "" : percentagePoints(recoveryTolerance, "long");
   const trackerLow = series.findIndex(({ tracker_coverage }, index) => index >= shock && tracker_coverage === summary.tracker_min_coverage);
   const splitLow = series.findIndex(({ split_coverage }, index) => index >= shock && split_coverage === summary.split_min_coverage);
-  const phase = displayedFrame < shock ? "before" : tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? "recovery" : "shock";
+  const phase = displayedFrame < shock ? "before" : tracker && tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? "recovery" : "shock";
   const promised = pct(target);
-  const title = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
-    ? "Drishti returns to the promised coverage."
-    : fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
+  const replayTitle = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
+    ? `Drishti recovers to within ${toleranceLong} of the target.`
+    : !fixed || fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
+  const title = demo === "recovery" ? "How quickly coverage recovered after the shock." : replayTitle;
   const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
-    ? (summary.recovery_trades_observed === null ? "Drishti returned to the target in the replay."
-      : `Drishti is back near target after ${count(summary.recovery_trades_observed)} trades.`)
+    ? `Drishti returned to within ${toleranceLong} of the target in the replay.`
     : displayedFrame >= splitLow && splitLow !== -1
       ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
       : "The IL&FS shock hits NBFC spreads.";
@@ -120,22 +132,32 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
         <div className="card-heading"><h2 className="eyebrow">Share of recent trades inside the range</h2>
           <span className="caption">Last {count(replay.window_trades)} trades, rolling · {promised} promised</span></div>
         <CoverageRace replay={replay} frame={displayedFrame} />
-        <h2 className="eyebrow range-width-title">Range width</h2>
+        <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
+          <h2 className="eyebrow" id="replay-width-title">Range width</h2>
+          <div className="range-width-values caption">
+            <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
+            <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+          </div>
+        </div>
       </section>
       <aside className="panel crisis-side" aria-label="Replay statistics">
         <div className="kpi"><h2 className="eyebrow series-title series-title--tracker">Drishti</h2>
           <div className="num-xl">{current.tracker_coverage === null ? "—" : pct(current.tracker_coverage)}</div>
-          <p>Adaptive range</p></div>
+          <p>{stayedWithinFloor(tracker, displayedFrame) ? `Stayed within ${toleranceShort} of target` : "Adaptive range"}</p></div>
         <div className="kpi"><h2 className="eyebrow series-title series-title--fixed">Fixed range</h2>
           <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
           <p>Split conformal</p></div>
-        <div className="kpi"><h2 className="eyebrow">Trades since shock</h2>
-          <div className="num-xl">—</div><p>Trade counts are supplied at recovery.</p></div>
         <section className="back-to" data-tour="recovery">
-          <h2 className="eyebrow">Back to {promised} after</h2>
-          <p>Drishti <span>{recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last)}</span></p>
-          <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
-          <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last)}</span></p>
+          <div role="group" aria-labelledby="replay-quantile-title">
+            <h2 className="eyebrow" id="replay-quantile-title">Tracker quantile adaptation</h2>
+            <p>To post-shock level <span>{summary.recovery_trades_observed === null ? "No adaptation recorded"
+              : recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last, toleranceShort)}</span></p>
+            <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
+          </div>
+          <div>
+            <h2 className="eyebrow">{floor === null ? "Recovery after the shock" : `Within ${toleranceShort} of ${promised} after`}</h2>
+            <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last, toleranceShort)}</span></p>
+          </div>
         </section>
       </aside>
     </div>
@@ -173,15 +195,16 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
   </>;
 }
 
-export function Crisis() {
-  const replay = useFixture<"CrisisReplay">("/crisis/replay");
+export function Crisis({ demo }: { demo?: string }) {
+  const replay = useFixture<"CrisisReplay">("/crisis/replay", false);
+  const recoveryTolerance = useCrisisRecoveryTolerance();
   if (replay.data && !replay.error) {
     if (!replay.data.series.length) return <>
       <header className="page-heading"><h1>Crisis Replay</h1></header>
       <EmptyState title="No replay data" body="There are no rolling coverage observations for this event."
         action={<a href="/calibration" className="button button--primary">Open Calibration Lab</a>} />
     </>;
-    return <CrisisReplay key={replay.data.meta.config_hash} replay={replay.data} />;
+    return <CrisisReplay key={`${replay.data.meta.config_hash}:${demo ?? ""}`} replay={replay.data} demo={demo} recoveryTolerance={recoveryTolerance} />;
   }
   return <>
     <header className="page-heading"><h1>Crisis Replay</h1></header>

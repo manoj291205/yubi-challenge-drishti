@@ -376,6 +376,12 @@ button {
   background: var(--color-coral);
   color: var(--color-ink);
 }
+.dialog:has(.guided-tour)::backdrop {
+  background: transparent;
+}
+.tour-quote-button {
+  margin-top: var(--space-1);
+}
 .quote-form input {
   flex: 1;
   min-width: 0;
@@ -554,9 +560,6 @@ button {
   }
   .market-card .heat-cell {
     min-height: 88px;
-  }
-  .proof {
-    min-height: 212px;
   }
   .bond-card.card-row {
     grid-template-columns: 0.265fr 0.51fr 0.225fr;
@@ -844,20 +847,23 @@ code,
 .proof-strip {
   grid-template-columns: repeat(3, 1fr);
 }
+.proof-heading {
+  margin-bottom: var(--space-1);
+}
 .proof {
-  min-height: 192px;
-  padding: 17px 20px 14px;
+  min-height: 208px;
+  padding: 20px;
   border-right: 1px solid var(--color-border);
 }
 .proof:last-child {
   border-right: 0;
 }
-.proof-index {
-  display: block;
-  color: var(--color-text-3);
-  font:
-    13px "JetBrains Mono",
-    monospace;
+.proof .num-xl {
+  font-size: clamp(28px, 2.05vw, 36px);
+  line-height: 1.25;
+}
+.proof:first-child .num-xl {
+  font-size: clamp(34px, 2.4vw, 42px);
 }
 .num-xl {
   display: block;
@@ -879,6 +885,11 @@ code,
   gap: 5px;
   color: var(--color-coral-text);
   font-size: 13px;
+}
+@media (min-width: 1600px) {
+  .proof {
+    padding: 28px;
+  }
 }
 .steps {
   display: grid;
@@ -1323,11 +1334,20 @@ code,
 .crisis-chart .card-heading .eyebrow {
   font-size: 11px;
 }
-.range-width-title {
+.range-width-heading {
   position: absolute;
   top: 72%;
   left: 20px;
+  right: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
   pointer-events: none;
+}
+.range-width-values {
+  display: flex;
+  gap: var(--space-2);
 }
 .crisis-side .kpi {
   border-right: none;
@@ -1373,6 +1393,9 @@ code,
 }
 .back-to {
   padding: 16px 20px;
+}
+.back-to > div + div {
+  margin-top: var(--space-2);
 }
 .back-to p {
   display: flex;
@@ -1670,6 +1693,11 @@ code,
 }
 .batch-table td code {
   white-space: nowrap;
+}
+.batch-isin {
+  display: block;
+  color: var(--color-muted);
+  font-size: 11px;
 }
 .batch-table :is(th, td) {
   padding-inline: var(--space-1);

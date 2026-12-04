@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../api/fixtures";
@@ -32,6 +32,14 @@ function renderCrisis() {
   render(<QueryClientProvider client={new QueryClient()}><Crisis /></QueryClientProvider>);
 }
 
+async function configWithTolerance(meta: Schema["Meta"], tolerance: number) {
+  const config = await fixture<Schema["ConfigView"]>("config");
+  const field: Schema["ConfigField"] = {
+    key: "crisis.recovery_tol", type: "number", reload: "warm", value: tolerance, description: "Recovery tolerance",
+  };
+  return { ...config, meta, fields: [...config.fields, field] };
+}
+
 afterEach(() => {
   cleanup();
   updateMeta({ config_hash: "—" });
@@ -41,6 +49,39 @@ afterEach(() => {
 });
 
 describe("Crisis Replay", () => {
+  it("separates coverage recovery from the tracker quantile adaptation count", async () => {
+    reduceMotion.mockReturnValue(true);
+    renderCrisis();
+    const caption = await screen.findByRole("status");
+    expect(caption.textContent).toBe("Drishti returned to within 2 percentage points of the target in the replay.");
+    const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    const adaptation = within(stats).getByRole("group", { name: "Tracker quantile adaptation" });
+    expect(within(adaptation).getByText("21 trades")).toBeTruthy();
+  });
+
+  it("displays both range widths in separate labels even when their values coincide", async () => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const replay = {
+      ...recorded,
+      series: recorded.series.slice(0, 1).map((point) => ({ ...point, tracker_width_bp: 137, split_width_bp: 137 })),
+    };
+    const config = await configWithTolerance(replay.meta, 0.02);
+    updateMeta(replay.meta);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    renderCrisis();
+    const legend = await screen.findByRole("group", { name: "Range width" });
+    expect(within(legend).getByText("Drishti")).toBeTruthy();
+    expect(within(legend).getByText("Fixed range")).toBeTruthy();
+    expect(within(legend).getAllByText("137 bp")).toHaveLength(2);
+    await waitFor(() => expect(setOption).toHaveBeenCalledWith(expect.objectContaining({
+      series: expect.arrayContaining([
+        expect.objectContaining({ id: "tracker_width_bp", endLabel: expect.objectContaining({ show: false }) }),
+        expect.objectContaining({ id: "split_width_bp", endLabel: expect.objectContaining({ show: false }) }),
+      ]),
+    }), expect.anything()));
+  });
+
   it("loads the frozen replay, seeks to the shock and exposes the recorded recovery counts", async () => {
     const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     renderCrisis();
@@ -54,23 +95,86 @@ describe("Crisis Replay", () => {
     const slider = screen.getByRole("slider", { name: "Replay position" });
     fireEvent.change(slider, { target: { value: String(replay.series.length - 1) } });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-    expect(screen.getByText("Drishti returns to the promised coverage.")).toBeTruthy();
+    expect(screen.getByText("Drishti recovers to within 2 percentage points of the target.")).toBeTruthy();
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    expect(within(stats).queryByText("Trades since shock")).toBeNull();
     expect(within(stats).getByText("21 trades")).toBeTruthy();
     expect(within(stats).getByText("≈ 21.6 trades")).toBeTruthy();
     expect(within(stats).getByText("110 trades")).toBeTruthy();
     expect(chartInit).toHaveBeenCalledOnce();
     expect(setOption.mock.calls.length).toBeGreaterThan(1);
+    expect(setOption.mock.calls.every(([option]) => option.animation === false)).toBe(true);
   });
 
   it("offers a static chart and scrubber when reduced motion is enabled", async () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();
-    await screen.findByText("Drishti returns to the promised coverage.");
+    await screen.findByText("Drishti recovers to within 2 percentage points of the target.");
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Jump to shock" })).toBeNull();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
     expect(screen.getByText("Before the shock, coverage tracks the target.")).toBeTruthy();
+  });
+
+  it("finishes the tour replay with the recorded recovery counts and playback paused", async () => {
+    const queryClient = new QueryClient();
+    const tree = (demo: string) => <QueryClientProvider client={queryClient}><Crisis demo={demo} /></QueryClientProvider>;
+    const { rerender } = render(tree("crisis-race"));
+    await screen.findByRole("button", { name: "Pause" });
+    rerender(tree("recovery"));
+    expect(screen.getByRole("heading", { name: "How quickly coverage recovered after the shock." })).toBeTruthy();
+    const scrubber = screen.getByRole<HTMLInputElement>("slider");
+    expect(scrubber.value).toBe(scrubber.max);
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+    const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    expect(within(stats).getByText("21 trades")).toBeTruthy();
+    expect(within(stats).getByText("≈ 21.6 trades")).toBeTruthy();
+    expect(within(stats).getByText("110 trades")).toBeTruthy();
+  });
+
+  it("reveals observed recovery at the two-point floor before the full target is reached", async () => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const replay = {
+      ...recorded, target: 0.95, shock_date: recorded.series[0].date,
+      series: recorded.series.slice(0, 4).map((point, index) => ({
+        ...point, tracker_coverage: [0.94, 0.92, 0.93, 0.95][index], split_coverage: 0.95,
+      })),
+    };
+    const config = await configWithTolerance(replay.meta, 0.02);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    renderCrisis();
+    await screen.findByRole("heading", { name: "Within 2 pp of 95.0% after" });
+    const scrubber = screen.getByRole("slider");
+    fireEvent.change(scrubber, { target: { value: "1" } });
+    expect(screen.queryByText("21 trades")).toBeNull();
+    fireEvent.change(scrubber, { target: { value: "2" } });
+    expect(screen.getByText("Drishti recovers to within 2 percentage points of the target.")).toBeTruthy();
+    expect(screen.getByText("21 trades")).toBeTruthy();
+  });
+
+  it("uses the configured three-point floor for both recovery timing and copy", async () => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const replay = {
+      ...recorded, target: 0.95, shock_date: recorded.series[0].date,
+      series: recorded.series.slice(0, 4).map((point, index) => ({
+        ...point, tracker_coverage: [0.94, 0.91, 0.92, 0.95][index], split_coverage: 0.95,
+      })),
+    };
+    const config = await configWithTolerance(replay.meta, 0.03);
+    vi.stubEnv("VITE_API_MODE", "live");
+    const fetchConfig = vi.fn(async () => Response.json(config));
+    vi.stubGlobal("fetch", vi.fn(async (path: string) =>
+      path === "/v1/config" ? fetchConfig() : Response.json(replay)));
+    renderCrisis();
+    expect(await screen.findByRole("heading", { name: "Within 3 pp of 95.0% after" })).toBeTruthy();
+    expect(fetchConfig).toHaveBeenCalled();
+    const scrubber = screen.getByRole("slider");
+    fireEvent.change(scrubber, { target: { value: "1" } });
+    expect(screen.queryByText("21 trades")).toBeNull();
+    fireEvent.change(scrubber, { target: { value: "2" } });
+    expect(screen.getByText("Drishti recovers to within 3 percentage points of the target.")).toBeTruthy();
+    expect(screen.getByText("21 trades")).toBeTruthy();
   });
 
   it.each([
@@ -93,23 +197,27 @@ describe("Crisis Replay", () => {
         recovery_trades_observed: trackerMinimum < recorded.target ? recorded.summary.recovery_trades_observed : null,
       },
     };
+    const config = await configWithTolerance(replay.meta, 0.02);
     vi.stubEnv("VITE_API_MODE", "live");
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json(replay)));
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
     reduceMotion.mockReturnValue(true);
     renderCrisis();
     expect(await screen.findByText(caption)).toBeTruthy();
     if (trackerMinimum >= recorded.target) {
-      expect(screen.getByText("Did not drop below target")).toBeTruthy();
-      expect(screen.queryByText("Drishti returns to the promised coverage.")).toBeNull();
+      expect(await screen.findByText("Stayed within 2 pp of target")).toBeTruthy();
+      expect(screen.queryByText("Drishti recovers to within 2 percentage points of the target.")).toBeNull();
     }
   });
 
   it("retries a replay failure and renders an empty response without axes", async () => {
     const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const config = await configWithTolerance(replay.meta, 0.02);
+    updateMeta(replay.meta);
     vi.stubEnv("VITE_API_MODE", "live");
-    vi.stubGlobal("fetch", vi.fn()
+    const fetchReplay = vi.fn()
       .mockResolvedValueOnce(Response.json({ code: "REPLAY_FAILED", message: "Replay unavailable." }, { status: 500 }))
-      .mockImplementation(async () => Response.json({ ...replay, series: [] })));
+      .mockImplementation(async () => Response.json({ ...replay, series: [] }));
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => path === "/v1/config" ? Response.json(config) : fetchReplay()));
     renderCrisis();
     expect(await screen.findAllByText("REPLAY_FAILED · Replay unavailable.")).toHaveLength(2);
     await userEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);

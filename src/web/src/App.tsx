@@ -5,9 +5,9 @@ import { ConfigPanel } from "./components/ConfigPanel";
 import { Toast } from "./components/Toast";
 import { TierBadge } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
-import { setAlpha, useAppState } from "./state/store";
+import { getState, setAlpha, useAppState } from "./state/store";
 import { date, seconds } from "./lib/format";
-import { useFixture } from "./api/hooks";
+import { useConfigRollback, useFixture } from "./api/hooks";
 import { Home } from "./pages/Home";
 import { Bond } from "./pages/Bond";
 import { Batch } from "./pages/Batch";
@@ -36,20 +36,27 @@ function StatusBar() {
 
 export function App() {
   const [url, setUrl] = useState(() => new URL(window.location.href));
-  const [modal, setModal] = useState<"config" | "search" | null>(null);
+  const [manualModal, setModal] = useState<"config" | "search" | null>(null);
   const [previewedAlpha, setPreviewedAlpha] = useState<number>();
   const [notification, setNotification] = useState("");
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [lastIsin, setLastIsin] = useState<string | null>(null);
+  const [tourAppliedHash, setTourAppliedHash] = useState<string>();
+  const [tourFinished, setTourFinished] = useState(false);
+  const rollback = useConfigRollback();
+  const { meta } = useAppState();
   const dialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const configTrigger = useRef<HTMLButtonElement>(null);
   const dialogTrigger = useRef<HTMLElement | null>(null);
+  const tourTrigger = useRef<HTMLButtonElement>(null);
   const resolvedRoute = resolveRoute(url.pathname);
   const route = resolvedRoute ?? "/";
   const tour = url.searchParams.has("tour") ? Number(url.searchParams.get("tour")) - 1 : -1;
+  const configStep = tourSteps[tour]?.anchor === "config-preview";
+  const modal = configStep ? "config" : manualModal;
   const isin = normalizeIsin(url.pathname.split("/")[2] ?? "");
   const selectedIsin = isin ?? lastIsin;
 
@@ -87,16 +94,20 @@ export function App() {
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (dialog.current?.open) {
+        const next = new URL(window.location.href);
+        const tourConfig = tourSteps[Number(next.searchParams.get("tour")) - 1]?.anchor === "config-preview";
+        if (dialog.current?.open && !tourConfig) {
           event.preventDefault();
           setModal(null);
           return;
         }
-        const next = new URL(window.location.href);
         if (!next.searchParams.has("tour")) return;
+        event.preventDefault();
         next.searchParams.delete("tour");
         window.history.replaceState(null, "", next);
         setUrl(next);
+        setModal(null);
+        window.requestAnimationFrame(() => tourTrigger.current?.focus());
         return;
       }
       if (dialog.current?.open) return;
@@ -133,9 +144,27 @@ export function App() {
       next.searchParams.set("tour", String(index + 1));
     } else {
       next.searchParams.delete("tour");
+      setModal(null);
+      window.requestAnimationFrame(() => tourTrigger.current?.focus());
     }
     changeUrl(next);
   }
+
+  function closeDialog() {
+    setModal(null);
+    if (configStep) goToTour(-1);
+  }
+
+  function nextTour() {
+    if (tour === tourSteps.length - 1) {
+      setNotification("Tour finished.");
+      setTourFinished(true);
+    }
+    goToTour(tour + 1);
+  }
+
+  const tourView = tourSteps[tour] && <GuidedTour key={tour} index={tour}
+    exit={() => goToTour(-1)} next={nextTour} back={() => goToTour(tour - 1)} />;
 
   function navigate(path: string) {
     const next = new URL(window.location.href);
@@ -156,9 +185,9 @@ export function App() {
   }
 
   const content = route === "/" ? <Home asOf={asOf} navigate={navigate} startTour={() => goToTour(0)} /> :
-    route === "/bond" ? <Bond isin={isin ?? lastIsin} asOf={asOf} openSearch={() => setModal("search")} /> :
-    route === "/crisis" ? <Crisis /> :
-    route === "/batch" ? <Batch asOf={asOf} /> :
+    route === "/bond" ? <Bond isin={selectedIsin} asOf={asOf} openSearch={() => setModal("search")} demoQuote={tourSteps[tour]?.anchor === "quote"} /> :
+    route === "/crisis" ? <Crisis demo={tourSteps[tour]?.anchor} /> :
+    route === "/batch" ? <Batch asOf={asOf} demo={tourSteps[tour]?.anchor === "batch-kpis"} /> :
     <Calibration openConfig={(alpha) => { setPreviewedAlpha(alpha); setModal("config"); }} />;
 
   return <div className="app">
@@ -199,7 +228,7 @@ export function App() {
           setPreviewedAlpha(undefined);
           setModal("config");
         }}><Settings2 size={15} /> Live config</Button>
-        <Button className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
+        <Button ref={tourTrigger} className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
       </div>
     </header>
     <div className="stripe" />
@@ -210,11 +239,18 @@ export function App() {
     <StatusBar />
     <dialog ref={dialog} className={modal === "config" ? "dialog drawer" : "dialog"}
       aria-label={modal === "config" ? "Live config" : "Search bonds"}
-      onCancel={(event) => { event.preventDefault(); setModal(null); }}>
-      <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>
-      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha}
-        bond={route === "/bond" && selectedIsin && asOf ? { isin: selectedIsin, date: asOf } : undefined} onClose={() => setModal(null)}
-        onCompleted={(message) => { setNotification(message); setModal(null); }} /> :
+      onCancel={(event) => { event.preventDefault(); closeDialog(); }}>
+      <button className="dialog-close" onClick={closeDialog} aria-label="Close"><X size={18} /></button>
+      {modal === "config" ? <ConfigPanel initialAlpha={configStep ? 0.05 : previewedAlpha}
+        bond={route === "/bond" && selectedIsin && asOf ? { isin: selectedIsin, date: asOf } : undefined} onClose={closeDialog}
+        onCompleted={(message) => {
+          setNotification(message);
+          setModal(null);
+          if (configStep) {
+            setTourAppliedHash(getState().meta.config_hash);
+            goToTour(tour + 1);
+          }
+        }} /> :
         <form className="search-dialog" onSubmit={submitSearch}>
           <div className="eyebrow">Search bonds</div>
           <h2>Find a bond by ISIN</h2>
@@ -227,8 +263,15 @@ export function App() {
               </button></li>)}</ul> :
               <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
         </form>}
+      {configStep && tourView}
     </dialog>
-    {notification && <Toast message={notification} dismiss={() => setNotification("")} />}
-    {tour >= 0 && <GuidedTour index={tour} exit={() => goToTour(-1)} next={() => goToTour(tour + 1)} back={() => goToTour(tour - 1)} />}
+    {notification && <Toast message={notification} dismiss={() => setNotification("")}
+      action={tourFinished && tourAppliedHash === meta.config_hash && <Button variant="quiet" disabled={rollback.isPending} onClick={() => {
+        rollback.mutate(undefined, {
+          onSuccess: () => { setTourFinished(false); setTourAppliedHash(undefined); setNotification("Restored the previous configuration."); },
+          onError: (error) => setNotification(error.message),
+        });
+      }}>Undo the 95% change</Button>} />}
+    {!configStep && tourView}
   </div>;
 }

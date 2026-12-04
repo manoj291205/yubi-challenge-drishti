@@ -37,6 +37,13 @@ describe("valuation components", () => {
     expect(view).toContain("95% interval");
     expect(view).toContain("97.30 – 99.20");
   });
+  it("renders an unsafe paise amount directly in the visible price", async () => {
+    const { point } = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    const cleanPrice = "123456789123456789.41";
+    const view = renderToStaticMarkup(<PriceHero point={{ ...point, clean_price: cleanPrice }}
+      band={null} tier="review" reason="Manual review" />);
+    expect(view).toContain(`<span class="rupee">₹</span>${cleanPrice}</div>`);
+  });
   it("uses frozen chart points and distinguishes empty chart and contribution responses", async () => {
     const { curve, curve_prev } = await fixture<Schema["MarketOverview"]>("market_overview");
     const history = await fixture<Schema["BondHistory"]>("bond_history");

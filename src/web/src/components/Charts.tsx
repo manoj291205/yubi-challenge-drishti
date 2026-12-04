@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useReducedMotion } from "motion/react";
 import type { ECharts, EChartsOption } from "echarts";
 import { chartColors as colors } from "../theme/echarts";
 import type { Schema } from "../api/hooks";
@@ -33,13 +34,20 @@ export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] 
       }} /> : <p>No recorded trade history for this bond.</p>;
 }
 
-export function Chart({ label, option }: { label: string; option: EChartsOption }) {
+export function Chart({ label, option, animate = true }: { label: string; option: EChartsOption; animate?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
-  const latest = useRef(option);
+  const reduceMotion = useReducedMotion();
+  const chartOption = useMemo<EChartsOption>(() => ({
+    color: [colors.model, colors.baseline, colors.neutral],
+    animationDuration: 200,
+    animationDurationUpdate: 200,
+    ...option,
+    animation: animate && !reduceMotion,
+  }), [option, animate, reduceMotion]);
+  const latest = useRef(chartOption);
   function updateOptions(instance: ECharts, options: EChartsOption) {
-    instance.setOption({ color: [colors.model, colors.baseline, colors.neutral], animation: false, ...options },
-      { lazyUpdate: true, replaceMerge: ["series"] });
+    instance.setOption(options, { lazyUpdate: true, replaceMerge: ["series"] });
   }
 
   useEffect(() => {
@@ -66,14 +74,14 @@ export function Chart({ label, option }: { label: string; option: EChartsOption 
   }, []);
 
   useEffect(() => {
-    latest.current = option;
-    if (chart.current) updateOptions(chart.current, option);
-  }, [option]);
+    latest.current = chartOption;
+    if (chart.current) updateOptions(chart.current, chartOption);
+  }, [chartOption]);
 
   return <div className="chart" ref={container} role="img" aria-label={label} />;
 }
 
-export function FanChart({ points, point }: { points: readonly { day: number; low: number; high: number }[]; point?: number }) {
+export function FanChart({ points, point }: { points: readonly { day: number; band: readonly [number, number] | null }[]; point?: number }) {
   if (!points.length) return <p>No intervals available.</p>;
   return <Chart label="Lower and upper clean-price bounds by horizon" option={{
     grid: { left: 4, right: 34, top: 12, bottom: 23 },
@@ -81,9 +89,9 @@ export function FanChart({ points, point }: { points: readonly { day: number; lo
     xAxis: { type: "category", boundaryGap: false, data: points.map(({ day }) => horizonDays(day)), axisTick: { show: false } },
     yAxis: { type: "value", position: "right", scale: true },
     series: [
-      { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ low }) => low) },
-      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: colors.band, opacity: 1 }, data: points.map(({ low, high }) => high - low) },
-      { name: "Fair price", type: "line", showSymbol: false, color: colors.model, data: points.map(({ low, high }) => point ?? (low + high) / 2) },
+      { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ band }) => band?.[0] ?? null) },
+      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: colors.band, opacity: 1 }, data: points.map(({ band }) => band ? band[1] - band[0] : null) },
+      { name: "Fair price", type: "line", showSymbol: false, color: colors.model, data: points.map(({ band }) => point ?? (band ? (band[0] + band[1]) / 2 : null)) },
     ],
   }} />;
 }
@@ -176,10 +184,10 @@ export function CoverageRace({ replay, frame }: { replay: Schema["CrisisReplay"]
       data: visible.map((point) => point[key]),
       ...(key === "tracker_width_bp" ? { areaStyle: { color: colors.band, opacity: 1 } } : {}),
       endLabel: {
-        show: current?.[key] != null,
+        show: grid === 0 && current?.[key] != null,
         formatter: () => {
           const value = current?.[key];
-          return value == null ? "" : `${name} ${grid === 0 ? pct(value) : bp(value)}`;
+          return value == null ? "" : `${name} ${pct(value)}`;
         },
         color: key.startsWith("tracker") ? colors.blueText : colors.reviewText,
         fontSize: 11,
@@ -188,7 +196,7 @@ export function CoverageRace({ replay, frame }: { replay: Schema["CrisisReplay"]
     };
   }
   const shockMarker = inPeriod ? [{ xAxis: shockDate, name: `IL&FS default · ${date(shockDate)}` }] : [];
-  return <Chart label="Rolling coverage and range width for Drishti and the fixed range" option={{
+  return <Chart label="Rolling coverage and range width for Drishti and the fixed range" animate={false} option={{
     grid: [
       { left: 4, right: 119, top: 30, bottom: "40%" },
       { left: 4, right: 119, top: "74%", bottom: "9%" },

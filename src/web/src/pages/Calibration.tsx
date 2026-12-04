@@ -69,9 +69,9 @@ function CalibrationResults({ summary, alphas, openConfig }: {
         detail={`Promised ${pct(1 - alpha)} · 95% CI ${pct(overall.ci_low)} – ${pct(overall.ci_high)}`} />
       <Metric title="Typical range width" value={bp(overall.mean_width_bp)}
         detail={model?.interval_score == null ? "Interval score unavailable" : `Interval score ${decimal(model.interval_score)} bp`} />
-      <Metric title="Point error (MAE)" value={model ? `${decimal(model.mae_bp)} bp` : "—"}
+      <Metric title="Point error (MAE)" value={model ? `${decimal(model.mae_bp, 1, 1)} bp` : "—"}
         detail={scores.filter(({ method }) => method === "B2" || method === "B0").map(({ method, mae_bp }) =>
-          `${baselineNames[method as "B2" | "B0"]} ${decimal(mae_bp)} bp`).join(" · ")} />
+          `${baselineNames[method as "B2" | "B0"]} ${decimal(mae_bp, 1, 1)} bp`).join(" · ")} />
       <Metric title="Beats today’s methods" value={`${count(dmTests.filter(modelWins).length)} of ${count(dmTests.length)}`}
         detail="Diebold–Mariano baseline comparisons" />
     </section>
@@ -107,8 +107,8 @@ function CalibrationResults({ summary, alphas, openConfig }: {
             <caption className="sr-only">Scores in basis points</caption>
             <thead><tr><th scope="col">Method</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">Interval</th></tr></thead>
             <tbody>{scores.map((score) => <tr key={score.method}>
-              <th scope="row">{score.method}</th><td><code>{decimal(score.mae_bp)}</code></td>
-              <td><code>{decimal(score.rmse_bp)}</code></td>
+              <th scope="row">{score.method}</th><td><code>{decimal(score.mae_bp, 1, 1)}</code></td>
+              <td><code>{decimal(score.rmse_bp, 1, 1)}</code></td>
               <td><code>{score.interval_score == null ? "—" : decimal(score.interval_score)}</code></td>
             </tr>)}</tbody>
           </table>

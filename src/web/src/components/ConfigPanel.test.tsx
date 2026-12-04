@@ -59,7 +59,7 @@ describe("Live config drawer", () => {
     for (const command of [
       "make run YUBI__scenarios__ilfs__nbfc_mult=2",
       "make run YUBI__scenarios__ilfs__ramp_days=40",
-      "make run YUBI__model__quantiles='[0.1,0.5,0.9]'",
+      "make run YUBI__model__quantiles=\"'[0.1,0.5,0.9]'\"",
       "make run YUBI__seed=20261204",
     ]) {
       expect(screen.getByText(command)).toBeTruthy();
@@ -78,6 +78,22 @@ describe("Live config drawer", () => {
     expect(screen.getByText("make run YUBI__eligibility__min_lot_cr=2.5")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Apply to all pages" })).toBeNull();
     expect(fetchResponse.mock.calls.some(([path]) => path === "/v1/config/preview")).toBe(false);
+  });
+
+  it("preserves the raw text value when building a cold override", async () => {
+    const view = await fixture<Schema["ConfigView"]>("config");
+    const fields = [
+      { key: "backtest.start", value: "2018-08-01" },
+      { key: "data.dir", value: "sample data/market" },
+    ].map((field) => ({ ...field, type: "string", reload: "cold", description: field.key }));
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(
+      path === "/v1/config" ? { ...view, fields } : { meta: view.meta, entries: [] },
+    )));
+    renderDrawer();
+    await userEvent.click(await screen.findByText("Needs full rerun"));
+    expect(screen.getByText("make run YUBI__backtest__start=2018-08-01")).toBeTruthy();
+    expect(screen.getByText("make run YUBI__data__dir=\"'sample data/market'\"")).toBeTruthy();
   });
 
   it("previews, applies, refetches a mounted page, expands history and rolls back the recorded change", async () => {

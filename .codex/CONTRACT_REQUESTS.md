@@ -37,3 +37,8 @@ The rich quote fixture has `priced_like.flag: false`. The quote checker labels t
 - Bond Valuation and Live config, `GET /bonds/{isin}/valuation`: simultaneous reads of the same bond at 90% and 95% reproduced a 500 in `rating_before` on M8. The drawer requests the two live bands in sequence. Please verify concurrency safety on the backend.
 - Home heatmap, `GET /bonds`: this route accepts exact ratings while `GET /market/overview` returns rating buckets. The frontend loads the selected sector and filters the documented M8 buckets across pages. Expose the bucket mapping if it becomes editable.
 - `GET /config` now exposes `eval.alphas`. Calibration uses those live values and retains the three frozen defaults in fixture tests. The server classifies the lot-size preset as cold. The drawer uses the existing rerun workflow and never applies it over the live API.
+
+## C7 live demo
+
+- `GET /config` does not expose `scenarios.*` or `market.*`. The drawer can explain reruns for the fields it receives, and the merged backend now forwards their overrides. A live drawer walkthrough of the NBFC shock multiplier would require exposing its field and rerun command.
+- `GET /crisis/replay` still does not return a per-frame trade count. The replay omits that metric and shows recorded observed, predicted and fixed-range recovery counts.

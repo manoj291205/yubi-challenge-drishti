@@ -1,5 +1,144 @@
 # Drishti frontend progress
 
+## Web C11 — Crisis audit follow-up: DONE (pushed web, tag web-c11)
+
+Merged `origin/main` at `a0bae9e`, which publishes the C10 PASS audit. No blocking findings were listed. This follow-up covers only the four owner-requested items.
+
+- The Crisis announcement reports when coverage returned to the configured tolerance. The sidebar labels the observed tracker count as trades to the post-shock quantile level and keeps fixed-range coverage recovery in its own group.
+- The range-width labels now use a spaced legend, with the end labels removed from the width chart. Recaptured `screenshots/crisis.png` at 1366×768 against the live API and verified the label rectangles do not overlap. Only this README image was recaptured.
+- Added one regression each for the recovery caption, equal-width labels, direct exact rendering when paise exceed the safe-integer range, and singular “1 percentage point” formatting.
+
+Checks: clean `npm ci`, lint, typecheck, all 102 Vitest tests and production build passed. The live Chromium capture passed axe and measured 59.0 fps. Initial JS is 162.34 KB gzip, plus the separate 190.61 KB gzip chart chunk. Contract requests: none new. AI bugs logged: W-31 and W-32.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live capture and axe passed. |
+| C3 Pins | ✓ | Project dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint rules passed without suppressions. |
+| C5 W/W2 | ✓ | Replay still uses the configured tolerance and shared formatting. Coverage recovery and quantile adaptation are labeled separately. |
+| C6 Contract | ✓ | The display uses the existing coverage, width and summary fields. Contract, generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing replay loading, error, empty and keyboard tests passed. |
+| C8 Design | ✓ | Reviewed the README capture at 1366×768. The range-width values are distinct even where the traces are close. |
+| C9 Maintainability | ✓ | The width legend uses existing series colors and formatting. |
+| C10 Reporting | ✓ | Test results, visual changes and scope are recorded above. |
+
+Audit fixes done: the selected C10 recovery wording, README label overlap and two missing regression tests. Web frozen after `web-c11`.
+
+## Web C10 — Final quote fixes and README screenshots: DONE (pushed web, tag web-c10)
+
+Merged `origin/main` through `b3f8483`, including `9bc0f2b` for the Docker `libgomp1` fix and the published C9 audit. The audit passed with no blocking findings and independently verified another live recovery tolerance.
+
+- C9 already resolved the recovery tolerance finding. Its regression verifies that `crisis.recovery_tol = 0.03` from `/config` changes the recovery floor to 92% at a 95% target and shows “3 pp.”
+- The rich quote example offsets the live upper band in integer paise and submits an ungrouped decimal string. A regression submits and resubmits a large price without losing paise. The headline price uses exact decimal display when its value exceeds safe integer paise.
+- The rich verdict chip and sentence show the same unsigned gap. A regression checks the rendering of a −2.71 bp response.
+
+README captures at 1366×768: `screenshots/home.png`, `bond.png`, `calibration.png`, `crisis.png`, `batch.png` and `live-config.png`. Captured from the production frontend served by the merged FastAPI backend. Bond shows a real rich quote, Batch shows the valued sample, and Live config shows an unapplied 95% preview. The live sample differs from mockup figures, and the Crisis width labels overlap where the series finish close together.
+
+Checks: clean `npm ci`, lint, typecheck, 98 Vitest tests and production build passed. Live Chromium and axe passed on all six capture views. Crisis playback measured 61.0 fps. Initial JS is 162.19 KB gzip, plus the lazy chart chunk at 190.61 KB gzip. Contract requests: none new. AI bugs logged: W-29 and W-30.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Only `src/web/` and `.codex/` differ from the merged main tree. |
+| C2 Checks | ✓ | Clean install, all four scripts and six live capture checks passed. |
+| C3 Pins | ✓ | Exact dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing strict TypeScript and ESLint checks passed without suppressions. |
+| C5 W/W2 | ✓ | Shared formatting and the existing quote request, verdict and tour anchors remain in use. |
+| C6 Contract | ✓ | Backend fields, generated types and fixtures are unchanged by C10. |
+| C7 States | ✓ | Existing state coverage passed alongside the quote and recovery regressions. |
+| C8 Design | ✓ | Reviewed the six requested captures at 1366×768. Live-data differences are documented above. |
+| C9 Maintainability | ✓ | The quote example and price display share exact paise conversion. |
+| C10 Reporting | ✓ | Audit scope, regression evidence, screenshot names and bundle sizes are recorded here. |
+
+Audit fixes done: the requested remaining C8 quote findings. C9's configured recovery tolerance was verified. Web frozen after `web-c10`, with further changes limited to blocking audit findings.
+
+## Web C9 — Configured Crisis recovery tolerance: DONE (pushed web, tag web-c9)
+
+Fixed the owner-selected non-blocking C8 finding. Crisis Replay and the Guided Demo now read `crisis.recovery_tol` from `GET /config`. Both coverage series use it for the recovery floor, and the recovery heading, captions and tour copy format the same value in percentage points. The legacy frozen configuration fixture lacks the field and retains its original two-point replay. Live responses without a valid tolerance keep the recorded summary and show generic recovery copy.
+
+Checks: clean `npm ci`, lint, typecheck, 96 Vitest tests and production build passed. The new regression proves that a configured 0.03 tolerance recovers at 92% for a 95% target and displays “3 pp.” Chromium verified the live two-point configuration in the replay and tour. Axe reported no violations, and live playback measured 58.4 fps. Initial JS is 162.10 KB gzip, plus the separate 190.61 KB gzip chart chunk.
+
+Visual review: `screenshots/c9-crisis-recovery-*.png` at 1366×768 and 1920×1080. With the live tolerance at two points, the reviewed layout and recovery wording match the C8 presentation. Live chart data differs from the design sample and coincident labels can overlap.
+
+Contract requests: none new. AI bug logged: W-28.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are limited to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live browser and axe passed. Bundle sizes recorded above. |
+| C3 Pins | ✓ | Project dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint settings passed with no new suppressions. |
+| C5 W/W2 | ✓ | Uses the existing hash-keyed config query, shared formatting and existing tour anchors. |
+| C6 Contract | ✓ | Live threshold comes from the existing config field. Contract, generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing replay loading, retry and empty tests pass, alongside the new threshold regression. |
+| C8 Design | ✓ | Reviewed the recovery panel at both required viewport sizes. |
+| C9 Maintainability | ✓ | One config reader and one percentage-point formatter serve the replay and tour. |
+| C10 Reporting | ✓ | The compatibility fallback, test evidence and visual differences are recorded above. |
+
+Audit fixes done: the C8 hardcoded recovery tolerance item. Ready for the owner's final merge.
+
+## Web C8 — Owner-requested audit fixes: DONE (pushed web, tag web-c8)
+
+Merged `origin/main` at `62e31fa` into `web`, including M10 Docker and E2E commit `47b21f7` and the ADRs. The C7 audit had no blocking findings. C8 changes are limited to the owner's list.
+
+- Bond quote copy uses “an” before AA, A and A+. The guided example checks a price ₹0.10 above the live upper edge. The QA bond's upper edge was ₹98.11, and the ₹98.21 quote returned 3 bp rich.
+- Calibration consistently shows one decimal place for error comparisons. Missing fan horizons keep their time-axis position and show “no band” alongside the chart.
+- Crisis recovery uses the backend rule of reaching target minus two percentage points after a dip below that floor. Step seven explains this rule.
+- After rollback, Batch identifies the previous result as stale and its bands as previous value ranges. Revaluing submits the same holdings under the restored settings.
+- Charts use a 200 ms transition outside Crisis playback. The headline bond price counts up, with the exact price available to assistive technology. Reduced motion skips both effects.
+
+Checks: clean `npm ci` · lint · typecheck · 95 Vitest tests · production build · 16 Python E2E and hosting tests · live Chromium and axe on the guided flow. Live replay measured 60.3 fps. The browser verified the rich marker, stale Batch state, successful revaluation at 90%, restored config hash and reduced-motion controls. Initial JS is 161.90 KB gzip, or 352.51 KB with the lazy ECharts chunk. The Python tests exercised the merged hosting path. The Docker image itself was not run locally because the Docker daemon was unavailable.
+
+Lighthouse desktop accessibility scored 100 on all five live routes. Performance scores were 99 (Home), 91 (Bond), 90 (Calibration), 89 (Crisis) and 99 (Batch).
+
+Visual review: `screenshots/c8-*.png` at 1366×768 and 1920×1080. The rich quote uses the live bond and the live verdict, and the stale Batch state has a dedicated heading and revaluation action. At 1366×768 the quote verdict is visible above the status bar, with the final flag line below the fold. The live numbers and viewport differences recorded in C7 still apply.
+
+Contract requests: none new. AI bugs logged: W-22 through W-27.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | The main-relative diff contains only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, strict typecheck, Vitest, build, Python E2E and live browser QA passed. |
+| C3 Pins | ✓ | Project dependency versions and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint settings passed with no new suppressions. |
+| C5 W/W2 | ✓ | Uses shared formatting, a real quote request, hash-based stale state and the approved tour anchors. |
+| C6 Contract | ✓ | No generated types or fixtures changed. The tour quote input comes from the live band edge, and the API returns the verdict. |
+| C7 States | ✓ | Existing loading, retry, empty and insufficient states remain covered. Added mixed-horizon and stale-result behavior checks. |
+| C8 Design | ✓ | Compared the affected screens at both sizes. Live values and requested copy, gap and stale-state differences are noted above. |
+| C9 Maintainability | ✓ | Changes reuse the existing formatters, chart wrapper, motion dependency and API hooks. |
+| C10 Reporting | ✓ | Build size, motion checks, QA captures and the local Docker limitation are recorded. |
+
+Audit fixes done: all seven requested C8 items. Ready for the owner's final merge.
+
+## Web C7 — Live proof tiles and guided demo: DONE (pushed web, tag web-c7)
+
+Fast-forwarded `web` to the owner's integration commit `a19e1fe`. The Home proof tiles read the live calibration summary and crisis replay for empirical coverage, the test trade count, the Diebold–Mariano results including AMFI, and observed, predicted and fixed-range recovery. Each tile links to the page that shows the underlying evidence.
+
+The nine-step tour follows the approved sequence and restores the current step from its URL. It checks the current bond's fair price against the live quote endpoint, previews the 95% preset, applies it through the drawer on explicit confirmation, and shows the refreshed Calibration figures and hash. The replay starts at the shock and the recovery recap shows the full recorded series. The Batch step values the sample portfolio with the active config. The tour can restore the previous config after completion.
+
+Checks: clean `npm ci` · lint · typecheck · 87 Vitest tests · production build · live Chromium tour and axe on all nine steps. Live Crisis playback measured 60.7 fps. The browser run restored the starting config and verified its hash. Lighthouse desktop accessibility was 100 on all five live routes. Desktop performance scores were 99 (Home), 92 (Bond), 90 (Calibration), 89 (Crisis) and 99 (Batch). Initial JS is 159.10 KB gzip, and the lazy ECharts chunk is 190.61 KB gzip. Both assets together are 349.71 KB gzip.
+
+Visual review at 1366×768 and 1920×1080: see `screenshots/c7-*.png`. The figures, issuer and scenario outcomes come from the live server and differ from the mockup samples. Home uses named proof tiles, a curve legend and live heatmap changes. Step five overlays Calibration so the updated KPIs are already in view after Apply. It highlights the preset and preview together. Per-bond comparison remains available when a bond is in view. The live sample portfolio had no left-out holdings in this run. Replay traces with equal values can overlap.
+
+Contract requests: see `CONTRACT_REQUESTS.md` for cold fields absent from the live config view and the replay trade count. AI bugs logged: W-18 through W-21.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live browser checks and both viewport captures. Initial and lazy bundle sizes recorded above. |
+| C3 Pins | ✓ | Exact project dependencies and the lockfile are unchanged. |
+| C4 Strictness | ✓ | TypeScript and ESLint checks passed with the existing strict rules and no suppressions. |
+| C5 W/W2 | ✓ | `Home.tsx` uses formatters and the recorded DM outcomes. The browser check exercises tour anchors, live quote, explicit Apply, refetch and rollback. |
+| C6 Contract | ✓ | Generated types and fixtures are unchanged. Proof and tour results use the existing contract and logged workarounds. |
+| C7 States | ✓ | Existing fixture loading, retry, empty and Bond insufficient cases remain covered. The tour waits for the target panel and allows progress if it is unavailable. |
+| C8 Design | ✓ | Compared Home and the tour scenes at both sizes. Live-data and presentation differences are recorded above. |
+| C9 Maintainability | ✓ | Tour actions reuse the existing query hooks, drawer, quote checker and Batch valuation. |
+| C10 Reporting | ✓ | QA evidence, contract gaps, audit fixes and visual differences are recorded here. |
+
+Audit fixes done: no C6 blockers. Addressed the requested non-blocking items by preserving text in cold rerun commands through Make's shell expansion, removing the unsupported “Trades since shock” tile, and showing ISIN beside the issuer in Batch rows. Home also shows the fixed-range recovery comparison.
+
+Next: C8 only for fixes requested by the owner.
+
 ## Web C6 — Live API and same-origin hosting: DONE (web-c6)
 
 Merged `origin/main` at `m8-api` (`63b780c`) in `94c7573`. Regenerated the frozen OpenAPI types with no diff. The default frontend and production bundle now use the relative `/v1` endpoints. The test runner retains fixtures and the live build emits no fixture chunks.

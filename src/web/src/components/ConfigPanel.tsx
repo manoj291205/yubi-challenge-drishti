@@ -70,8 +70,11 @@ function configValue(field: Field): string {
 
 function overrideCommand(field: Field, configuredValue: unknown = field.value): string {
   const key = field.key.replaceAll(".", "__");
-  const value = JSON.stringify(configuredValue) ?? "null";
-  const argument = /^[A-Za-z0-9._-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+  const value = typeof configuredValue === "string" ? configuredValue : JSON.stringify(configuredValue) ?? "null";
+  // Make substitutes the assignment into its recipe, which a second shell parses.
+  const recipeValue = `'${value.replaceAll("'", "'\\''").replaceAll("$", () => "$$")}'`;
+  const argument = /^[A-Za-z0-9._/-]+$/.test(value) ? value
+    : `"${recipeValue.replace(/[\\"$`]/g, (character) => "\\" + character)}"`;
   return `make run YUBI__${key}=${argument}`;
 }
 
