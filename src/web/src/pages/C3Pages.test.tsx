@@ -102,6 +102,23 @@ describe("Batch Valuation", () => {
     await userEvent.click(screen.getByRole("button", { name: "New batch" }));
     expect((screen.getByRole("button", { name: "Value 0 bonds" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("labels the holding interval at the submitted alpha and makes no NAV coverage promise", async () => {
+    const response = await fixture<Schema["BatchResponse"]>("batch_response");
+    vi.stubEnv("VITE_API_MODE", "live");
+    const fetchResponse = vi.fn(async (path: string) => Response.json(path === "/v1/valuations/batch"
+      ? response : { items: [], total: 0, meta: response.meta }));
+    vi.stubGlobal("fetch", fetchResponse);
+    setAlpha(0.05);
+    renderPage(<Batch asOf={response.meta.as_of} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Portfolio holdings CSV" }), {
+      target: { value: response.rows.map(({ isin, face_inr }) => `${isin},${face_inr}`).join("\n") },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Value 12 bonds" }));
+    expect(await screen.findByRole("columnheader", { name: "95% interval" })).toBeTruthy();
+    expect(screen.queryByText(/90%/)).toBeNull();
+    expect(screen.getByText(/No coverage promise/)).toBeTruthy();
+  });
 });
 
 it("announces the toast and lets a keyboard user dismiss it", async () => {

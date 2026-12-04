@@ -41,7 +41,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
       <div className="kpi"><h2 className="eyebrow">Range if every bond hit its edge</h2><div className="num-xl">
         <Money value={nav.range_inr[0]} unit="crore" /> – {rupees(nav.range_inr[1], "crore").slice(1)}
-      </div><p>Range if every bond sat at its band edge. Not a 90% promise.</p></div>
+      </div><p>Range if every bond sat at its band edge. No coverage promise.</p></div>
       <div className="kpi"><h2 className="eyebrow">Needs a person</h2><div className="num-xl">{count(review + challenge)} of {count(nav.n_valued)}</div><p>{count(review)} to review · {count(challenge)} to challenge</p></div>
       <div className="kpi"><h2 className="eyebrow">Speed</h2><div className="num-xl">{seconds(portfolio.elapsed_ms / 1000)}</div><p>Server time for the whole portfolio</p></div>
     </section>
