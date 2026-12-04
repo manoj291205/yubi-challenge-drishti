@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "isin": "INE9Z3Z07001",
+  "status": "insufficient_evidence",
+  "quote": {
+    "input": "clean_price",
+    "clean_price": "96.2500",
+    "yield_pct": 13.9,
+    "spread_bp": 690.0
+  },
+  "point": {
+    "clean_price": "87.4885",
+    "yield_pct": 15.95,
+    "spread_bp": 905
+  },
+  "band": null,
+  "verdict": "no_band",
+  "gap_bp": null,
+  "band_position": null,
+  "priced_like": null,
+  "tier": "challenge",
+  "tier_reason": "Not enough comparable trades in cell all (n=14)."
+}

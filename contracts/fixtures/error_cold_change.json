@@ -1,0 +1,7 @@
+{
+  "code": "cold_change",
+  "message": "scenarios.ilfs.nbfc_mult needs a regenerate and retrain: run make run YUBI__data__source=synthetic YUBI__scenarios__ilfs__nbfc_mult=3.0",
+  "detail": {
+    "command": "make run YUBI__data__source=synthetic YUBI__scenarios__ilfs__nbfc_mult=3.0"
+  }
+}

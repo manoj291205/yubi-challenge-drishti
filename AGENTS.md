@@ -110,7 +110,16 @@ Every number comes from these endpoints. No invented metrics.
 | C7 | Sat 20:00–02:00 | **Home proof tiles + guided demo tour** on the live API (real numbers), then polish, a11y pass (Lighthouse ≥ 95), bundle size (lazy-load ECharts per page; initial JS < ~400 KB gzip), screenshots at 1366×768 and 1920×1080 into `.codex/screenshots/` | tag `web-c7` |
 | C8 | Sun 07:30–10:00 | Fixes requested by the owner only | **web freeze 10:00** (I4); no commits after |
 
-**Run back to back.** After a milestone's checks pass: commit, tag `web-cN`, push, update `.codex/WEB_PROGRESS.md`, then start the next milestone without waiting for the owner. If C2+ needs the contract and `m2-contract` doesn't exist yet, keep building on local typed props and fixtures-shaped mocks; if C6 needs `m8-api` and it doesn't exist yet, polish states, tests and a11y until it does. Stop only for a §7 stop reason, or when the owner says "stop committing" (I3 merge, web freeze Sun 10:00).
+**Run back to back, but tag only finished work.**
+- A milestone is **done** only when every item in its row above **and** every item for its pages in `docs/PSEUDOCODE.md` §W2 is built, matches the approved mockups in `docs/design/`, and works on fixtures (or the live API for C6+). Partial work, "foundations" or "pending integration" is not done: commit it, but do not tag it.
+- **Dependencies are hard gates:**
+  - C2–C5 start only after tag `m2-contract` exists: merge main, generate types, use the real fixtures;
+  - C6 and C7 start only after `m8-api` exists;
+  - C8 is owner fixes only.
+- **While blocked,** refine C0/C1 against the mockups and add tests, but create no new tags. Write `Waiting for <tag>` in `.codex/WEB_PROGRESS.md`; do not message the owner.
+- **After a milestone is truly done:** commit, tag `web-cN`, push, update `.codex/WEB_PROGRESS.md`, then start the next unblocked milestone without waiting for the owner.
+- Stop only for a §7 stop reason, or when the owner says "stop committing" (I3 merge, web freeze Sun 10:00).
+- **Size check:** a milestone that finishes far faster than its window, or adds little code for a whole page, is almost certainly incomplete. Re-check it against §W2 before tagging.
 If you are ahead, do not invent features. Improve tests and a11y.
 
 ## 6. Build discipline (binding)

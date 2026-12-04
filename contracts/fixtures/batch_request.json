@@ -1,0 +1,54 @@
+{
+  "date": "2019-06-28",
+  "alpha": 0.1,
+  "holdings": [
+    {
+      "isin": "INE9P2E07OB3",
+      "face_inr": "5000000"
+    },
+    {
+      "isin": "INE9Q1A07NN2",
+      "face_inr": "2500000"
+    },
+    {
+      "isin": "INE9Z3Z07001",
+      "face_inr": "1000000"
+    },
+    {
+      "isin": "INE000X00000",
+      "face_inr": "750000"
+    },
+    {
+      "isin": "INE200B07030",
+      "face_inr": "2000000"
+    },
+    {
+      "isin": "INE201B07031",
+      "face_inr": "2250000"
+    },
+    {
+      "isin": "INE202B07032",
+      "face_inr": "2500000"
+    },
+    {
+      "isin": "INE203B07033",
+      "face_inr": "2750000"
+    },
+    {
+      "isin": "INE204B07034",
+      "face_inr": "3000000"
+    },
+    {
+      "isin": "INE205B07035",
+      "face_inr": "3250000"
+    },
+    {
+      "isin": "INE206B07036",
+      "face_inr": "3500000"
+    },
+    {
+      "isin": "INE207B07037",
+      "face_inr": "3750000"
+    }
+  ]
+}

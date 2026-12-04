@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "rows": [
+    {
+      "isin": "INE9P2E07OB3",
+      "face_inr": "5000000",
+      "status": "ok",
+      "value_inr": "5039880.00",
+      "value_band_inr": [
+        "5031810.00",
+        "5045945.00"
+      ],
+      "tier": "auto",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE9Q1A07NN2",
+      "face_inr": "2500000",
+      "status": "ok",
+      "value_inr": "2373425.00",
+      "value_band_inr": [
+        "2296077.50",
+        "2435280.00"
+      ],
+      "tier": "challenge",
+      "priced_like_flag": true
+    },
+    {
+      "isin": "INE9Z3Z07001",
+      "face_inr": "1000000",
+      "status": "insufficient_evidence",
+      "value_inr": null,
+      "value_band_inr": null,
+      "tier": "challenge",
+      "priced_like_flag": null
+    },
+    {
+      "isin": "INE000X00000",
+      "face_inr": "750000",
+      "status": "unknown_isin",
+      "value_inr": null,
+      "value_band_inr": null,
+      "tier": null,
+      "priced_like_flag": null
+    },
+    {
+      "isin": "INE200B07030",
+      "face_inr": "2000000",
+      "status": "ok",
+      "value_inr": "2008000.00",
+      "value_band_inr": [
+        "1982000.00",
+        "2032000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE201B07031",
+      "face_inr": "2250000",
+      "status": "ok",
+      "value_inr": "2259000.00",
+      "value_band_inr": [
+        "2229750.00",
+        "2286000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE202B07032",
+      "face_inr": "2500000",
+      "status": "ok",
+      "value_inr": "2510000.00",
+      "value_band_inr": [
+        "2477500.00",
+        "2540000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE203B07033",
+      "face_inr": "2750000",
+      "status": "ok",
+      "value_inr": "2761000.00",
+      "value_band_inr": [
+        "2725250.00",
+        "2794000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE204B07034",
+      "face_inr": "3000000",
+      "status": "ok",
+      "value_inr": "3012000.00",
+      "value_band_inr": [
+        "2973000.00",
+        "3048000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE205B07035",
+      "face_inr": "3250000",
+      "status": "ok",
+      "value_inr": "3263000.00",
+      "value_band_inr": [
+        "3220750.00",
+        "3302000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE206B07036",
+      "face_inr": "3500000",
+      "status": "ok",
+      "value_inr": "3514000.00",
+      "value_band_inr": [
+        "3468500.00",
+        "3556000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    },
+    {
+      "isin": "INE207B07037",
+      "face_inr": "3750000",
+      "status": "ok",
+      "value_inr": "3765000.00",
+      "value_band_inr": [
+        "3716250.00",
+        "3810000.00"
+      ],
+      "tier": "review",
+      "priced_like_flag": false
+    }
+  ],
+  "nav": {
+    "value_inr": "30505305.00",
+    "range_inr": [
+      "30120887.50",
+      "30849225.00"
+    ],
+    "n_valued": 10,
+    "n_excluded": 2
+  },
+  "elapsed_ms": 38.2
+}

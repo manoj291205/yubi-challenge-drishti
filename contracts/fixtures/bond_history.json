@@ -1,0 +1,531 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "isin": "INE9Q1A07NN2",
+  "trades": [
+    {
+      "trade_ts": "2019-01-08T10:00:00+05:30",
+      "clean_price": "95.8943",
+      "spread_bp": 540.0,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-10T11:07:00+05:30",
+      "clean_price": "95.7554",
+      "spread_bp": 546.5,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-11T12:14:00+05:30",
+      "clean_price": "95.6307",
+      "spread_bp": 552.3,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-15T13:21:00+05:30",
+      "clean_price": "95.5322",
+      "spread_bp": 556.9,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-01-18T14:28:00+05:30",
+      "clean_price": "95.4694",
+      "spread_bp": 559.9,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-18T15:35:00+05:30",
+      "clean_price": "95.4476",
+      "spread_bp": 560.9,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-23T10:42:00+05:30",
+      "clean_price": "95.4679",
+      "spread_bp": 560.0,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-25T11:49:00+05:30",
+      "clean_price": "95.5265",
+      "spread_bp": 557.2,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-28T12:56:00+05:30",
+      "clean_price": "95.6157",
+      "spread_bp": 553.0,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-01-30T13:03:00+05:30",
+      "clean_price": "95.7244",
+      "spread_bp": 547.9,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-01T14:10:00+05:30",
+      "clean_price": "95.8393",
+      "spread_bp": 542.6,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-02-04T15:17:00+05:30",
+      "clean_price": "95.9463",
+      "spread_bp": 537.6,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-07T10:24:00+05:30",
+      "clean_price": "96.0321",
+      "spread_bp": 533.6,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-08T11:31:00+05:30",
+      "clean_price": "96.0858",
+      "spread_bp": 531.1,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-12T12:38:00+05:30",
+      "clean_price": "96.1000",
+      "spread_bp": 530.4,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-14T13:45:00+05:30",
+      "clean_price": "96.0716",
+      "spread_bp": 531.7,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-15T14:52:00+05:30",
+      "clean_price": "96.0024",
+      "spread_bp": 535.0,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-19T15:59:00+05:30",
+      "clean_price": "95.8988",
+      "spread_bp": 539.8,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-02-22T10:06:00+05:30",
+      "clean_price": "95.7708",
+      "spread_bp": 545.8,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-22T11:13:00+05:30",
+      "clean_price": "95.6313",
+      "spread_bp": 552.3,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-02-27T12:20:00+05:30",
+      "clean_price": "95.4941",
+      "spread_bp": 558.7,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-01T13:27:00+05:30",
+      "clean_price": "95.3730",
+      "spread_bp": 564.4,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-04T14:34:00+05:30",
+      "clean_price": "95.2798",
+      "spread_bp": 568.8,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-06T15:41:00+05:30",
+      "clean_price": "95.2231",
+      "spread_bp": 571.5,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-08T10:48:00+05:30",
+      "clean_price": "95.2078",
+      "spread_bp": 572.2,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-03-11T11:55:00+05:30",
+      "clean_price": "95.2340",
+      "spread_bp": 571.0,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-14T12:02:00+05:30",
+      "clean_price": "95.2976",
+      "spread_bp": 568.0,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-15T13:09:00+05:30",
+      "clean_price": "95.3902",
+      "spread_bp": 690.0,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-19T14:16:00+05:30",
+      "clean_price": "95.5003",
+      "spread_bp": 558.4,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-21T15:23:00+05:30",
+      "clean_price": "95.6145",
+      "spread_bp": 553.1,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-22T10:30:00+05:30",
+      "clean_price": "95.7187",
+      "spread_bp": 548.2,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-26T11:37:00+05:30",
+      "clean_price": "95.8000",
+      "spread_bp": 544.4,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-03-29T12:44:00+05:30",
+      "clean_price": "95.8480",
+      "spread_bp": 542.2,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-03-29T13:51:00+05:30",
+      "clean_price": "95.8558",
+      "spread_bp": 541.8,
+      "notional_cr": 12.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-04-03T14:58:00+05:30",
+      "clean_price": "95.8212",
+      "spread_bp": 543.4,
+      "notional_cr": 15.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-04-05T15:05:00+05:30",
+      "clean_price": "95.7466",
+      "spread_bp": 546.9,
+      "notional_cr": 5.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-04-08T10:12:00+05:30",
+      "clean_price": "95.6390",
+      "spread_bp": 551.9,
+      "notional_cr": 7.5,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-04-10T11:19:00+05:30",
+      "clean_price": "95.5088",
+      "spread_bp": 558.0,
+      "notional_cr": 10.0,
+      "eligible": true
+    },
+    {
+      "trade_ts": "2019-04-12T12:26:00+05:30",
+      "clean_price": "95.3693",
+      "spread_bp": 564.6,
+      "notional_cr": 1.5,
+      "eligible": false
+    },
+    {
+      "trade_ts": "2019-04-15T13:33:00+05:30",
+      "clean_price": "95.2342",
+      "spread_bp": 571.0,
+      "notional_cr": 15.0,
+      "eligible": true
+    }
+  ],
+  "bands": [
+    {
+      "date": "2019-01-08",
+      "median_bp": 545.0,
+      "lower_bp": 475.0,
+      "upper_bp": 640.0
+    },
+    {
+      "date": "2019-01-10",
+      "median_bp": 545.5,
+      "lower_bp": 475.5,
+      "upper_bp": 640.5
+    },
+    {
+      "date": "2019-01-11",
+      "median_bp": 546.0,
+      "lower_bp": 476.0,
+      "upper_bp": 641.0
+    },
+    {
+      "date": "2019-01-15",
+      "median_bp": 546.5,
+      "lower_bp": 476.5,
+      "upper_bp": 641.5
+    },
+    {
+      "date": "2019-01-18",
+      "median_bp": 547.0,
+      "lower_bp": 477.0,
+      "upper_bp": 642.0
+    },
+    {
+      "date": "2019-01-18",
+      "median_bp": 547.5,
+      "lower_bp": 477.5,
+      "upper_bp": 642.5
+    },
+    {
+      "date": "2019-01-23",
+      "median_bp": 548.0,
+      "lower_bp": 478.0,
+      "upper_bp": 643.0
+    },
+    {
+      "date": "2019-01-25",
+      "median_bp": 548.5,
+      "lower_bp": 478.5,
+      "upper_bp": 643.5
+    },
+    {
+      "date": "2019-01-28",
+      "median_bp": 549.0,
+      "lower_bp": 479.0,
+      "upper_bp": 644.0
+    },
+    {
+      "date": "2019-01-30",
+      "median_bp": 549.5,
+      "lower_bp": 479.5,
+      "upper_bp": 644.5
+    },
+    {
+      "date": "2019-02-01",
+      "median_bp": 550.0,
+      "lower_bp": 480.0,
+      "upper_bp": 645.0
+    },
+    {
+      "date": "2019-02-04",
+      "median_bp": 550.5,
+      "lower_bp": 480.5,
+      "upper_bp": 645.5
+    },
+    {
+      "date": "2019-02-07",
+      "median_bp": 551.0,
+      "lower_bp": 481.0,
+      "upper_bp": 646.0
+    },
+    {
+      "date": "2019-02-08",
+      "median_bp": 551.5,
+      "lower_bp": 481.5,
+      "upper_bp": 646.5
+    },
+    {
+      "date": "2019-02-12",
+      "median_bp": 552.0,
+      "lower_bp": 482.0,
+      "upper_bp": 647.0
+    },
+    {
+      "date": "2019-02-14",
+      "median_bp": 552.5,
+      "lower_bp": 482.5,
+      "upper_bp": 647.5
+    },
+    {
+      "date": "2019-02-15",
+      "median_bp": 553.0,
+      "lower_bp": 483.0,
+      "upper_bp": 648.0
+    },
+    {
+      "date": "2019-02-19",
+      "median_bp": 553.5,
+      "lower_bp": 483.5,
+      "upper_bp": 648.5
+    },
+    {
+      "date": "2019-02-22",
+      "median_bp": 554.0,
+      "lower_bp": 484.0,
+      "upper_bp": 649.0
+    },
+    {
+      "date": "2019-02-22",
+      "median_bp": 554.5,
+      "lower_bp": 484.5,
+      "upper_bp": 649.5
+    },
+    {
+      "date": "2019-02-27",
+      "median_bp": 555.0,
+      "lower_bp": 485.0,
+      "upper_bp": 650.0
+    },
+    {
+      "date": "2019-03-01",
+      "median_bp": 555.5,
+      "lower_bp": 485.5,
+      "upper_bp": 650.5
+    },
+    {
+      "date": "2019-03-04",
+      "median_bp": 556.0,
+      "lower_bp": 486.0,
+      "upper_bp": 651.0
+    },
+    {
+      "date": "2019-03-06",
+      "median_bp": 556.5,
+      "lower_bp": 486.5,
+      "upper_bp": 651.5
+    },
+    {
+      "date": "2019-03-08",
+      "median_bp": 557.0,
+      "lower_bp": 487.0,
+      "upper_bp": 652.0
+    },
+    {
+      "date": "2019-03-11",
+      "median_bp": 557.5,
+      "lower_bp": 487.5,
+      "upper_bp": 652.5
+    },
+    {
+      "date": "2019-03-14",
+      "median_bp": 558.0,
+      "lower_bp": 488.0,
+      "upper_bp": 653.0
+    },
+    {
+      "date": "2019-03-15",
+      "median_bp": 558.5,
+      "lower_bp": 488.5,
+      "upper_bp": 653.5
+    },
+    {
+      "date": "2019-03-19",
+      "median_bp": 559.0,
+      "lower_bp": 489.0,
+      "upper_bp": 654.0
+    },
+    {
+      "date": "2019-03-21",
+      "median_bp": 559.5,
+      "lower_bp": 489.5,
+      "upper_bp": 654.5
+    },
+    {
+      "date": "2019-03-22",
+      "median_bp": 560.0,
+      "lower_bp": 490.0,
+      "upper_bp": 655.0
+    },
+    {
+      "date": "2019-03-26",
+      "median_bp": 560.5,
+      "lower_bp": 490.5,
+      "upper_bp": 655.5
+    },
+    {
+      "date": "2019-03-29",
+      "median_bp": 561.0,
+      "lower_bp": 491.0,
+      "upper_bp": 656.0
+    },
+    {
+      "date": "2019-03-29",
+      "median_bp": 561.5,
+      "lower_bp": 491.5,
+      "upper_bp": 656.5
+    },
+    {
+      "date": "2019-04-03",
+      "median_bp": 562.0,
+      "lower_bp": 492.0,
+      "upper_bp": 657.0
+    },
+    {
+      "date": "2019-04-05",
+      "median_bp": 562.5,
+      "lower_bp": 492.5,
+      "upper_bp": 657.5
+    },
+    {
+      "date": "2019-04-08",
+      "median_bp": 563.0,
+      "lower_bp": 493.0,
+      "upper_bp": 658.0
+    },
+    {
+      "date": "2019-04-10",
+      "median_bp": 563.5,
+      "lower_bp": 493.5,
+      "upper_bp": 658.5
+    },
+    {
+      "date": "2019-04-12",
+      "median_bp": 564.0,
+      "lower_bp": 494.0,
+      "upper_bp": 659.0
+    },
+    {
+      "date": "2019-04-15",
+      "median_bp": 564.5,
+      "lower_bp": 494.5,
+      "upper_bp": 659.5
+    }
+  ]
+}

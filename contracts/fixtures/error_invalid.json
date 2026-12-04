@@ -1,0 +1,12 @@
+{
+  "code": "invalid_input",
+  "message": "Request failed validation.",
+  "detail": {
+    "fields": [
+      {
+        "field": "alpha",
+        "reason": "must be between 0 and 0.5"
+      }
+    ]
+  }
+}

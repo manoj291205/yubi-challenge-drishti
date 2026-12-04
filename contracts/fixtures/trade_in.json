@@ -1,0 +1,8 @@
+{
+  "trade_id": "TRD-20190628-0412",
+  "isin": "INE9P2E07OB3",
+  "trade_ts": "2019-06-28T14:12:09+05:30",
+  "clean_price": "100.1541",
+  "notional_cr": 12.0,
+  "is_inter_scheme": false
+}

@@ -1,0 +1,1768 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "target": 0.9,
+  "window_trades": 50,
+  "shock_date": "2018-09-21",
+  "series": [
+    {
+      "date": "2018-07-16",
+      "split_coverage": null,
+      "tracker_coverage": null,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-17",
+      "split_coverage": null,
+      "tracker_coverage": null,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-18",
+      "split_coverage": null,
+      "tracker_coverage": null,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-19",
+      "split_coverage": null,
+      "tracker_coverage": null,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-20",
+      "split_coverage": null,
+      "tracker_coverage": null,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-23",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-24",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-25",
+      "split_coverage": 0.904,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-26",
+      "split_coverage": 0.906,
+      "tracker_coverage": 0.906,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-27",
+      "split_coverage": 0.902,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-30",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-07-31",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-01",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-02",
+      "split_coverage": 0.903,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-03",
+      "split_coverage": 0.906,
+      "tracker_coverage": 0.906,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-06",
+      "split_coverage": 0.904,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-07",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-08",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-09",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-10",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-13",
+      "split_coverage": 0.905,
+      "tracker_coverage": 0.905,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-14",
+      "split_coverage": 0.905,
+      "tracker_coverage": 0.905,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-15",
+      "split_coverage": 0.9,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-16",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-17",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-20",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-21",
+      "split_coverage": 0.905,
+      "tracker_coverage": 0.905,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-22",
+      "split_coverage": 0.906,
+      "tracker_coverage": 0.906,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-23",
+      "split_coverage": 0.902,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-24",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-27",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-28",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-29",
+      "split_coverage": 0.903,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-30",
+      "split_coverage": 0.906,
+      "tracker_coverage": 0.906,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-08-31",
+      "split_coverage": 0.903,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-03",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-04",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-05",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-06",
+      "split_coverage": 0.902,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-07",
+      "split_coverage": 0.906,
+      "tracker_coverage": 0.906,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-10",
+      "split_coverage": 0.904,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-11",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-12",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-13",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-14",
+      "split_coverage": 0.9,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-17",
+      "split_coverage": 0.905,
+      "tracker_coverage": 0.905,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-18",
+      "split_coverage": 0.905,
+      "tracker_coverage": 0.905,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-19",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-20",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-21",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 118.0,
+      "tracker_width_bp": 118.0
+    },
+    {
+      "date": "2018-09-24",
+      "split_coverage": 0.842,
+      "tracker_coverage": 0.872,
+      "split_width_bp": 118.4,
+      "tracker_width_bp": 119.5
+    },
+    {
+      "date": "2018-09-25",
+      "split_coverage": 0.801,
+      "tracker_coverage": 0.859,
+      "split_width_bp": 118.8,
+      "tracker_width_bp": 121.0
+    },
+    {
+      "date": "2018-09-26",
+      "split_coverage": 0.766,
+      "tracker_coverage": 0.849,
+      "split_width_bp": 119.2,
+      "tracker_width_bp": 122.4
+    },
+    {
+      "date": "2018-09-27",
+      "split_coverage": 0.735,
+      "tracker_coverage": 0.84,
+      "split_width_bp": 119.6,
+      "tracker_width_bp": 123.7
+    },
+    {
+      "date": "2018-09-28",
+      "split_coverage": 0.708,
+      "tracker_coverage": 0.834,
+      "split_width_bp": 120.0,
+      "tracker_width_bp": 125.1
+    },
+    {
+      "date": "2018-10-01",
+      "split_coverage": 0.688,
+      "tracker_coverage": 0.831,
+      "split_width_bp": 120.4,
+      "tracker_width_bp": 126.3
+    },
+    {
+      "date": "2018-10-02",
+      "split_coverage": 0.678,
+      "tracker_coverage": 0.834,
+      "split_width_bp": 120.8,
+      "tracker_width_bp": 127.6
+    },
+    {
+      "date": "2018-10-03",
+      "split_coverage": 0.673,
+      "tracker_coverage": 0.84,
+      "split_width_bp": 121.2,
+      "tracker_width_bp": 128.8
+    },
+    {
+      "date": "2018-10-04",
+      "split_coverage": 0.669,
+      "tracker_coverage": 0.845,
+      "split_width_bp": 121.6,
+      "tracker_width_bp": 129.9
+    },
+    {
+      "date": "2018-10-05",
+      "split_coverage": 0.663,
+      "tracker_coverage": 0.847,
+      "split_width_bp": 122.0,
+      "tracker_width_bp": 131.0
+    },
+    {
+      "date": "2018-10-08",
+      "split_coverage": 0.656,
+      "tracker_coverage": 0.846,
+      "split_width_bp": 122.4,
+      "tracker_width_bp": 132.1
+    },
+    {
+      "date": "2018-10-09",
+      "split_coverage": 0.652,
+      "tracker_coverage": 0.847,
+      "split_width_bp": 122.8,
+      "tracker_width_bp": 133.2
+    },
+    {
+      "date": "2018-10-10",
+      "split_coverage": 0.653,
+      "tracker_coverage": 0.852,
+      "split_width_bp": 123.2,
+      "tracker_width_bp": 134.2
+    },
+    {
+      "date": "2018-10-11",
+      "split_coverage": 0.659,
+      "tracker_coverage": 0.859,
+      "split_width_bp": 123.6,
+      "tracker_width_bp": 135.2
+    },
+    {
+      "date": "2018-10-12",
+      "split_coverage": 0.665,
+      "tracker_coverage": 0.865,
+      "split_width_bp": 124.0,
+      "tracker_width_bp": 136.1
+    },
+    {
+      "date": "2018-10-15",
+      "split_coverage": 0.667,
+      "tracker_coverage": 0.867,
+      "split_width_bp": 124.4,
+      "tracker_width_bp": 137.0
+    },
+    {
+      "date": "2018-10-16",
+      "split_coverage": 0.666,
+      "tracker_coverage": 0.867,
+      "split_width_bp": 124.8,
+      "tracker_width_bp": 137.9
+    },
+    {
+      "date": "2018-10-17",
+      "split_coverage": 0.665,
+      "tracker_coverage": 0.866,
+      "split_width_bp": 125.2,
+      "tracker_width_bp": 138.8
+    },
+    {
+      "date": "2018-10-18",
+      "split_coverage": 0.669,
+      "tracker_coverage": 0.869,
+      "split_width_bp": 125.6,
+      "tracker_width_bp": 139.6
+    },
+    {
+      "date": "2018-10-19",
+      "split_coverage": 0.677,
+      "tracker_coverage": 0.874,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 140.4
+    },
+    {
+      "date": "2018-10-22",
+      "split_coverage": 0.686,
+      "tracker_coverage": 0.88,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 141.2
+    },
+    {
+      "date": "2018-10-23",
+      "split_coverage": 0.691,
+      "tracker_coverage": 0.882,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 141.9
+    },
+    {
+      "date": "2018-10-24",
+      "split_coverage": 0.692,
+      "tracker_coverage": 0.881,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 142.6
+    },
+    {
+      "date": "2018-10-25",
+      "split_coverage": 0.692,
+      "tracker_coverage": 0.879,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 143.3
+    },
+    {
+      "date": "2018-10-26",
+      "split_coverage": 0.695,
+      "tracker_coverage": 0.88,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 144.0
+    },
+    {
+      "date": "2018-10-29",
+      "split_coverage": 0.702,
+      "tracker_coverage": 0.883,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 144.7
+    },
+    {
+      "date": "2018-10-30",
+      "split_coverage": 0.712,
+      "tracker_coverage": 0.889,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 145.3
+    },
+    {
+      "date": "2018-10-31",
+      "split_coverage": 0.718,
+      "tracker_coverage": 0.891,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 145.9
+    },
+    {
+      "date": "2018-11-01",
+      "split_coverage": 0.72,
+      "tracker_coverage": 0.891,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 146.5
+    },
+    {
+      "date": "2018-11-02",
+      "split_coverage": 0.719,
+      "tracker_coverage": 0.888,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 147.1
+    },
+    {
+      "date": "2018-11-05",
+      "split_coverage": 0.721,
+      "tracker_coverage": 0.886,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 147.6
+    },
+    {
+      "date": "2018-11-06",
+      "split_coverage": 0.727,
+      "tracker_coverage": 0.889,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 148.2
+    },
+    {
+      "date": "2018-11-07",
+      "split_coverage": 0.736,
+      "tracker_coverage": 0.893,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 148.7
+    },
+    {
+      "date": "2018-11-08",
+      "split_coverage": 0.743,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 149.2
+    },
+    {
+      "date": "2018-11-09",
+      "split_coverage": 0.746,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 149.7
+    },
+    {
+      "date": "2018-11-12",
+      "split_coverage": 0.745,
+      "tracker_coverage": 0.893,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 150.1
+    },
+    {
+      "date": "2018-11-13",
+      "split_coverage": 0.745,
+      "tracker_coverage": 0.891,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 150.6
+    },
+    {
+      "date": "2018-11-14",
+      "split_coverage": 0.749,
+      "tracker_coverage": 0.892,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 151.0
+    },
+    {
+      "date": "2018-11-15",
+      "split_coverage": 0.757,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 151.5
+    },
+    {
+      "date": "2018-11-16",
+      "split_coverage": 0.765,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 151.9
+    },
+    {
+      "date": "2018-11-19",
+      "split_coverage": 0.768,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 152.3
+    },
+    {
+      "date": "2018-11-20",
+      "split_coverage": 0.768,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 152.7
+    },
+    {
+      "date": "2018-11-21",
+      "split_coverage": 0.767,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 153.0
+    },
+    {
+      "date": "2018-11-22",
+      "split_coverage": 0.769,
+      "tracker_coverage": 0.893,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 153.4
+    },
+    {
+      "date": "2018-11-23",
+      "split_coverage": 0.775,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 153.7
+    },
+    {
+      "date": "2018-11-26",
+      "split_coverage": 0.783,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 154.1
+    },
+    {
+      "date": "2018-11-27",
+      "split_coverage": 0.788,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 154.4
+    },
+    {
+      "date": "2018-11-28",
+      "split_coverage": 0.787,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 154.7
+    },
+    {
+      "date": "2018-11-29",
+      "split_coverage": 0.786,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 155.0
+    },
+    {
+      "date": "2018-11-30",
+      "split_coverage": 0.786,
+      "tracker_coverage": 0.894,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 155.3
+    },
+    {
+      "date": "2018-12-03",
+      "split_coverage": 0.791,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 155.6
+    },
+    {
+      "date": "2018-12-04",
+      "split_coverage": 0.799,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 155.9
+    },
+    {
+      "date": "2018-12-05",
+      "split_coverage": 0.804,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 156.1
+    },
+    {
+      "date": "2018-12-06",
+      "split_coverage": 0.805,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 156.4
+    },
+    {
+      "date": "2018-12-07",
+      "split_coverage": 0.802,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 156.6
+    },
+    {
+      "date": "2018-12-10",
+      "split_coverage": 0.801,
+      "tracker_coverage": 0.895,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 156.9
+    },
+    {
+      "date": "2018-12-11",
+      "split_coverage": 0.805,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 157.1
+    },
+    {
+      "date": "2018-12-12",
+      "split_coverage": 0.812,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 157.3
+    },
+    {
+      "date": "2018-12-13",
+      "split_coverage": 0.818,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 157.6
+    },
+    {
+      "date": "2018-12-14",
+      "split_coverage": 0.819,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 157.8
+    },
+    {
+      "date": "2018-12-17",
+      "split_coverage": 0.817,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.0
+    },
+    {
+      "date": "2018-12-18",
+      "split_coverage": 0.815,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.2
+    },
+    {
+      "date": "2018-12-19",
+      "split_coverage": 0.817,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.4
+    },
+    {
+      "date": "2018-12-20",
+      "split_coverage": 0.823,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.6
+    },
+    {
+      "date": "2018-12-21",
+      "split_coverage": 0.829,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.7
+    },
+    {
+      "date": "2018-12-24",
+      "split_coverage": 0.832,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 158.9
+    },
+    {
+      "date": "2018-12-25",
+      "split_coverage": 0.83,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.1
+    },
+    {
+      "date": "2018-12-26",
+      "split_coverage": 0.827,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.2
+    },
+    {
+      "date": "2018-12-27",
+      "split_coverage": 0.827,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.4
+    },
+    {
+      "date": "2018-12-28",
+      "split_coverage": 0.832,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.5
+    },
+    {
+      "date": "2018-12-31",
+      "split_coverage": 0.838,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.7
+    },
+    {
+      "date": "2019-01-01",
+      "split_coverage": 0.842,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 159.8
+    },
+    {
+      "date": "2019-01-02",
+      "split_coverage": 0.841,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.0
+    },
+    {
+      "date": "2019-01-03",
+      "split_coverage": 0.838,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.1
+    },
+    {
+      "date": "2019-01-04",
+      "split_coverage": 0.837,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.2
+    },
+    {
+      "date": "2019-01-07",
+      "split_coverage": 0.84,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.3
+    },
+    {
+      "date": "2019-01-08",
+      "split_coverage": 0.846,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.5
+    },
+    {
+      "date": "2019-01-09",
+      "split_coverage": 0.851,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.6
+    },
+    {
+      "date": "2019-01-10",
+      "split_coverage": 0.851,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.7
+    },
+    {
+      "date": "2019-01-11",
+      "split_coverage": 0.848,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.8
+    },
+    {
+      "date": "2019-01-14",
+      "split_coverage": 0.845,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 160.9
+    },
+    {
+      "date": "2019-01-15",
+      "split_coverage": 0.847,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.0
+    },
+    {
+      "date": "2019-01-16",
+      "split_coverage": 0.853,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.1
+    },
+    {
+      "date": "2019-01-17",
+      "split_coverage": 0.858,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.2
+    },
+    {
+      "date": "2019-01-18",
+      "split_coverage": 0.859,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.3
+    },
+    {
+      "date": "2019-01-21",
+      "split_coverage": 0.856,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.4
+    },
+    {
+      "date": "2019-01-22",
+      "split_coverage": 0.853,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.5
+    },
+    {
+      "date": "2019-01-23",
+      "split_coverage": 0.853,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.6
+    },
+    {
+      "date": "2019-01-24",
+      "split_coverage": 0.858,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.6
+    },
+    {
+      "date": "2019-01-25",
+      "split_coverage": 0.863,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.7
+    },
+    {
+      "date": "2019-01-28",
+      "split_coverage": 0.866,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.8
+    },
+    {
+      "date": "2019-01-29",
+      "split_coverage": 0.864,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.9
+    },
+    {
+      "date": "2019-01-30",
+      "split_coverage": 0.86,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 161.9
+    },
+    {
+      "date": "2019-01-31",
+      "split_coverage": 0.859,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.0
+    },
+    {
+      "date": "2019-02-01",
+      "split_coverage": 0.862,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.1
+    },
+    {
+      "date": "2019-02-04",
+      "split_coverage": 0.868,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.1
+    },
+    {
+      "date": "2019-02-05",
+      "split_coverage": 0.871,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.2
+    },
+    {
+      "date": "2019-02-06",
+      "split_coverage": 0.87,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.2
+    },
+    {
+      "date": "2019-02-07",
+      "split_coverage": 0.866,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.3
+    },
+    {
+      "date": "2019-02-08",
+      "split_coverage": 0.864,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.4
+    },
+    {
+      "date": "2019-02-11",
+      "split_coverage": 0.866,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.4
+    },
+    {
+      "date": "2019-02-12",
+      "split_coverage": 0.871,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.5
+    },
+    {
+      "date": "2019-02-13",
+      "split_coverage": 0.876,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.5
+    },
+    {
+      "date": "2019-02-14",
+      "split_coverage": 0.876,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.6
+    },
+    {
+      "date": "2019-02-15",
+      "split_coverage": 0.872,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.6
+    },
+    {
+      "date": "2019-02-18",
+      "split_coverage": 0.869,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.7
+    },
+    {
+      "date": "2019-02-19",
+      "split_coverage": 0.869,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.7
+    },
+    {
+      "date": "2019-02-20",
+      "split_coverage": 0.874,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.7
+    },
+    {
+      "date": "2019-02-21",
+      "split_coverage": 0.879,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.8
+    },
+    {
+      "date": "2019-02-22",
+      "split_coverage": 0.88,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.8
+    },
+    {
+      "date": "2019-02-25",
+      "split_coverage": 0.877,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.9
+    },
+    {
+      "date": "2019-02-26",
+      "split_coverage": 0.873,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.9
+    },
+    {
+      "date": "2019-02-27",
+      "split_coverage": 0.873,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 162.9
+    },
+    {
+      "date": "2019-02-28",
+      "split_coverage": 0.876,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.0
+    },
+    {
+      "date": "2019-03-01",
+      "split_coverage": 0.882,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.0
+    },
+    {
+      "date": "2019-03-04",
+      "split_coverage": 0.884,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.0
+    },
+    {
+      "date": "2019-03-05",
+      "split_coverage": 0.882,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.1
+    },
+    {
+      "date": "2019-03-06",
+      "split_coverage": 0.878,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.1
+    },
+    {
+      "date": "2019-03-07",
+      "split_coverage": 0.876,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.1
+    },
+    {
+      "date": "2019-03-08",
+      "split_coverage": 0.878,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.2
+    },
+    {
+      "date": "2019-03-11",
+      "split_coverage": 0.883,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.2
+    },
+    {
+      "date": "2019-03-12",
+      "split_coverage": 0.887,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.2
+    },
+    {
+      "date": "2019-03-13",
+      "split_coverage": 0.886,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.2
+    },
+    {
+      "date": "2019-03-14",
+      "split_coverage": 0.882,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.3
+    },
+    {
+      "date": "2019-03-15",
+      "split_coverage": 0.879,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.3
+    },
+    {
+      "date": "2019-03-18",
+      "split_coverage": 0.88,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.3
+    },
+    {
+      "date": "2019-03-19",
+      "split_coverage": 0.884,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.3
+    },
+    {
+      "date": "2019-03-20",
+      "split_coverage": 0.889,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.4
+    },
+    {
+      "date": "2019-03-21",
+      "split_coverage": 0.889,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.4
+    },
+    {
+      "date": "2019-03-22",
+      "split_coverage": 0.886,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.4
+    },
+    {
+      "date": "2019-03-25",
+      "split_coverage": 0.882,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.4
+    },
+    {
+      "date": "2019-03-26",
+      "split_coverage": 0.881,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.4
+    },
+    {
+      "date": "2019-03-27",
+      "split_coverage": 0.885,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-03-28",
+      "split_coverage": 0.89,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-03-29",
+      "split_coverage": 0.892,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-04-01",
+      "split_coverage": 0.889,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-04-02",
+      "split_coverage": 0.885,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-04-03",
+      "split_coverage": 0.883,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.5
+    },
+    {
+      "date": "2019-04-04",
+      "split_coverage": 0.886,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-05",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-08",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-09",
+      "split_coverage": 0.892,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-10",
+      "split_coverage": 0.888,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-11",
+      "split_coverage": 0.885,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-12",
+      "split_coverage": 0.886,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-15",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.6
+    },
+    {
+      "date": "2019-04-16",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-17",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-18",
+      "split_coverage": 0.89,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-19",
+      "split_coverage": 0.887,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-22",
+      "split_coverage": 0.887,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-23",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-24",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-25",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-26",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-29",
+      "split_coverage": 0.889,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.7
+    },
+    {
+      "date": "2019-04-30",
+      "split_coverage": 0.888,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-01",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-02",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-03",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-06",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-07",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-08",
+      "split_coverage": 0.889,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-09",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-10",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-13",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-14",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-15",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-16",
+      "split_coverage": 0.89,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-17",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-20",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.8
+    },
+    {
+      "date": "2019-05-21",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-22",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-23",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-24",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-27",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-28",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-29",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-30",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-05-31",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-03",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-04",
+      "split_coverage": 0.891,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-05",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.898,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-06",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-07",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-10",
+      "split_coverage": 0.899,
+      "tracker_coverage": 0.902,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-11",
+      "split_coverage": 0.895,
+      "tracker_coverage": 0.899,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-12",
+      "split_coverage": 0.892,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-13",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-14",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-17",
+      "split_coverage": 0.902,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-18",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-19",
+      "split_coverage": 0.896,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-20",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.896,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-21",
+      "split_coverage": 0.893,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-24",
+      "split_coverage": 0.897,
+      "tracker_coverage": 0.9,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-25",
+      "split_coverage": 0.901,
+      "tracker_coverage": 0.903,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-26",
+      "split_coverage": 0.902,
+      "tracker_coverage": 0.904,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-27",
+      "split_coverage": 0.898,
+      "tracker_coverage": 0.901,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    },
+    {
+      "date": "2019-06-28",
+      "split_coverage": 0.894,
+      "tracker_coverage": 0.897,
+      "split_width_bp": 126.0,
+      "tracker_width_bp": 163.9
+    }
+  ],
+  "summary": {
+    "split_min_coverage": 0.652,
+    "tracker_min_coverage": 0.831,
+    "recovery_trades_observed": 21,
+    "recovery_trades_predicted": 21.6,
+    "recovery_trades_split_observed": 110
+  }
+}

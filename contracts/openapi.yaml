@@ -1,594 +1,2024 @@
-openapi: 3.1.0
-info:
-  title: Yubi P2 Illiquid Bond Valuation API
-  version: 0.9.0-outline   # becomes 1.0.0 at the M2 freeze (Fri 4 Dec 10:00 IST); M2 regenerates this file from src/valuation/api/schemas.py
-  description: >
-    Outline of shapes only. Every response carries `meta` (config_hash, as_of).
-    Units: spreads in bp, yields in percent, prices clean per 100 face, money in INR as decimal strings.
-servers:
-  - url: /v1
+components:
+  schemas:
+    Band:
+      additionalProperties: false
+      properties:
+        clean_price:
+          maxItems: 2
+          minItems: 2
+          prefixItems:
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          title: Clean Price
+          type: array
+        level:
+          description: 1 - alpha
+          title: Level
+          type: number
+        spread_bp:
+          maxItems: 2
+          minItems: 2
+          prefixItems:
+          - type: number
+          - type: number
+          title: Spread Bp
+          type: array
+        yield_pct:
+          maxItems: 2
+          minItems: 2
+          prefixItems:
+          - type: number
+          - type: number
+          title: Yield Pct
+          type: array
+      required:
+      - level
+      - spread_bp
+      - yield_pct
+      - clean_price
+      title: Band
+      type: object
+    BatchRequest:
+      additionalProperties: false
+      properties:
+        alpha:
+          anyOf:
+          - exclusiveMaximum: 0.5
+            exclusiveMinimum: 0.0
+            type: number
+          - type: 'null'
+          title: Alpha
+        date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Date
+        holdings:
+          items:
+            $ref: '#/components/schemas/Holding'
+          maxItems: 5000
+          minItems: 1
+          title: Holdings
+          type: array
+      required:
+      - holdings
+      title: BatchRequest
+      type: object
+    BatchResponse:
+      additionalProperties: false
+      properties:
+        elapsed_ms:
+          description: server time to value the whole portfolio
+          title: Elapsed Ms
+          type: number
+        meta:
+          $ref: '#/components/schemas/Meta'
+        nav:
+          $ref: '#/components/schemas/Nav'
+        rows:
+          items:
+            $ref: '#/components/schemas/BatchRow'
+          title: Rows
+          type: array
+      required:
+      - meta
+      - rows
+      - nav
+      - elapsed_ms
+      title: BatchResponse
+      type: object
+    BatchRow:
+      additionalProperties: false
+      properties:
+        face_inr:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Face Inr
+          type: string
+        isin:
+          title: Isin
+          type: string
+        priced_like_flag:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Priced Like Flag
+        status:
+          enum:
+          - ok
+          - insufficient_evidence
+          - unknown_isin
+          title: Status
+          type: string
+        tier:
+          anyOf:
+          - enum:
+            - auto
+            - review
+            - challenge
+            type: string
+          - type: 'null'
+          title: Tier
+        value_band_inr:
+          anyOf:
+          - maxItems: 2
+            minItems: 2
+            prefixItems:
+            - pattern: ^-?[0-9]+(\.[0-9]+)?$
+              type: string
+            - pattern: ^-?[0-9]+(\.[0-9]+)?$
+              type: string
+            type: array
+          - type: 'null'
+          title: Value Band Inr
+        value_inr:
+          anyOf:
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          - type: 'null'
+          title: Value Inr
+      required:
+      - isin
+      - face_inr
+      - status
+      - value_inr
+      - value_band_inr
+      - tier
+      title: BatchRow
+      type: object
+    BondHistory:
+      additionalProperties: false
+      properties:
+        bands:
+          items:
+            $ref: '#/components/schemas/HistoryBand'
+          title: Bands
+          type: array
+        isin:
+          title: Isin
+          type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
+        trades:
+          items:
+            $ref: '#/components/schemas/HistoryTrade'
+          title: Trades
+          type: array
+      required:
+      - meta
+      - isin
+      - trades
+      - bands
+      title: BondHistory
+      type: object
+    BondList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/BondSummary'
+          title: Items
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+        total:
+          title: Total
+          type: integer
+      required:
+      - meta
+      - total
+      - items
+      title: BondList
+      type: object
+    BondSummary:
+      additionalProperties: false
+      properties:
+        coupon_pct:
+          title: Coupon Pct
+          type: number
+        days_since_trade:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Days Since Trade
+        isin:
+          title: Isin
+          type: string
+        issuer:
+          title: Issuer
+          type: string
+        maturity_date:
+          format: date
+          title: Maturity Date
+          type: string
+        rating:
+          enum:
+          - AAA
+          - AA+
+          - AA
+          - AA-
+          - A+
+          - A
+          - A-
+          - BBB+
+          - BBB
+          - BBB-
+          - BB
+          - B
+          - C
+          - D
+          title: Rating
+          type: string
+        sector:
+          enum:
+          - PSU
+          - NBFC
+          - HFC
+          - CORP
+          title: Sector
+          type: string
+        tier:
+          enum:
+          - auto
+          - review
+          - challenge
+          title: Tier
+          type: string
+      required:
+      - isin
+      - issuer
+      - sector
+      - rating
+      - maturity_date
+      - coupon_pct
+      - days_since_trade
+      - tier
+      title: BondSummary
+      type: object
+    CalibrationSummary:
+      additionalProperties: false
+      properties:
+        alpha:
+          title: Alpha
+          type: number
+        cells:
+          items:
+            $ref: '#/components/schemas/CoverageStat'
+          title: Cells
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+        overall:
+          $ref: '#/components/schemas/CoverageStat'
+        reliability:
+          items:
+            $ref: '#/components/schemas/ReliabilityPoint'
+          title: Reliability
+          type: array
+        scores:
+          items:
+            $ref: '#/components/schemas/Score'
+          title: Scores
+          type: array
+        tests:
+          items:
+            $ref: '#/components/schemas/TestResult'
+          title: Tests
+          type: array
+        unions:
+          items:
+            $ref: '#/components/schemas/CoverageStat'
+          title: Unions
+          type: array
+      required:
+      - meta
+      - alpha
+      - overall
+      - cells
+      - unions
+      - reliability
+      - tests
+      - scores
+      title: CalibrationSummary
+      type: object
+    CellInfo:
+      additionalProperties: false
+      properties:
+        merged_into:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Merged Into
+        n_calibration:
+          title: N Calibration
+          type: integer
+        rating_bucket:
+          title: Rating Bucket
+          type: string
+        staleness_bucket:
+          title: Staleness Bucket
+          type: string
+      required:
+      - rating_bucket
+      - staleness_bucket
+      - merged_into
+      - n_calibration
+      title: CellInfo
+      type: object
+    ConfigApplied:
+      additionalProperties: false
+      properties:
+        elapsed_ms:
+          title: Elapsed Ms
+          type: number
+        meta:
+          $ref: '#/components/schemas/Meta'
+        previous_hash:
+          title: Previous Hash
+          type: string
+      required:
+      - meta
+      - previous_hash
+      - elapsed_ms
+      title: ConfigApplied
+      type: object
+    ConfigChange:
+      additionalProperties: false
+      properties:
+        changes:
+          additionalProperties: true
+          description: dotted key -> new value
+          title: Changes
+          type: object
+      required:
+      - changes
+      title: ConfigChange
+      type: object
+    ConfigField:
+      additionalProperties: false
+      properties:
+        description:
+          title: Description
+          type: string
+        key:
+          examples:
+          - conformal.alpha
+          title: Key
+          type: string
+        max:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max
+        min:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min
+        reload:
+          enum:
+          - hot
+          - warm
+          - cold
+          title: Reload
+          type: string
+        type:
+          enum:
+          - number
+          - integer
+          - boolean
+          - string
+          - array
+          title: Type
+          type: string
+        value:
+          title: Value
+      required:
+      - key
+      - value
+      - type
+      - reload
+      - description
+      title: ConfigField
+      type: object
+    ConfigHistory:
+      additionalProperties: false
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/ConfigHistoryEntry'
+          title: Entries
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+      - meta
+      - entries
+      title: ConfigHistory
+      type: object
+    ConfigHistoryEntry:
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+          - initial
+          - apply
+          - rollback
+          title: Action
+          type: string
+        changes:
+          additionalProperties: true
+          title: Changes
+          type: object
+        config_hash:
+          title: Config Hash
+          type: string
+        ts:
+          format: date-time
+          title: Ts
+          type: string
+      required:
+      - ts
+      - action
+      - config_hash
+      - changes
+      title: ConfigHistoryEntry
+      type: object
+    ConfigPreview:
+      additionalProperties: false
+      properties:
+        coverage_after:
+          title: Coverage After
+          type: number
+        coverage_before:
+          title: Coverage Before
+          type: number
+        elapsed_ms:
+          title: Elapsed Ms
+          type: number
+        meta:
+          $ref: '#/components/schemas/Meta'
+        new_config_hash:
+          title: New Config Hash
+          type: string
+        reload:
+          enum:
+          - hot
+          - warm
+          title: Reload
+          type: string
+        tier_counts_after:
+          additionalProperties:
+            type: integer
+          title: Tier Counts After
+          type: object
+        tier_counts_before:
+          additionalProperties:
+            type: integer
+          title: Tier Counts Before
+          type: object
+        width_bp_after:
+          title: Width Bp After
+          type: number
+        width_bp_before:
+          title: Width Bp Before
+          type: number
+      required:
+      - meta
+      - new_config_hash
+      - reload
+      - coverage_before
+      - coverage_after
+      - width_bp_before
+      - width_bp_after
+      - tier_counts_before
+      - tier_counts_after
+      - elapsed_ms
+      title: ConfigPreview
+      type: object
+    ConfigView:
+      additionalProperties: false
+      properties:
+        fields:
+          items:
+            $ref: '#/components/schemas/ConfigField'
+          title: Fields
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+      - meta
+      - fields
+      title: ConfigView
+      type: object
+    Contribution:
+      additionalProperties: false
+      properties:
+        feature:
+          title: Feature
+          type: string
+        value_bp:
+          title: Value Bp
+          type: number
+      required:
+      - feature
+      - value_bp
+      title: Contribution
+      type: object
+    CoverageStat:
+      additionalProperties: false
+      properties:
+        ci_high:
+          title: Ci High
+          type: number
+        ci_low:
+          title: Ci Low
+          type: number
+        coverage:
+          title: Coverage
+          type: number
+        covered:
+          title: Covered
+          type: integer
+        group:
+          description: cell id, union id (e.g. rating:AA) or 'all'
+          title: Group
+          type: string
+        mean_width_bp:
+          title: Mean Width Bp
+          type: number
+        n:
+          title: N
+          type: integer
+        within_target:
+          title: Within Target
+          type: boolean
+      required:
+      - group
+      - n
+      - covered
+      - coverage
+      - ci_low
+      - ci_high
+      - mean_width_bp
+      - within_target
+      title: CoverageStat
+      type: object
+    CrisisPoint:
+      additionalProperties: false
+      properties:
+        date:
+          format: date
+          title: Date
+          type: string
+        split_coverage:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Split Coverage
+        split_width_bp:
+          title: Split Width Bp
+          type: number
+        tracker_coverage:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Tracker Coverage
+        tracker_width_bp:
+          title: Tracker Width Bp
+          type: number
+      required:
+      - date
+      - split_coverage
+      - tracker_coverage
+      - split_width_bp
+      - tracker_width_bp
+      title: CrisisPoint
+      type: object
+    CrisisReplay:
+      additionalProperties: false
+      properties:
+        meta:
+          $ref: '#/components/schemas/Meta'
+        series:
+          items:
+            $ref: '#/components/schemas/CrisisPoint'
+          title: Series
+          type: array
+        shock_date:
+          format: date
+          title: Shock Date
+          type: string
+        summary:
+          $ref: '#/components/schemas/CrisisSummary'
+        target:
+          title: Target
+          type: number
+        window_trades:
+          title: Window Trades
+          type: integer
+      required:
+      - meta
+      - target
+      - window_trades
+      - shock_date
+      - series
+      - summary
+      title: CrisisReplay
+      type: object
+    CrisisSummary:
+      additionalProperties: false
+      properties:
+        recovery_trades_observed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Recovery Trades Observed
+        recovery_trades_predicted:
+          title: Recovery Trades Predicted
+          type: number
+        recovery_trades_split_observed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Recovery Trades Split Observed
+        split_min_coverage:
+          title: Split Min Coverage
+          type: number
+        tracker_min_coverage:
+          title: Tracker Min Coverage
+          type: number
+      required:
+      - split_min_coverage
+      - tracker_min_coverage
+      - recovery_trades_observed
+      - recovery_trades_predicted
+      - recovery_trades_split_observed
+      title: CrisisSummary
+      type: object
+    Curve:
+      additionalProperties: false
+      properties:
+        date:
+          format: date
+          title: Date
+          type: string
+        model:
+          const: NS
+          title: Model
+          type: string
+        points:
+          items:
+            $ref: '#/components/schemas/CurvePoint'
+          title: Points
+          type: array
+        rmse_bp:
+          title: Rmse Bp
+          type: number
+      required:
+      - date
+      - model
+      - rmse_bp
+      - points
+      title: Curve
+      type: object
+    CurvePoint:
+      additionalProperties: false
+      properties:
+        tenor_years:
+          title: Tenor Years
+          type: number
+        zero_pct:
+          title: Zero Pct
+          type: number
+      required:
+      - tenor_years
+      - zero_pct
+      title: CurvePoint
+      type: object
+    Error:
+      additionalProperties: false
+      properties:
+        code:
+          examples:
+          - not_found
+          - invalid_input
+          - cold_change
+          - out_of_order
+          - data_contract
+          title: Code
+          type: string
+        detail:
+          title: Detail
+        message:
+          title: Message
+          type: string
+      required:
+      - code
+      - message
+      title: Error
+      type: object
+    Evidence:
+      additionalProperties: false
+      description: Plain counts from dates < valuation date; never combined into a score.
+      properties:
+        cell_n:
+          title: Cell N
+          type: integer
+        days_since_trade:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Days Since Trade
+        issuer_trades:
+          title: Issuer Trades
+          type: integer
+        own_trades:
+          title: Own Trades
+          type: integer
+      required:
+      - own_trades
+      - days_since_trade
+      - issuer_trades
+      - cell_n
+      title: Evidence
+      type: object
+    Explanation:
+      additionalProperties: false
+      properties:
+        anchor_bp:
+          title: Anchor Bp
+          type: number
+        contributions:
+          items:
+            $ref: '#/components/schemas/Contribution'
+          title: Contributions
+          type: array
+        has_anchor:
+          title: Has Anchor
+          type: boolean
+        index_move_bp:
+          title: Index Move Bp
+          type: number
+        last_spread_bp:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Last Spread Bp
+        residual_bp:
+          title: Residual Bp
+          type: number
+        waterfall_step:
+          enum:
+          - same_isin
+          - same_issuer
+          - similar_issuer
+          - matrix
+          title: Waterfall Step
+          type: string
+      required:
+      - anchor_bp
+      - last_spread_bp
+      - index_move_bp
+      - has_anchor
+      - waterfall_step
+      - residual_bp
+      - contributions
+      title: Explanation
+      type: object
+    FanPoint:
+      additionalProperties: false
+      properties:
+        band:
+          anyOf:
+          - $ref: '#/components/schemas/Band'
+          - type: 'null'
+        horizon_days:
+          title: Horizon Days
+          type: integer
+      required:
+      - horizon_days
+      - band
+      title: FanPoint
+      type: object
+    Health:
+      additionalProperties: false
+      properties:
+        meta:
+          $ref: '#/components/schemas/Meta'
+        pipeline_seconds:
+          title: Pipeline Seconds
+          type: number
+        status:
+          enum:
+          - ok
+          - degraded
+          title: Status
+          type: string
+        version:
+          title: Version
+          type: string
+      required:
+      - meta
+      - status
+      - version
+      - pipeline_seconds
+      title: Health
+      type: object
+    HeatmapCell:
+      additionalProperties: false
+      properties:
+        change_bp:
+          title: Change Bp
+          type: number
+        n_bonds:
+          title: N Bonds
+          type: integer
+        rating_bucket:
+          title: Rating Bucket
+          type: string
+        sector:
+          enum:
+          - PSU
+          - NBFC
+          - HFC
+          - CORP
+          title: Sector
+          type: string
+        spread_bp:
+          title: Spread Bp
+          type: number
+      required:
+      - sector
+      - rating_bucket
+      - spread_bp
+      - change_bp
+      - n_bonds
+      title: HeatmapCell
+      type: object
+    HistoryBand:
+      additionalProperties: false
+      properties:
+        date:
+          format: date
+          title: Date
+          type: string
+        lower_bp:
+          title: Lower Bp
+          type: number
+        median_bp:
+          title: Median Bp
+          type: number
+        upper_bp:
+          title: Upper Bp
+          type: number
+      required:
+      - date
+      - median_bp
+      - lower_bp
+      - upper_bp
+      title: HistoryBand
+      type: object
+    HistoryTrade:
+      additionalProperties: false
+      properties:
+        clean_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Clean Price
+          type: string
+        eligible:
+          title: Eligible
+          type: boolean
+        notional_cr:
+          title: Notional Cr
+          type: number
+        spread_bp:
+          title: Spread Bp
+          type: number
+        trade_ts:
+          format: date-time
+          title: Trade Ts
+          type: string
+      required:
+      - trade_ts
+      - clean_price
+      - spread_bp
+      - notional_cr
+      - eligible
+      title: HistoryTrade
+      type: object
+    Holding:
+      additionalProperties: false
+      properties:
+        face_inr:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Face Inr
+          type: string
+        isin:
+          title: Isin
+          type: string
+      required:
+      - isin
+      - face_inr
+      title: Holding
+      type: object
+    MarketOverview:
+      additionalProperties: false
+      properties:
+        curve:
+          $ref: '#/components/schemas/Curve'
+        curve_prev:
+          $ref: '#/components/schemas/Curve'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        spread_heatmap:
+          items:
+            $ref: '#/components/schemas/HeatmapCell'
+          title: Spread Heatmap
+          type: array
+        top_movers:
+          items:
+            $ref: '#/components/schemas/Mover'
+          title: Top Movers
+          type: array
+        traded_today:
+          title: Traded Today
+          type: integer
+        universe_size:
+          title: Universe Size
+          type: integer
+      required:
+      - meta
+      - curve
+      - curve_prev
+      - spread_heatmap
+      - traded_today
+      - universe_size
+      - top_movers
+      title: MarketOverview
+      type: object
+    Meta:
+      additionalProperties: false
+      properties:
+        as_of:
+          format: date
+          title: As Of
+          type: string
+        config_hash:
+          pattern: ^[0-9a-f]{12}$
+          title: Config Hash
+          type: string
+      required:
+      - config_hash
+      - as_of
+      title: Meta
+      type: object
+    ModelInfo:
+      additionalProperties: false
+      properties:
+        data_sha256:
+          title: Data Sha256
+          type: string
+        library_versions:
+          additionalProperties:
+            type: string
+          title: Library Versions
+          type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+        metrics:
+          additionalProperties:
+            type: number
+          title: Metrics
+          type: object
+        n_bonds:
+          title: N Bonds
+          type: integer
+        n_eligible_trades:
+          title: N Eligible Trades
+          type: integer
+        n_trades:
+          title: N Trades
+          type: integer
+        seed:
+          title: Seed
+          type: integer
+        train_end:
+          format: date
+          title: Train End
+          type: string
+      required:
+      - meta
+      - seed
+      - data_sha256
+      - library_versions
+      - n_bonds
+      - n_trades
+      - n_eligible_trades
+      - train_end
+      - metrics
+      title: ModelInfo
+      type: object
+    Mover:
+      additionalProperties: false
+      properties:
+        change_bp:
+          title: Change Bp
+          type: number
+        isin:
+          title: Isin
+          type: string
+        issuer:
+          title: Issuer
+          type: string
+        rating:
+          enum:
+          - AAA
+          - AA+
+          - AA
+          - AA-
+          - A+
+          - A
+          - A-
+          - BBB+
+          - BBB
+          - BBB-
+          - BB
+          - B
+          - C
+          - D
+          title: Rating
+          type: string
+        sector:
+          enum:
+          - PSU
+          - NBFC
+          - HFC
+          - CORP
+          title: Sector
+          type: string
+        spread_bp:
+          title: Spread Bp
+          type: number
+        tier:
+          enum:
+          - auto
+          - review
+          - challenge
+          title: Tier
+          type: string
+      required:
+      - isin
+      - issuer
+      - rating
+      - sector
+      - spread_bp
+      - change_bp
+      - tier
+      title: Mover
+      type: object
+    Nav:
+      additionalProperties: false
+      properties:
+        n_excluded:
+          title: N Excluded
+          type: integer
+        n_valued:
+          title: N Valued
+          type: integer
+        range_inr:
+          description: sum of each valued bond's band edges (range if every bond sat at its band edge);
+            no coverage claim
+          maxItems: 2
+          minItems: 2
+          prefixItems:
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          title: Range Inr
+          type: array
+        value_inr:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Value Inr
+          type: string
+      required:
+      - value_inr
+      - range_inr
+      - n_valued
+      - n_excluded
+      title: Nav
+      type: object
+    Point:
+      additionalProperties: false
+      properties:
+        accrued:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Accrued
+          type: string
+        clean_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Clean Price
+          type: string
+        dirty_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Dirty Price
+          type: string
+        spread_bp:
+          title: Spread Bp
+          type: number
+        yield_pct:
+          title: Yield Pct
+          type: number
+      required:
+      - spread_bp
+      - yield_pct
+      - clean_price
+      - dirty_price
+      - accrued
+      title: Point
+      type: object
+    PricedLike:
+      additionalProperties: false
+      description: 'Grade implied by the spread against the B1 rating x tenor matrix (dates < valuation
+        date).
 
+
+        The field is null when the tenor bucket has fewer than two usable grades.'
+      properties:
+        actual_grade:
+          enum:
+          - AAA
+          - AA
+          - A
+          - BBB
+          - BB
+          - B
+          - C
+          - D
+          title: Actual Grade
+          type: string
+        flag:
+          title: Flag
+          type: boolean
+        gap_grades:
+          description: implied minus actual in letter grades; positive = priced worse than rated
+          title: Gap Grades
+          type: integer
+        implied_grade:
+          enum:
+          - AAA
+          - AA
+          - A
+          - BBB
+          - BB
+          - B
+          - C
+          - D
+          title: Implied Grade
+          type: string
+      required:
+      - actual_grade
+      - implied_grade
+      - gap_grades
+      - flag
+      title: PricedLike
+      type: object
+    QuoteCheck:
+      additionalProperties: false
+      properties:
+        band:
+          anyOf:
+          - $ref: '#/components/schemas/Band'
+          - type: 'null'
+        band_position:
+          anyOf:
+          - maximum: 1.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          description: 0 = lower spread edge, 1 = upper; null unless inside
+          title: Band Position
+        gap_bp:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: signed quote spread minus nearest band edge; 0 inside; null for no_band
+          title: Gap Bp
+        isin:
+          title: Isin
+          type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
+        point:
+          $ref: '#/components/schemas/QuotePoint'
+        priced_like:
+          anyOf:
+          - $ref: '#/components/schemas/PricedLike'
+          - type: 'null'
+        quote:
+          $ref: '#/components/schemas/QuoteInput'
+        status:
+          enum:
+          - ok
+          - insufficient_evidence
+          title: Status
+          type: string
+        tier:
+          enum:
+          - auto
+          - review
+          - challenge
+          title: Tier
+          type: string
+        tier_reason:
+          title: Tier Reason
+          type: string
+        verdict:
+          enum:
+          - inside
+          - rich
+          - cheap
+          - no_band
+          title: Verdict
+          type: string
+      required:
+      - meta
+      - isin
+      - status
+      - quote
+      - point
+      - band
+      - verdict
+      - gap_bp
+      - band_position
+      - priced_like
+      - tier
+      - tier_reason
+      title: QuoteCheck
+      type: object
+    QuoteCheckIn:
+      additionalProperties: false
+      properties:
+        alpha:
+          anyOf:
+          - exclusiveMaximum: 0.5
+            exclusiveMinimum: 0.0
+            type: number
+          - type: 'null'
+          title: Alpha
+        clean_price:
+          anyOf:
+          - pattern: ^-?[0-9]+(\.[0-9]+)?$
+            type: string
+          - type: 'null'
+          title: Clean Price
+        date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Date
+        isin:
+          title: Isin
+          type: string
+        yield_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Yield Pct
+      required:
+      - isin
+      title: QuoteCheckIn
+      type: object
+    QuoteInput:
+      additionalProperties: false
+      properties:
+        clean_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Clean Price
+          type: string
+        input:
+          enum:
+          - clean_price
+          - yield_pct
+          title: Input
+          type: string
+        spread_bp:
+          title: Spread Bp
+          type: number
+        yield_pct:
+          title: Yield Pct
+          type: number
+      required:
+      - input
+      - clean_price
+      - yield_pct
+      - spread_bp
+      title: QuoteInput
+      type: object
+    QuotePoint:
+      additionalProperties: false
+      properties:
+        clean_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Clean Price
+          type: string
+        spread_bp:
+          title: Spread Bp
+          type: number
+        yield_pct:
+          title: Yield Pct
+          type: number
+      required:
+      - clean_price
+      - yield_pct
+      - spread_bp
+      title: QuotePoint
+      type: object
+    ReliabilityPoint:
+      additionalProperties: false
+      properties:
+        ci_high:
+          title: Ci High
+          type: number
+        ci_low:
+          title: Ci Low
+          type: number
+        empirical:
+          title: Empirical
+          type: number
+        nominal:
+          title: Nominal
+          type: number
+      required:
+      - nominal
+      - empirical
+      - ci_low
+      - ci_high
+      title: ReliabilityPoint
+      type: object
+    Score:
+      additionalProperties: false
+      properties:
+        interval_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Interval Score
+        mae_bp:
+          title: Mae Bp
+          type: number
+        method:
+          enum:
+          - model
+          - B0
+          - B1
+          - B2
+          title: Method
+          type: string
+        rmse_bp:
+          title: Rmse Bp
+          type: number
+      required:
+      - method
+      - mae_bp
+      - rmse_bp
+      title: Score
+      type: object
+    TestResult:
+      additionalProperties: false
+      properties:
+        name:
+          examples:
+          - kupiec
+          - christoffersen_ind
+          - christoffersen_cc
+          - dm_vs_B0
+          - dm_vs_B1
+          - dm_vs_B2
+          title: Name
+          type: string
+        p_value:
+          title: P Value
+          type: number
+        reject_at_5pct:
+          title: Reject At 5Pct
+          type: boolean
+        statistic:
+          title: Statistic
+          type: number
+      required:
+      - name
+      - statistic
+      - p_value
+      - reject_at_5pct
+      title: TestResult
+      type: object
+    TradeIn:
+      additionalProperties: false
+      properties:
+        clean_price:
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          title: Clean Price
+          type: string
+        is_inter_scheme:
+          default: false
+          title: Is Inter Scheme
+          type: boolean
+        isin:
+          title: Isin
+          type: string
+        notional_cr:
+          exclusiveMinimum: 0.0
+          title: Notional Cr
+          type: number
+        trade_id:
+          title: Trade Id
+          type: string
+        trade_ts:
+          format: date-time
+          title: Trade Ts
+          type: string
+      required:
+      - trade_id
+      - isin
+      - trade_ts
+      - clean_price
+      - notional_cr
+      title: TradeIn
+      type: object
+    TradeIngested:
+      additionalProperties: false
+      properties:
+        cell:
+          title: Cell
+          type: string
+        covered:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: was the trade inside the band issued before it
+          title: Covered
+        duplicate:
+          title: Duplicate
+          type: boolean
+        eligible:
+          title: Eligible
+          type: boolean
+        meta:
+          $ref: '#/components/schemas/Meta'
+        tracker_q_hi:
+          title: Tracker Q Hi
+          type: number
+        tracker_q_lo:
+          title: Tracker Q Lo
+          type: number
+        trade_id:
+          title: Trade Id
+          type: string
+        valuation:
+          $ref: '#/components/schemas/Valuation'
+      required:
+      - meta
+      - trade_id
+      - duplicate
+      - eligible
+      - covered
+      - cell
+      - tracker_q_lo
+      - tracker_q_hi
+      - valuation
+      title: TradeIngested
+      type: object
+    Valuation:
+      additionalProperties: false
+      properties:
+        band:
+          anyOf:
+          - $ref: '#/components/schemas/Band'
+          - type: 'null'
+        bond:
+          $ref: '#/components/schemas/BondSummary'
+        cell:
+          $ref: '#/components/schemas/CellInfo'
+        evidence:
+          $ref: '#/components/schemas/Evidence'
+        explanation:
+          $ref: '#/components/schemas/Explanation'
+        fan:
+          items:
+            $ref: '#/components/schemas/FanPoint'
+          title: Fan
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+        point:
+          $ref: '#/components/schemas/Point'
+        priced_like:
+          anyOf:
+          - $ref: '#/components/schemas/PricedLike'
+          - type: 'null'
+        status:
+          enum:
+          - ok
+          - insufficient_evidence
+          title: Status
+          type: string
+        tier:
+          enum:
+          - auto
+          - review
+          - challenge
+          title: Tier
+          type: string
+        tier_reason:
+          title: Tier Reason
+          type: string
+      required:
+      - meta
+      - bond
+      - status
+      - point
+      - band
+      - fan
+      - explanation
+      - tier
+      - tier_reason
+      - priced_like
+      - evidence
+      - cell
+      title: Valuation
+      type: object
+info:
+  description: 'Every response carries `meta` (config_hash, as_of). Units: spreads in bp, yields in percent,
+    prices clean per 100 face, money in INR as decimal strings.'
+  title: Drishti illiquid bond valuation API
+  version: 1.0.0
+openapi: 3.1.0
 paths:
-  /health:
-    get:
-      operationId: health
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
-  /model/info:
-    get:
-      operationId: modelInfo
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ModelInfo" } } } }
-  /market/overview:
-    get:
-      operationId: marketOverview
-      parameters:
-        - { name: date, in: query, required: false, schema: { type: string, format: date } }
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/MarketOverview" } } } }
   /bonds:
     get:
       operationId: listBonds
       parameters:
-        - { name: q, in: query, schema: { type: string } }
-        - { name: rating, in: query, schema: { $ref: "#/components/schemas/Rating" } }
-        - { name: sector, in: query, schema: { $ref: "#/components/schemas/Sector" } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - in: query
+        name: q
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      - in: query
+        name: rating
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - AAA
+            - AA+
+            - AA
+            - AA-
+            - A+
+            - A
+            - A-
+            - BBB+
+            - BBB
+            - BBB-
+            - BB
+            - B
+            - C
+            - D
+            type: string
+          - type: 'null'
+          title: Rating
+      - in: query
+        name: sector
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - PSU
+            - NBFC
+            - HFC
+            - CORP
+            type: string
+          - type: 'null'
+          title: Sector
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/BondList" } } } }
-  /bonds/{isin}/valuation:
-    get:
-      operationId: bondValuation
-      parameters:
-        - { name: isin, in: path, required: true, schema: { type: string } }
-        - { name: date, in: query, schema: { type: string, format: date } }
-        - { name: alpha, in: query, schema: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 0.5 } }
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/Valuation" } } } }
-        "404": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BondList'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: List Bonds
   /bonds/{isin}/history:
     get:
       operationId: bondHistory
       parameters:
-        - { name: isin, in: path, required: true, schema: { type: string } }
+      - in: path
+        name: isin
+        required: true
+        schema:
+          title: Isin
+          type: string
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/BondHistory" } } } }
-        "404": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BondHistory'
+          description: Successful Response
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Bond History
+  /bonds/{isin}/valuation:
+    get:
+      operationId: bondValuation
+      parameters:
+      - in: path
+        name: isin
+        required: true
+        schema:
+          title: Isin
+          type: string
+      - in: query
+        name: date
+        required: false
+        schema:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Date
+      - in: query
+        name: alpha
+        required: false
+        schema:
+          anyOf:
+          - exclusiveMaximum: 0.5
+            exclusiveMinimum: 0
+            type: number
+          - type: 'null'
+          title: Alpha
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Valuation'
+          description: Successful Response
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Bond Valuation
   /calibration/summary:
     get:
       operationId: calibrationSummary
       parameters:
-        - { name: alpha, in: query, schema: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 0.5 } }
+      - in: query
+        name: alpha
+        required: false
+        schema:
+          anyOf:
+          - exclusiveMaximum: 0.5
+            exclusiveMinimum: 0
+            type: number
+          - type: 'null'
+          title: Alpha
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/CalibrationSummary" } } } }
-  /crisis/replay:
-    get:
-      operationId: crisisReplay
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/CrisisReplay" } } } }
-  /valuations/batch:
-    post:
-      operationId: batchValuation
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BatchRequest" } } } }
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/BatchResponse" } } } }
-        "422": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalibrationSummary'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Calibration Summary
   /config:
     get:
       operationId: getConfig
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ConfigView" } } } }
-  /config/preview:
-    post:
-      operationId: previewConfig
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ConfigChange" } } } }
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ConfigPreview" } } } }
-        "409": { description: cold change, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "422": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigView'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Get Config
   /config/apply:
     post:
       operationId: applyConfig
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ConfigChange" } } } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigChange'
+        required: true
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ConfigApplied" } } } }
-        "409": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "422": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /config/rollback:
-    post:
-      operationId: rollbackConfig
-      responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ConfigApplied" } } } }
-        "409": { description: nothing to roll back, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigApplied'
+          description: Successful Response
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Apply Config
   /config/history:
     get:
       operationId: configHistory
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ConfigHistory" } } } }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigHistory'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Config History
+  /config/preview:
+    post:
+      operationId: previewConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigChange'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigPreview'
+          description: Successful Response
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Preview Config
+  /config/rollback:
+    post:
+      operationId: rollbackConfig
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigApplied'
+          description: Successful Response
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Rollback Config
+  /crisis/replay:
+    get:
+      operationId: crisisReplay
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrisisReplay'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Crisis Replay
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Health
+  /market/overview:
+    get:
+      operationId: marketOverview
+      parameters:
+      - in: query
+        name: date
+        required: false
+        schema:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Date
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketOverview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Market Overview
+  /model/info:
+    get:
+      operationId: modelInfo
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelInfo'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Model Info
+  /quotes/check:
+    post:
+      description: Is a platform's quoted price or YTM fair? Exactly one of clean_price or yield_pct.
+      operationId: checkQuote
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteCheckIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteCheck'
+          description: Successful Response
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Check Quote
   /trades:
     post:
       operationId: ingestTrade
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TradeIn" } } } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TradeIn'
+        required: true
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/TradeIngested" } } } }
-        "409": { description: out-of-order timestamp, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "422": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /quotes/check:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeIngested'
+          description: Successful Response
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Ingest Trade
+  /valuations/batch:
     post:
-      operationId: checkQuote
-      description: "Must-have (M8). Is a platform's quoted price or YTM fair? Exactly one of clean_price or yield_pct."
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/QuoteCheckIn" } } } }
+      operationId: batchValuation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+        required: true
       responses:
-        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/QuoteCheck" } } } }
-        "404": { content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "422": { description: both or neither of clean_price / yield_pct, or a non-converging quote, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-components:
-  schemas:
-    Meta:
-      type: object
-      required: [config_hash, as_of]
-      properties:
-        config_hash: { type: string, pattern: "^[0-9a-f]{12}$" }
-        as_of: { type: string, format: date }
-    Error:
-      type: object
-      required: [code, message]
-      properties:
-        code: { type: string, examples: [not_found, invalid_input, cold_change, out_of_order, data_contract] }
-        message: { type: string }
-        detail: {}
-    Rating: { type: string, enum: [AAA, AA+, AA, AA-, A+, A, A-, BBB+, BBB, BBB-, BB, B, C, D] }
-    Sector: { type: string, enum: [PSU, NBFC, HFC, CORP] }
-    Tier: { type: string, enum: [auto, review, challenge] }
-    Grade: { type: string, enum: [AAA, AA, A, BBB, BB, B, C, D] }
-    PricedLike:
-      description: rating grade implied by the spread vs the B1 rating x tenor matrix (dates < valuation date); null when the tenor bucket has < 2 usable grades
-      type: [object, "null"]
-      required: [actual_grade, implied_grade, gap_grades, flag]
-      properties:
-        actual_grade: { $ref: "#/components/schemas/Grade" }
-        implied_grade: { $ref: "#/components/schemas/Grade" }
-        gap_grades: { type: integer, description: "implied minus actual in letter grades; positive = priced worse than rated" }
-        flag: { type: boolean }
-    Decimal: { type: string, pattern: "^-?[0-9]+(\\.[0-9]+)?$" }
-
-    Health:
-      type: object
-      required: [meta, status, version, pipeline_seconds]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        status: { type: string, enum: [ok, degraded] }
-        version: { type: string }
-        pipeline_seconds: { type: number }
-    ModelInfo:
-      type: object
-      required: [meta, seed, data_sha256, library_versions, n_bonds, n_trades, n_eligible_trades, train_end, metrics]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        seed: { type: integer }
-        data_sha256: { type: string }
-        library_versions: { type: object, additionalProperties: { type: string } }
-        n_bonds: { type: integer }
-        n_trades: { type: integer }
-        n_eligible_trades: { type: integer }
-        train_end: { type: string, format: date }
-        metrics: { type: object, additionalProperties: { type: number } }
-
-    MarketOverview:
-      type: object
-      required: [meta, curve, curve_prev, spread_heatmap, traded_today, universe_size, top_movers]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        curve: { $ref: "#/components/schemas/Curve" }
-        curve_prev: { $ref: "#/components/schemas/Curve" }
-        spread_heatmap:
-          type: array
-          items:
-            type: object
-            required: [sector, rating_bucket, spread_bp, change_bp, n_bonds]
-            properties:
-              sector: { $ref: "#/components/schemas/Sector" }
-              rating_bucket: { type: string }
-              spread_bp: { type: number }
-              change_bp: { type: number }
-              n_bonds: { type: integer }
-        traded_today: { type: integer }
-        universe_size: { type: integer }
-        top_movers:
-          type: array
-          items:
-            type: object
-            required: [isin, issuer, rating, sector, spread_bp, change_bp, tier]
-            properties:
-              isin: { type: string }
-              issuer: { type: string }
-              rating: { $ref: "#/components/schemas/Rating" }
-              sector: { $ref: "#/components/schemas/Sector" }
-              spread_bp: { type: number }
-              change_bp: { type: number }
-              tier: { $ref: "#/components/schemas/Tier" }
-    Curve:
-      type: object
-      required: [date, model, rmse_bp, points]
-      properties:
-        date: { type: string, format: date }
-        model: { type: string, enum: [NS] }
-        rmse_bp: { type: number }
-        points:
-          type: array
-          items:
-            type: object
-            required: [tenor_years, zero_pct]
-            properties:
-              tenor_years: { type: number }
-              zero_pct: { type: number }
-
-    BondSummary:
-      type: object
-      required: [isin, issuer, sector, rating, maturity_date, coupon_pct, days_since_trade, tier]
-      properties:
-        isin: { type: string }
-        issuer: { type: string }
-        sector: { $ref: "#/components/schemas/Sector" }
-        rating: { $ref: "#/components/schemas/Rating" }
-        maturity_date: { type: string, format: date }
-        coupon_pct: { type: number }
-        days_since_trade: { type: [integer, "null"] }
-        tier: { $ref: "#/components/schemas/Tier" }
-    BondList:
-      type: object
-      required: [meta, total, items]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        total: { type: integer }
-        items: { type: array, items: { $ref: "#/components/schemas/BondSummary" } }
-
-    Band:
-      type: object
-      required: [level, spread_bp, yield_pct, clean_price]
-      properties:
-        level: { type: number, description: "1 - alpha" }
-        spread_bp: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
-        yield_pct: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
-        clean_price: { type: array, items: { $ref: "#/components/schemas/Decimal" }, minItems: 2, maxItems: 2 }
-    Valuation:
-      type: object
-      required: [meta, bond, status, point, band, fan, explanation, tier, tier_reason, priced_like, evidence, cell]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        bond: { $ref: "#/components/schemas/BondSummary" }
-        status: { type: string, enum: [ok, insufficient_evidence] }
-        point:
-          type: object
-          required: [spread_bp, yield_pct, clean_price, dirty_price, accrued]
-          properties:
-            spread_bp: { type: number }
-            yield_pct: { type: number }
-            clean_price: { $ref: "#/components/schemas/Decimal" }
-            dirty_price: { $ref: "#/components/schemas/Decimal" }
-            accrued: { $ref: "#/components/schemas/Decimal" }
-        band: { oneOf: [ { $ref: "#/components/schemas/Band" }, { type: "null" } ] }
-        fan:
-          type: array
-          items:
-            type: object
-            required: [horizon_days, band]
-            properties:
-              horizon_days: { type: integer }
-              band: { oneOf: [ { $ref: "#/components/schemas/Band" }, { type: "null" } ] }
-        explanation:
-          type: object
-          required: [anchor_bp, last_spread_bp, index_move_bp, has_anchor, waterfall_step, residual_bp, contributions]
-          properties:
-            anchor_bp: { type: number }
-            last_spread_bp: { type: [number, "null"] }
-            index_move_bp: { type: number }
-            has_anchor: { type: boolean }
-            waterfall_step: { type: string, enum: [same_isin, same_issuer, similar_issuer, matrix] }
-            residual_bp: { type: number }
-            contributions:
-              type: array
-              items:
-                type: object
-                required: [feature, value_bp]
-                properties:
-                  feature: { type: string }
-                  value_bp: { type: number }
-        tier: { $ref: "#/components/schemas/Tier" }
-        tier_reason: { type: string }
-        priced_like: { $ref: "#/components/schemas/PricedLike" }
-        evidence:
-          description: plain counts from dates < valuation date; never combined into a score
-          type: object
-          required: [own_trades, days_since_trade, issuer_trades, cell_n]
-          properties:
-            own_trades: { type: integer }
-            days_since_trade: { type: [integer, "null"] }
-            issuer_trades: { type: integer }
-            cell_n: { type: integer }
-        cell:
-          type: object
-          required: [rating_bucket, staleness_bucket, merged_into, n_calibration]
-          properties:
-            rating_bucket: { type: string }
-            staleness_bucket: { type: string }
-            merged_into: { type: [string, "null"] }
-            n_calibration: { type: integer }
-
-    BondHistory:
-      type: object
-      required: [meta, isin, trades, bands]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        isin: { type: string }
-        trades:
-          type: array
-          items:
-            type: object
-            required: [trade_ts, clean_price, spread_bp, notional_cr, eligible]
-            properties:
-              trade_ts: { type: string, format: date-time }
-              clean_price: { $ref: "#/components/schemas/Decimal" }
-              spread_bp: { type: number }
-              notional_cr: { type: number }
-              eligible: { type: boolean }
-        bands:
-          type: array
-          items:
-            type: object
-            required: [date, median_bp, lower_bp, upper_bp]
-            properties:
-              date: { type: string, format: date }
-              median_bp: { type: number }
-              lower_bp: { type: number }
-              upper_bp: { type: number }
-
-    CoverageStat:
-      type: object
-      required: [group, n, covered, coverage, ci_low, ci_high, mean_width_bp, within_target]
-      properties:
-        group: { type: string, description: "cell id, union id (e.g. rating:AA) or 'all'" }
-        n: { type: integer }
-        covered: { type: integer }
-        coverage: { type: number }
-        ci_low: { type: number }
-        ci_high: { type: number }
-        mean_width_bp: { type: number }
-        within_target: { type: boolean }
-    TestResult:
-      type: object
-      required: [name, statistic, p_value, reject_at_5pct]
-      properties:
-        name: { type: string, examples: [kupiec, christoffersen_ind, christoffersen_cc, dm_vs_B0, dm_vs_B1, dm_vs_B2] }
-        statistic: { type: number }
-        p_value: { type: number }
-        reject_at_5pct: { type: boolean }
-    CalibrationSummary:
-      type: object
-      required: [meta, alpha, overall, cells, unions, reliability, tests, scores]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        alpha: { type: number }
-        overall: { $ref: "#/components/schemas/CoverageStat" }
-        cells: { type: array, items: { $ref: "#/components/schemas/CoverageStat" } }
-        unions: { type: array, items: { $ref: "#/components/schemas/CoverageStat" } }
-        reliability:
-          type: array
-          items:
-            type: object
-            required: [nominal, empirical, ci_low, ci_high]
-            properties:
-              nominal: { type: number }
-              empirical: { type: number }
-              ci_low: { type: number }
-              ci_high: { type: number }
-        tests: { type: array, items: { $ref: "#/components/schemas/TestResult" } }
-        scores:
-          type: array
-          items:
-            type: object
-            required: [method, mae_bp, rmse_bp]
-            properties:
-              method: { type: string, enum: [model, B0, B1, B2] }
-              mae_bp: { type: number }
-              rmse_bp: { type: number }
-              interval_score: { type: [number, "null"] }
-
-    CrisisReplay:
-      type: object
-      required: [meta, target, window_trades, shock_date, series, summary]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        target: { type: number }
-        window_trades: { type: integer }
-        shock_date: { type: string, format: date }
-        series:
-          type: array
-          items:
-            type: object
-            required: [date, split_coverage, tracker_coverage, split_width_bp, tracker_width_bp]
-            properties:
-              date: { type: string, format: date }
-              split_coverage: { type: [number, "null"] }
-              tracker_coverage: { type: [number, "null"] }
-              split_width_bp: { type: number }
-              tracker_width_bp: { type: number }
-        summary:
-          type: object
-          required: [split_min_coverage, tracker_min_coverage, recovery_trades_observed, recovery_trades_predicted]
-          properties:
-            split_min_coverage: { type: number }
-            tracker_min_coverage: { type: number }
-            recovery_trades_observed: { type: [integer, "null"] }
-            recovery_trades_predicted: { type: number }
-
-    BatchRequest:
-      type: object
-      required: [holdings]
-      properties:
-        date: { type: string, format: date }
-        alpha: { type: number }
-        holdings:
-          type: array
-          minItems: 1
-          maxItems: 5000
-          items:
-            type: object
-            required: [isin, face_inr]
-            properties:
-              isin: { type: string }
-              face_inr: { $ref: "#/components/schemas/Decimal" }
-    BatchResponse:
-      type: object
-      required: [meta, rows, nav]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        rows:
-          type: array
-          items:
-            type: object
-            required: [isin, face_inr, status, value_inr, value_band_inr, tier]
-            properties:
-              isin: { type: string }
-              face_inr: { $ref: "#/components/schemas/Decimal" }
-              status: { type: string, enum: [ok, insufficient_evidence, unknown_isin] }
-              value_inr: { oneOf: [ { $ref: "#/components/schemas/Decimal" }, { type: "null" } ] }
-              value_band_inr: { oneOf: [ { type: array, items: { $ref: "#/components/schemas/Decimal" }, minItems: 2, maxItems: 2 }, { type: "null" } ] }
-              tier: { oneOf: [ { $ref: "#/components/schemas/Tier" }, { type: "null" } ] }
-              priced_like_flag: { type: [boolean, "null"] }
-        nav:
-          type: object
-          required: [value_inr, range_inr, n_valued, n_excluded]
-          properties:
-            value_inr: { $ref: "#/components/schemas/Decimal" }
-            n_valued: { type: integer }
-            n_excluded: { type: integer }
-            range_inr:
-              description: sum of each valued bond's band edges ("range if every bond sat at its band edge"); no coverage claim
-              type: array
-              items: { $ref: "#/components/schemas/Decimal" }
-              minItems: 2
-              maxItems: 2
-
-    ConfigField:
-      type: object
-      required: [key, value, type, reload, description]
-      properties:
-        key: { type: string, examples: [conformal.alpha] }
-        value: {}
-        type: { type: string, enum: [number, integer, boolean, string, array] }
-        reload: { type: string, enum: [hot, warm, cold] }
-        min: { type: [number, "null"] }
-        max: { type: [number, "null"] }
-        description: { type: string }
-    ConfigView:
-      type: object
-      required: [meta, fields]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        fields: { type: array, items: { $ref: "#/components/schemas/ConfigField" } }
-    ConfigChange:
-      type: object
-      required: [changes]
-      properties:
-        changes: { type: object, additionalProperties: {}, description: "dotted key -> new value" }
-    ConfigPreview:
-      type: object
-      required: [meta, new_config_hash, reload, coverage_before, coverage_after, width_bp_before, width_bp_after, tier_counts_before, tier_counts_after, elapsed_ms]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        new_config_hash: { type: string }
-        reload: { type: string, enum: [hot, warm] }
-        coverage_before: { type: number }
-        coverage_after: { type: number }
-        width_bp_before: { type: number }
-        width_bp_after: { type: number }
-        tier_counts_before: { type: object, additionalProperties: { type: integer } }
-        tier_counts_after: { type: object, additionalProperties: { type: integer } }
-        elapsed_ms: { type: number }
-    ConfigApplied:
-      type: object
-      required: [meta, previous_hash, elapsed_ms]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        previous_hash: { type: string }
-        elapsed_ms: { type: number }
-    ConfigHistory:
-      type: object
-      required: [meta, entries]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        entries:
-          type: array
-          items:
-            type: object
-            required: [ts, action, config_hash, changes]
-            properties:
-              ts: { type: string, format: date-time }
-              action: { type: string, enum: [initial, apply, rollback] }
-              config_hash: { type: string }
-              changes: { type: object, additionalProperties: {} }
-
-    TradeIn:
-      type: object
-      required: [trade_id, isin, trade_ts, clean_price, notional_cr]
-      properties:
-        trade_id: { type: string }
-        isin: { type: string }
-        trade_ts: { type: string, format: date-time }
-        clean_price: { $ref: "#/components/schemas/Decimal" }
-        notional_cr: { type: number, exclusiveMinimum: 0 }
-        is_inter_scheme: { type: boolean, default: false }
-    TradeIngested:
-      type: object
-      required: [meta, trade_id, duplicate, eligible, covered, cell, tracker_q_lo, tracker_q_hi, valuation]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        trade_id: { type: string }
-        duplicate: { type: boolean }
-        eligible: { type: boolean }
-        covered: { type: [boolean, "null"], description: "was the trade inside the band issued before it" }
-        cell: { type: string }
-        tracker_q_lo: { type: number }
-        tracker_q_hi: { type: number }
-        valuation: { $ref: "#/components/schemas/Valuation" }
-
-    QuoteCheckIn:
-      type: object
-      required: [isin]
-      properties:
-        isin: { type: string }
-        date: { type: string, format: date }
-        alpha: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 0.5 }
-        clean_price: { $ref: "#/components/schemas/Decimal" }
-        yield_pct: { type: number }
-    QuoteCheck:
-      type: object
-      required: [meta, isin, status, quote, point, band, verdict, gap_bp, band_position, priced_like, tier, tier_reason]
-      properties:
-        meta: { $ref: "#/components/schemas/Meta" }
-        isin: { type: string }
-        status: { type: string, enum: [ok, insufficient_evidence] }
-        quote:
-          type: object
-          required: [input, clean_price, yield_pct, spread_bp]
-          properties:
-            input: { type: string, enum: [clean_price, yield_pct] }
-            clean_price: { $ref: "#/components/schemas/Decimal" }
-            yield_pct: { type: number }
-            spread_bp: { type: number }
-        point:
-          type: object
-          required: [clean_price, yield_pct, spread_bp]
-          properties:
-            clean_price: { $ref: "#/components/schemas/Decimal" }
-            yield_pct: { type: number }
-            spread_bp: { type: number }
-        band: { oneOf: [ { $ref: "#/components/schemas/Band" }, { type: "null" } ] }
-        verdict: { type: string, enum: [inside, rich, cheap, no_band] }
-        gap_bp: { type: [number, "null"], description: "signed quote spread minus nearest band edge; 0 inside; null for no_band" }
-        band_position: { type: [number, "null"], minimum: 0, maximum: 1, description: "0 = lower spread edge, 1 = upper; null unless inside" }
-        priced_like: { $ref: "#/components/schemas/PricedLike" }
-        tier: { $ref: "#/components/schemas/Tier" }
-        tier_reason: { type: string }
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Entity
+      summary: Batch Valuation
+servers:
+- url: /v1

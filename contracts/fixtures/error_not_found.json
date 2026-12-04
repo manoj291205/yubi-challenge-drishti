@@ -1,0 +1,7 @@
+{
+  "code": "not_found",
+  "message": "No bond INE000X00000.",
+  "detail": {
+    "isin": "INE000X00000"
+  }
+}

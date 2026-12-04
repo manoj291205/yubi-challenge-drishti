@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "seed": 20261204,
+  "data_sha256": "7dea7f9c8ec01de85f15b7c87344527dc343ef2bf4c23871d878b36645f838a7",
+  "n_bonds": 1840,
+  "n_trades": 96412,
+  "n_eligible_trades": 58107,
+  "train_end": "2019-05-31",
+  "library_versions": {
+    "python": "3.12.14",
+    "numpy": "2.5.5",
+    "lightgbm": "4.7.0",
+    "duckdb": "2.0.1"
+  },
+  "metrics": {
+    "coverage_90": 0.8998,
+    "median_mae_bp": 24.6,
+    "pipeline_seconds": 41.7
+  }
+}

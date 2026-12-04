@@ -1,4 +1,4 @@
-.PHONY: run local pipeline test lint time-run
+.PHONY: run local pipeline test lint time-run openapi
 
 IMAGE ?= yubi-p2
 
@@ -25,3 +25,6 @@ time-run:
 	docker build -t $(IMAGE) . && \
 	docker run --rm -e YUBI__runtime__serve=false $(IMAGE) && \
 	echo "time-run seconds: $$(( $$(date +%s) - start ))"
+
+openapi:
+	uv run python -m valuation.api.openapi_export
