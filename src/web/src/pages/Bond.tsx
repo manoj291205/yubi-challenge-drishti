@@ -11,7 +11,7 @@ import { useAppState } from "../state/store";
 
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
 
-function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
+function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; demoQuote: boolean }) {
   const quoteCheck = useQuoteCheck();
   const examples = useQuoteExamples(valuation.bond.isin).data ?? [];
   const { alpha } = useAppState();
@@ -45,6 +45,12 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
       <input aria-label={mode === "price" ? "Quoted price" : "Quoted yield (%)"} inputMode="decimal" disabled={pending} value={input} onChange={(event) => { setInput(event.target.value); setResult(undefined); setError(""); }} />
       <Button variant="primary" type="submit" disabled={pending}>Check</Button>
     </form>
+    {demoQuote && <Button className="tour-quote-button" disabled={pending} onClick={() => {
+      const fairPrice = valuation.point.clean_price;
+      setMode("price");
+      setInput(fairPrice);
+      void check(Number(fairPrice), "price");
+    }}>Check the fair price</Button>}
     {examples.some(({ verdict }) => verdict !== "no_band") && <div className="quote-examples" aria-label="Sample quotes">
       {examples.filter(({ verdict }) => verdict !== "no_band").map(({ verdict, quote }) => {
         const inputMode = quote.input === "clean_price" ? "price" : "yield";
@@ -73,7 +79,9 @@ function TradeHistory({ isin }: { isin: string }) {
   </section>;
 }
 
-export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: string; openSearch: () => void }) {
+export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
+  isin: string | null; asOf: string; openSearch: () => void; demoQuote?: boolean;
+}) {
   const { alpha } = useAppState();
   const market = useFixture<"MarketOverview">(isin || !asOf ? null : `/market/overview?date=${asOf}`);
   const chosen = isin ?? market.data?.top_movers[0]?.isin;
@@ -149,7 +157,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
         </section>
         <TradeHistory isin={bond.isin} />
       </div>
-      <BondQuote key={bond.isin} valuation={bondValuation} />
+      <BondQuote key={bond.isin} valuation={bondValuation} demoQuote={demoQuote} />
     </div>
   </>;
 }

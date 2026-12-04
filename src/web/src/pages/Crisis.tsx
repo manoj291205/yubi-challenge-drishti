@@ -27,17 +27,17 @@ function recoveredTrades(observed: number | null, coverage: ReturnType<typeof co
   return observed === null ? "No recovery recorded" : `${count(observed)} trades`;
 }
 
-function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
+function CrisisReplay({ replay, demo }: { replay: Schema["CrisisReplay"]; demo?: string }) {
   const reduceMotion = useReducedMotion();
   const { series, summary, target, shock_date: shockDate } = replay;
   const last = series.length - 1;
   const shock = Math.max(0, series.findIndex((point) => point.date >= shockDate));
-  const [frame, setFrame] = useState(() => Math.max(0, shock - 1));
-  const [playing, setPlaying] = useState(false);
+  const [frame, setFrame] = useState(demo === "recovery" ? last : demo === "crisis-race" ? shock : Math.max(0, shock - 1));
+  const [playing, setPlaying] = useState(demo === "crisis-race" && !reduceMotion);
   const [speed, setSpeed] = useState<(typeof speeds)[number]>(1);
   const [seekCount, setSeekCount] = useState(0);
   const playbackFrame = useRef(frame);
-  const displayedFrame = reduceMotion && seekCount === 0 ? last : Math.min(frame, last);
+  const displayedFrame = reduceMotion && !demo && seekCount === 0 ? last : Math.min(frame, last);
   const current = series[displayedFrame];
   const tracker = coverageAfterShock(series, "tracker_coverage", target, shock);
   const fixed = coverageAfterShock(series, "split_coverage", target, shock);
@@ -45,9 +45,10 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
   const splitLow = series.findIndex(({ split_coverage }, index) => index >= shock && split_coverage === summary.split_min_coverage);
   const phase = displayedFrame < shock ? "before" : tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? "recovery" : "shock";
   const promised = pct(target);
-  const title = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
+  const replayTitle = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
     ? "Drishti returns to the promised coverage."
     : fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
+  const title = demo === "recovery" ? "How quickly coverage recovered after the shock." : replayTitle;
   const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
     ? (summary.recovery_trades_observed === null ? "Drishti returned to the target in the replay."
       : `Drishti is back near target after ${count(summary.recovery_trades_observed)} trades.`)
@@ -129,8 +130,6 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
         <div className="kpi"><h2 className="eyebrow series-title series-title--fixed">Fixed range</h2>
           <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
           <p>Split conformal</p></div>
-        <div className="kpi"><h2 className="eyebrow">Trades since shock</h2>
-          <div className="num-xl">—</div><p>Trade counts are supplied at recovery.</p></div>
         <section className="back-to" data-tour="recovery">
           <h2 className="eyebrow">Back to {promised} after</h2>
           <p>Drishti <span>{recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last)}</span></p>
@@ -173,7 +172,7 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
   </>;
 }
 
-export function Crisis() {
+export function Crisis({ demo }: { demo?: string }) {
   const replay = useFixture<"CrisisReplay">("/crisis/replay");
   if (replay.data && !replay.error) {
     if (!replay.data.series.length) return <>
@@ -181,7 +180,7 @@ export function Crisis() {
       <EmptyState title="No replay data" body="There are no rolling coverage observations for this event."
         action={<a href="/calibration" className="button button--primary">Open Calibration Lab</a>} />
     </>;
-    return <CrisisReplay key={replay.data.meta.config_hash} replay={replay.data} />;
+    return <CrisisReplay key={`${replay.data.meta.config_hash}:${demo ?? ""}`} replay={replay.data} demo={demo} />;
   }
   return <>
     <header className="page-heading"><h1>Crisis Replay</h1></header>

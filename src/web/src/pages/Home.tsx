@@ -6,7 +6,7 @@ import { Button } from "../components/Button";
 import { CurveMini, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
-import { bp, count, date, decimal, pct } from "../lib/format";
+import { bp, count, date, decimal, pValue, pct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const method = [
@@ -38,6 +38,9 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   const widest = overview?.spread_heatmap.reduce<NonNullable<typeof overview>["spread_heatmap"][number] | undefined>(
     (current, cell) => current === undefined || cell.spread_bp > current.spread_bp ? cell : current, undefined);
   const dmTests = summary?.tests.filter((test) => /^dm_vs_b[012]$/i.test(test.name)) ?? [];
+  const baselinesBeaten = dmTests.filter((test) => test.reject_at_5pct && test.statistic < 0);
+  const amfiTest = baselinesBeaten.find((test) => test.name.toLowerCase() === "dm_vs_b2");
+  const fixedRecovery = replay?.recovery_trades_split_observed;
   const sample = overview?.top_movers[0]?.isin;
 
   return <div className="page-grid home-grid">
@@ -54,16 +57,20 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
         </div>
       </section>
       <section>
-        <h2 className="eyebrow">Confidence metrics, proven by backtest</h2>
+        <h2 className="eyebrow proof-heading">Confidence metrics, proven by backtest</h2>
         <div className="proof-strip">
           <article className="proof"><FixturePanel title="Coverage" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
-            {summary && <><strong className="num-xl">{pct(summary.overall.coverage)}</strong><p>Inside the promised {pct(1 - summary.alpha)} interval. CI {pct(summary.overall.ci_low)}–{pct(summary.overall.ci_high)}.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
+            {summary && <><strong className="num-xl">{pct(summary.overall.coverage)}</strong><p>of {count(summary.overall.n)} test trades landed inside the promised {pct(1 - summary.alpha)} interval.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
           </FixturePanel></article>
           <article className="proof"><FixturePanel title="Baseline comparison" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
-            {summary && <><strong className="num-xl">{dmTests.filter((test) => test.reject_at_5pct && test.statistic < 0).length} of {dmTests.length}</strong><p>Baselines beaten in the Diebold–Mariano tests.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
+            {summary && <><strong className="num-xl">{count(baselinesBeaten.length)} of {count(dmTests.length)}</strong><p>Baselines beaten in the Diebold–Mariano tests{amfiTest ? `, including AMFI (${pValue(amfiTest.p_value)}).` : "."}</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
           </FixturePanel></article>
           <article className="proof"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
-            {replay && <><strong className="num-xl">{replay.recovery_trades_observed === null ? "—" : `${count(replay.recovery_trades_observed)} trades`}</strong><p>{replay.recovery_trades_observed === null ? "No recovery count recorded." : `Observed after the shock. Predicted: ${decimal(replay.recovery_trades_predicted)} trades.`}</p><a href="/crisis">Watch the replay <ArrowRight size={13} /></a></>}
+            {replay && <>
+              <strong className="num-xl">{replay.recovery_trades_observed === null ? "No recovery recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
+              <p>Recovery after the shock. {fixedRecovery == null ? "Fixed range recovery unavailable." : `Fixed range: ${count(fixedRecovery)} trades.`} Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>
+              <a href="/crisis">Watch the replay <ArrowRight size={13} /></a>
+            </>}
           </FixturePanel></article>
         </div>
       </section>

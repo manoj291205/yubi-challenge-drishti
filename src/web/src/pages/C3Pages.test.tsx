@@ -102,6 +102,7 @@ describe("Batch Valuation", () => {
     expect(screen.getByText("Unknown ISIN")).toBeTruthy();
     expect(screen.getByText("Excluded: not enough data")).toBeTruthy();
     expect(screen.getByText("Priced like a lower grade")).toBeTruthy();
+    expect(await screen.findByRole("rowheader", { name: "Northgrid Power Corporation INE9P2E07OB3" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "New batch" }));
     expect((screen.getByRole("button", { name: "Value 0 bonds" }) as HTMLButtonElement).disabled).toBe(true);
   });

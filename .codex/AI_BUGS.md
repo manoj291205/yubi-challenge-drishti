@@ -1,5 +1,29 @@
 # Frontend AI audit log
 
+## W-21 · Tour recap could stop before recovery was visible
+
+- Date: 4 Dec 2026 IST.
+- The live screenshot for step eight showed counting placeholders in the recovery panel. Seeking from the active race relied on computed threshold crossings and concurrent playback state.
+- Step eight now opens at the final recorded frame with playback paused. The Crisis page test and live browser check assert that the observed and predicted results are visible together.
+
+## W-20 · Cold commands lost spaces when Make expanded its recipe
+
+- Date: 4 Dec 2026 IST.
+- The first text-field fix preserved spaces through the caller's shell. A dry run showed the recipe also needed to preserve the argument as one value.
+- The displayed command quotes both shell inputs. The drawer regression checks a raw date, a path with spaces and the serialized quantile list.
+
+## W-19 · Tour text lost contrast during the entry animation
+
+- Date: 4 Dec 2026 IST.
+- Live Chromium with axe flagged low contrast while tour text faded in over the page.
+- The popover now moves into position with its opaque ink background and readable text from the first frame. The live tour audits all nine steps.
+
+## W-18 · Batch row headers joined issuer and ISIN
+
+- Date: 4 Dec 2026 IST.
+- The first Batch ISIN layout joined the issuer and identifier in the accessible row name.
+- A whitespace separator keeps the heading readable with or without CSS. The Batch test finds the combined accessible row header.
+
 ## W-17 · Parallel band previews could hit a live 500
 
 - Date: 4 Dec 2026 IST.

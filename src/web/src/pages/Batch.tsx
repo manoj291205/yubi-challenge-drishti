@@ -1,5 +1,5 @@
 import { Upload, TriangleAlert, CircleX } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Schema, useBatchSample, useBatchValuation, useBondCatalog } from "../api/hooks";
 import { mode } from "../api/client";
 import { Button } from "../components/Button";
@@ -58,7 +58,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
             <tbody>{rows.map((row, index) => {
               const bond = bonds.find(({ isin }) => isin === row.isin);
               return <tr key={`${index}:${row.isin}`}>
-                <th scope="row">{bond?.issuer ?? row.isin}</th>
+                <th scope="row">{bond ? <>{bond.issuer} <code className="batch-isin">{row.isin}</code></> : <code>{row.isin}</code>}</th>
                 <td>{bond?.rating ?? "—"} {row.priced_like_flag && <span className="warning-icon" title="Priced like a lower grade"><TriangleAlert size={14} aria-hidden="true" /><span className="sr-only">Priced like a lower grade</span></span>}</td>
                 <td><code><Money value={row.face_inr} /></code></td>
                 <td><code>{row.value_inr === null ? "—" : <Money value={row.value_inr} />}</code></td>
@@ -85,7 +85,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
   </>;
 }
 
-export function Batch({ asOf }: { asOf: string }) {
+export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) {
   const { alpha } = useAppState();
   const [input, setInput] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
@@ -94,9 +94,21 @@ export function Batch({ asOf }: { asOf: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const sample = useBatchSample();
   const valuation = useBatchValuation();
+  const demoStarted = useRef(false);
+  const loadSampleHoldings = sample.mutate;
+  const submitValuation = valuation.mutate;
+  useEffect(() => {
+    if (!demo || !asOf || demoStarted.current) return;
+    demoStarted.current = true;
+    loadSampleHoldings(undefined, { onSuccess: ({ holdings }) => {
+      setInput(holdingsCsv(holdings));
+      setSubmittedAlpha(alpha);
+      submitValuation({ holdings, date: asOf, alpha });
+    } });
+  }, [alpha, asOf, demo, loadSampleHoldings, submitValuation]);
   const { holdings, errors } = parseBatch(input);
   const rows = holdings.length + errors.length;
-  const disabled = holdings.length === 0 || !asOf || valuation.isPending;
+  const disabled = holdings.length === 0 || !asOf || sample.isPending || valuation.isPending;
   const request = { holdings, date: asOf, alpha };
   function loadSample() {
     sample.mutate(undefined, { onSuccess: ({ holdings: sampleHoldings }) => {

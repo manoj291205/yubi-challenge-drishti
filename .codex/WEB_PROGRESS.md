@@ -1,5 +1,34 @@
 # Drishti frontend progress
 
+## Web C7 — Live proof tiles and guided demo: DONE (pushed web, tag web-c7)
+
+Fast-forwarded `web` to the owner's integration commit `a19e1fe`. The Home proof tiles read the live calibration summary and crisis replay for empirical coverage, the test trade count, the Diebold–Mariano results including AMFI, and observed, predicted and fixed-range recovery. Each tile links to the page that shows the underlying evidence.
+
+The nine-step tour follows the approved sequence and restores the current step from its URL. It checks the current bond's fair price against the live quote endpoint, previews the 95% preset, applies it through the drawer on explicit confirmation, and shows the refreshed Calibration figures and hash. The replay starts at the shock and the recovery recap shows the full recorded series. The Batch step values the sample portfolio with the active config. The tour can restore the previous config after completion.
+
+Checks: clean `npm ci` · lint · typecheck · 87 Vitest tests · production build · live Chromium tour and axe on all nine steps. Live Crisis playback measured 60.7 fps. The browser run restored the starting config and verified its hash. Lighthouse desktop accessibility was 100 on all five live routes. Desktop performance scores were 99 (Home), 92 (Bond), 90 (Calibration), 89 (Crisis) and 99 (Batch). Initial JS is 159.10 KB gzip, and the lazy ECharts chunk is 190.61 KB gzip. Both assets together are 349.71 KB gzip.
+
+Visual review at 1366×768 and 1920×1080: see `screenshots/c7-*.png`. The figures, issuer and scenario outcomes come from the live server and differ from the mockup samples. Home uses named proof tiles, a curve legend and live heatmap changes. Step five overlays Calibration so the updated KPIs are already in view after Apply. It highlights the preset and preview together. Per-bond comparison remains available when a bond is in view. The live sample portfolio had no left-out holdings in this run. Replay traces with equal values can overlap.
+
+Contract requests: see `CONTRACT_REQUESTS.md` for cold fields absent from the live config view and the replay trade count. AI bugs logged: W-18 through W-21.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live browser checks and both viewport captures. Initial and lazy bundle sizes recorded above. |
+| C3 Pins | ✓ | Exact project dependencies and the lockfile are unchanged. |
+| C4 Strictness | ✓ | TypeScript and ESLint checks passed with the existing strict rules and no suppressions. |
+| C5 W/W2 | ✓ | `Home.tsx` uses formatters and the recorded DM outcomes. The browser check exercises tour anchors, live quote, explicit Apply, refetch and rollback. |
+| C6 Contract | ✓ | Generated types and fixtures are unchanged. Proof and tour results use the existing contract and logged workarounds. |
+| C7 States | ✓ | Existing fixture loading, retry, empty and Bond insufficient cases remain covered. The tour waits for the target panel and allows progress if it is unavailable. |
+| C8 Design | ✓ | Compared Home and the tour scenes at both sizes. Live-data and presentation differences are recorded above. |
+| C9 Maintainability | ✓ | Tour actions reuse the existing query hooks, drawer, quote checker and Batch valuation. |
+| C10 Reporting | ✓ | QA evidence, contract gaps, audit fixes and visual differences are recorded here. |
+
+Audit fixes done: no C6 blockers. Addressed the requested non-blocking items by preserving text in cold rerun commands through Make's shell expansion, removing the unsupported “Trades since shock” tile, and showing ISIN beside the issuer in Batch rows. Home also shows the fixed-range recovery comparison.
+
+Next: C8 only for fixes requested by the owner.
+
 ## Web C6 — Live API and same-origin hosting: DONE (web-c6)
 
 Merged `origin/main` at `m8-api` (`63b780c`) in `94c7573`. Regenerated the frozen OpenAPI types with no diff. The default frontend and production bundle now use the relative `/v1` endpoints. The test runner retains fixtures and the live build emits no fixture chunks.

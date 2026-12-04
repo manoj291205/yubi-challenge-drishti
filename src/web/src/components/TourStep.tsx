@@ -26,8 +26,8 @@ export function TourStep({ title, copy, step, total, onBack, onNext, onExit, act
     return () => target.classList.remove("tour-target");
   }, [reducedMotion, targetSelector]);
   return (
-    <motion.section aria-label="Guided demo" className="tour panel" initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}>
+    <motion.section aria-label="Guided demo" className="tour panel" initial={reducedMotion ? false : { y: 8 }}
+      animate={{ y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}>
       <div className="dialog-heading">
         <span>Guided demo · {step} of {total}</span>
         <Button variant="quiet" aria-label="Exit guided demo" onClick={onExit}><X size={18} /></Button>

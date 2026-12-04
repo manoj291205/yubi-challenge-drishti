@@ -56,6 +56,7 @@ describe("Crisis Replay", () => {
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.getByText("Drishti returns to the promised coverage.")).toBeTruthy();
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    expect(within(stats).queryByText("Trades since shock")).toBeNull();
     expect(within(stats).getByText("21 trades")).toBeTruthy();
     expect(within(stats).getByText("≈ 21.6 trades")).toBeTruthy();
     expect(within(stats).getByText("110 trades")).toBeTruthy();
@@ -71,6 +72,22 @@ describe("Crisis Replay", () => {
     expect(screen.queryByRole("button", { name: "Jump to shock" })).toBeNull();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
     expect(screen.getByText("Before the shock, coverage tracks the target.")).toBeTruthy();
+  });
+
+  it("finishes the tour replay with the recorded recovery counts and playback paused", async () => {
+    const queryClient = new QueryClient();
+    const tree = (demo: string) => <QueryClientProvider client={queryClient}><Crisis demo={demo} /></QueryClientProvider>;
+    const { rerender } = render(tree("crisis-race"));
+    await screen.findByRole("button", { name: "Pause" });
+    rerender(tree("recovery"));
+    expect(screen.getByRole("heading", { name: "How quickly coverage recovered after the shock." })).toBeTruthy();
+    const scrubber = screen.getByRole<HTMLInputElement>("slider");
+    expect(scrubber.value).toBe(scrubber.max);
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+    const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    expect(within(stats).getByText("21 trades")).toBeTruthy();
+    expect(within(stats).getByText("≈ 21.6 trades")).toBeTruthy();
+    expect(within(stats).getByText("110 trades")).toBeTruthy();
   });
 
   it.each([

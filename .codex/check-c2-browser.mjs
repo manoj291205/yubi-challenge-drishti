@@ -72,7 +72,8 @@ try {
     await mkdir(directory, { recursive: true });
     for (const [width, height] of [[1366, 768], [1920, 1080]]) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-      await evaluate("document.activeElement?.blur(); window.scrollTo(0, 0)");
+      await evaluate("document.activeElement?.blur()");
+      if (!name.startsWith("c7-tour-")) await evaluate("window.scrollTo(0, 0)");
       await delay(200);
       const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       await writeFile(new URL(`${name}-${width}x${height}.png`, directory), Buffer.from(screenshot.data, "base64"));
@@ -88,6 +89,24 @@ try {
     });
     if (audit.exceptionDetails) throw new Error(audit.exceptionDetails.exception.description);
     assert.deepEqual(audit.result.value, [], page);
+  }
+  async function auditReplayFrameRate() {
+    const timing = await send("Runtime.evaluate", {
+      awaitPromise: true, returnByValue: true,
+      expression: `new Promise(resolve => {
+        const started = performance.now();
+        let frames = 0;
+        function collect(now) {
+          frames++;
+          if (now - started < 1000) requestAnimationFrame(collect);
+          else resolve(frames * 1000 / (now - started));
+        }
+        requestAnimationFrame(collect);
+      })`,
+    });
+    const fps = timing.result.value;
+    process.stdout.write(`Crisis playback RAF: ${fps.toFixed(1)} fps\n`);
+    assert.ok(fps >= 55, "Crisis playback should sustain approximately 60 fps");
   }
   const milestone = process.env.DRISHTI_QA ?? "C2";
   if (milestone === "C2") {
@@ -180,22 +199,7 @@ try {
     await capture("crisis-before");
     await click("Jump to shock");
     await visible("Fixed-range coverage drops");
-    const timing = await send("Runtime.evaluate", {
-      awaitPromise: true, returnByValue: true,
-      expression: `new Promise(resolve => {
-        const started = performance.now();
-        let frames = 0;
-        function collect(now) {
-          frames++;
-          if (now - started < 1000) requestAnimationFrame(collect);
-          else resolve(frames * 1000 / (now - started));
-        }
-        requestAnimationFrame(collect);
-      })`,
-    });
-    const fps = timing.result.value;
-    process.stdout.write(`Crisis playback RAF: ${fps.toFixed(1)} fps\n`);
-    assert.ok(fps >= 55, "Crisis playback should sustain approximately 60 fps");
+    await auditReplayFrameRate();
     await press(" ", "Space", 32);
     await capture("crisis-shock");
     await evaluate("document.querySelector('input[type=range]').focus()");
@@ -383,6 +387,65 @@ try {
     await auditAccessibility("Live Batch");
     await capture("live-batch");
     process.stdout.write("C6 live browser checks passed\n");
+  }
+  if (milestone === "C7") {
+    await send("Page.navigate", { url: appUrl });
+    await visible("Traded today");
+    await visible("Fixed range:");
+    await auditAccessibility("Live Home proof tiles");
+    await capture("c7-home");
+    await click("Start the tour");
+    await visible("Guided demo · 1 of 9");
+    const tourUrl = await evaluate("location.href");
+    await send("Page.navigate", { url: tourUrl });
+    async function step(number) {
+      await visible(`Guided demo · ${number} of 9`);
+      await waitFor(() => evaluate("Boolean(document.querySelector('.guided-ring'))"), `tour highlight ${number}`);
+      assert.equal(await evaluate("new URL(location.href).searchParams.get('tour')"), String(number));
+      await delay(250);
+      await auditAccessibility(`Guided demo step ${number}`);
+    }
+    await step(1);
+    await capture("c7-tour-bond");
+    await click("Next");
+    await step(2);
+    await click("Next");
+    await step(3);
+    await click("Check the fair price");
+    await visible("inside the 90% interval");
+    await click("Next");
+    await step(4);
+    await click("Next");
+    await step(5);
+    await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Apply to all pages' && !node.disabled)"), "tour 95% preview");
+    await capture("c7-tour-config");
+    await click("Apply to all pages");
+    await step(6);
+    await visible("We promised 95.0%");
+    await capture("c7-tour-calibration");
+    await click("Next");
+    await step(7);
+    await waitFor(() => evaluate("Boolean(document.querySelector('button[aria-label=Pause]'))"), "live crisis playback");
+    await auditReplayFrameRate();
+    await click("Next");
+    await step(8);
+    await waitFor(() => evaluate(`(() => {
+      const recovery = document.querySelector('[data-tour="recovery"]');
+      const scrubber = document.querySelector('[aria-label="Replay position"]');
+      return recovery?.innerText.includes("Predicted") && !recovery.innerText.includes("counting") &&
+        scrubber?.value === scrubber?.max;
+    })()`), "completed observed and predicted recovery");
+    await capture("c7-tour-recovery");
+    await click("Next");
+    await step(9);
+    await visible("Your portfolio is worth");
+    await capture("c7-tour-batch");
+    await click("Finish");
+    await visible("Tour finished.");
+    await click("Undo the 95% change");
+    await visible("Restored the previous configuration");
+    assert.equal(await evaluate("new URL(location.href).searchParams.has('tour')"), false);
+    process.stdout.write("C7 complete live guided demo passed\n");
   }
 } finally {
   connection?.close();
