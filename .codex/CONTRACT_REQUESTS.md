@@ -30,3 +30,10 @@ The rich quote fixture has `priced_like.flag: false`. The quote checker labels t
 - `GET /config` exposes no rating filter for the “AA bonds only” preset. The owner approved showing it as unavailable for C5. The drawer explains why the preset is disabled.
 - `POST /config/preview` and `POST /config/apply` have recorded responses for the 95% preset. Lower lot size and custom changes send the appropriate fields, but do not have recorded previews. The fixture history provides the rollback hash, without elapsed time.
 - The revised alpha has no corresponding full Bond or Calibration fixture. Refreshing those panels under the new hash shows unavailable data rather than displaying the original 90% values as 95%.
+
+## C6 live integration
+
+- Deployment at `GET /`: M8 FastAPI serves `/v1` and returns 404 for `/`. To serve the production frontend on the same origin, the backend needs to mount `src/web/dist`, serve its assets, and provide an HTML fallback for the five frontend routes while leaving `/v1` under FastAPI. The local browser audit used Vite’s relative `/v1` proxy.
+- Bond Valuation and Live config, `GET /bonds/{isin}/valuation`: simultaneous reads of the same bond at 90% and 95% reproduced a 500 in `rating_before` on M8. The drawer requests the two live bands in sequence. Please verify concurrency safety on the backend.
+- Home heatmap, `GET /bonds`: this route accepts exact ratings while `GET /market/overview` returns rating buckets. The frontend loads the selected sector and filters the documented M8 buckets across pages. Expose the bucket mapping if it becomes editable.
+- `GET /config` now exposes `eval.alphas`. Calibration uses those live values and retains the three frozen defaults in fixture tests. The server classifies the lot-size preset as cold. The drawer uses the existing rerun workflow and never applies it over the live API.

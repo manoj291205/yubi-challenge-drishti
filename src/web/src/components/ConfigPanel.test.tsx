@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as client from "../api/client";
+import { fixture } from "../api/fixtures";
+import type { Schema } from "../api/hooks";
 import { useFixture } from "../api/hooks";
 import { useAppState } from "../state/store";
 import { ConfigPanel } from "./ConfigPanel";
@@ -62,6 +64,20 @@ describe("Live config drawer", () => {
     ]) {
       expect(screen.getByText(command)).toBeTruthy();
     }
+  });
+
+  it("offers a rerun command when the live server classifies lower lot size as cold", async () => {
+    const view = await fixture<Schema["ConfigView"]>("config");
+    const config = { ...view, fields: view.fields.map((field) =>
+      field.key === "eligibility.min_lot_cr" ? { ...field, reload: "cold" } : field) };
+    const fetchResponse = vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : { meta: view.meta, entries: [] }));
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", fetchResponse);
+    renderDrawer();
+    await userEvent.click(await screen.findByRole("button", { name: "Lower lot size" }));
+    expect(screen.getByText("make run YUBI__eligibility__min_lot_cr=2.5")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply to all pages" })).toBeNull();
+    expect(fetchResponse.mock.calls.some(([path]) => path === "/v1/config/preview")).toBe(false);
   });
 
   it("previews, applies, refetches a mounted page, expands history and rolls back the recorded change", async () => {

@@ -51,18 +51,19 @@ export function App() {
   const route = resolvedRoute ?? "/";
   const tour = url.searchParams.has("tour") ? Number(url.searchParams.get("tour")) - 1 : -1;
   const isin = normalizeIsin(url.pathname.split("/")[2] ?? "");
+  const selectedIsin = isin ?? lastIsin;
 
   useFixture<"Health">("/health");
   const { data: model } = useFixture<"ModelInfo">("/model/info");
-  const { data: config } = useFixture<"ConfigView">("/config");
+  const { data: config, isPlaceholderData: configIsPlaceholder } = useFixture<"ConfigView">("/config");
   const configuredAlpha = config?.fields.find(({ key }) => key === "conformal.alpha")?.value;
   const asOf = url.searchParams.get("asof") ?? model?.meta.as_of ?? "";
   const searchPath = modal === "search" ? `/bonds?${new URLSearchParams({ q: searchTerm, limit: "8" })}` : null;
   const listing = useFixture<"BondList">(searchPath, false);
 
   useEffect(() => {
-    if (typeof configuredAlpha === "number") setAlpha(configuredAlpha);
-  }, [configuredAlpha]);
+    if (!configIsPlaceholder && typeof configuredAlpha === "number") setAlpha(configuredAlpha);
+  }, [config, configuredAlpha, configIsPlaceholder]);
   useEffect(() => {
     const pop = () => setUrl(new URL(window.location.href));
     window.addEventListener("popstate", pop);
@@ -211,7 +212,8 @@ export function App() {
       aria-label={modal === "config" ? "Live config" : "Search bonds"}
       onCancel={(event) => { event.preventDefault(); setModal(null); }}>
       <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>
-      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha} onClose={() => setModal(null)}
+      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha}
+        bond={route === "/bond" && selectedIsin && asOf ? { isin: selectedIsin, date: asOf } : undefined} onClose={() => setModal(null)}
         onCompleted={(message) => { setNotification(message); setModal(null); }} /> :
         <form className="search-dialog" onSubmit={submitSearch}>
           <div className="eyebrow">Search bonds</div>

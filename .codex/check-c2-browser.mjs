@@ -318,6 +318,72 @@ try {
     }
     process.stdout.write("Panel state captures passed\n");
   }
+  if (milestone === "C6") {
+    await send("Page.navigate", { url: appUrl });
+    await visible("Traded today");
+    await visible("API live");
+    await auditAccessibility("Live Home");
+    await capture("live-home");
+    await evaluate("document.querySelector('.heat-cell--widest').click()");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.market-bonds li a'))"), "live heatmap bond search");
+    const liveBond = await evaluate("document.querySelector('.market-bonds li a').href");
+    await send("Page.navigate", { url: liveBond });
+    await waitFor(() => evaluate("Boolean(document.querySelector('.quote-mode button'))"), "live bond valuation");
+    await click("Price");
+    await evaluate("document.querySelector('[aria-label=\"Quoted price\"]').focus()");
+    await send("Input.insertText", { text: "100" });
+    await click("Check");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.quote-card [role=status]'))"), "live quote verdict");
+    await auditAccessibility("Live Bond");
+    await capture("live-bond");
+    await click("Live config");
+    await visible("Current promise");
+    await click("95% coverage");
+    await visible("This bond’s range");
+    await capture("live-bond-config");
+    await click("Lower lot size");
+    await visible("YUBI__eligibility__min_lot_cr=2.5");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('dialog').open"), "live cold config dismissal");
+
+    await send("Page.navigate", { url: `${appUrl}/calibration` });
+    await visible("We promised");
+    await click("Live config");
+    await visible("Current promise");
+    await click("95% coverage");
+    await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Apply to all pages' && !node.disabled)"), "live config preview");
+    await auditAccessibility("Live config");
+    await capture("live-config");
+    await click("Apply to all pages");
+    await visible("Applied in");
+    await visible("We promised 95.0%");
+    await click("Live config");
+    await visible("Roll back latest change");
+    await click("Roll back latest change");
+    await visible("Rolled back to");
+    await visible("We promised 90.0%");
+    await auditAccessibility("Live Calibration");
+    await capture("live-calibration");
+
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Replay mode");
+    await click("Jump to shock");
+    await visible("The shock hits");
+    await press(" ", "Space", 32);
+    await auditAccessibility("Live Crisis");
+    await capture("live-crisis");
+
+    await send("Page.navigate", { url: `${appUrl}/batch` });
+    await visible("Value a portfolio of bonds");
+    await click("Load sample portfolio");
+    await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Value 12 bonds' && !node.disabled)"), "live batch ready to submit");
+    await click("Value 12 bonds");
+    await visible("Your portfolio is worth");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.batch-table tbody th')?.textContent.startsWith('ISS'))"), "live batch issuer metadata");
+    await auditAccessibility("Live Batch");
+    await capture("live-batch");
+    process.stdout.write("C6 live browser checks passed\n");
+  }
 } finally {
   connection?.close();
   browser.kill();

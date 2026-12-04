@@ -992,7 +992,7 @@ code,
   color: var(--color-muted);
   font-size: 14px;
 }
-.page-heading > div:last-child {
+.page-heading > div:last-child:not(:only-child) {
   display: flex;
   align-items: center;
   gap: 12px;

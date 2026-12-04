@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFixture, useQuoteCheck, useQuoteExamples, type Schema } from "../api/hooks";
-import { ApiError } from "../api/client";
+import { ApiError, mode } from "../api/client";
 import { Button } from "../components/Button";
 import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
@@ -68,7 +68,7 @@ function TradeHistory({ isin }: { isin: string }) {
   const fixtureMissing = history.error && "status" in history.error && history.error.status === 404;
   return <section>
     <FixturePanel title="Trades vs past intervals" pending={history.isPending} error={fixtureMissing ? null : history.error} retry={() => void history.refetch()}>
-      {series ? <TradeHistoryChart history={series} /> : <p>No recorded trade history for this sample bond.</p>}
+      {series ? <TradeHistoryChart history={series} /> : <p>No trade history is available for this bond.</p>}
     </FixturePanel>
   </section>;
 }
@@ -84,7 +84,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
   if (!bondValuation) {
     const error = valuation.error ?? market.error;
     if (!chosen && market.isSuccess) return <EmptyState title="Find a bond" body="The market snapshot has no featured bonds." action={<Button onClick={openSearch}>Search bonds</Button>} />;
-    if (error && "status" in error && error.status === 404) return <EmptyState title={`No sample valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
+    if (error && "status" in error && error.status === 404) return <EmptyState title={`No ${mode() === "fixtures" ? "sample " : ""}valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
     const retry = () => void (chosen ? valuation.refetch() : market.refetch());
     return <>
       <header className="page-heading">
@@ -122,7 +122,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
         <p><button className="tertiary" onClick={() => void navigator.clipboard.writeText(bond.isin)} aria-label={`Copy ISIN ${bond.isin}`}><code>{bond.isin}</code></button> · {bond.sector} · Rated <strong>{bond.rating}</strong>{" "}
           <PricedLikeBadge pricedLike={priced_like && { flag: priced_like.flag, actualGrade: priced_like.actual_grade, impliedGrade: priced_like.implied_grade, gapGrades: priced_like.gap_grades }} /> · {evidence.days_since_trade === null ? "Never traded" : evidence.days_since_trade === 0 ? "Last traded today" : `Last traded ${days(evidence.days_since_trade)} ago`}</p>
       </div>
-      <div><Button onClick={openSearch}>Check another bond</Button><span className="sample-tag">Sample data</span></div>
+      <div><Button onClick={openSearch}>Check another bond</Button>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
     </header>
     <div className="bond-card card-row">
       <PriceHero point={point} band={band} tier={tier} reason={tier_reason} />
@@ -143,11 +143,11 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
     <div className="bond-detail-row">
       <div className="bond-card charts-row">
         <section data-tour="fan"><h2 className="eyebrow">Price range ahead</h2>
-          <p>{end?.band ? `Widens to ${range(...end.band.clean_price)} if untraded for ${end.horizon_days} days.` : "Not enough comparable trades to show forecast intervals."}</p>
+          <p>{end?.band ? `Range of ${range(...end.band.clean_price)} if untraded for ${days(end.horizon_days)}.` : "Not enough comparable trades to show forecast intervals."}</p>
           {fanPoints.length > 0 ? <FanChart points={fanPoints} point={Number(point.clean_price)} /> :
             <div className="range-empty"><strong>No range to show yet</strong><p>We draw an interval when enough trades back it.</p></div>}
         </section>
-        {band && <TradeHistory isin={bond.isin} />}
+        <TradeHistory isin={bond.isin} />
       </div>
       <BondQuote key={bond.isin} valuation={bondValuation} />
     </div>

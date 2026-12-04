@@ -1,8 +1,8 @@
 import { ArrowRight, Clock, Lock, Zap } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
-import { type Schema, useConfigApply, useConfigPreview, useConfigRollback, useFixture } from "../api/hooks";
-import { autoShare, bp, clockTime, count, decimal, pct } from "../lib/format";
+import { type Schema, useBondBandPreview, useConfigApply, useConfigPreview, useConfigRollback, useFixture } from "../api/hooks";
+import { autoShare, bp, clockTime, count, decimal, pct, range } from "../lib/format";
 import { useAppState } from "../state/store";
 import { Button } from "./Button";
 import { FixturePanel } from "./FixturePanel";
@@ -28,12 +28,13 @@ function ConfigFailure({ error, retry }: { error: Error; retry: () => void }) {
   </>;
 }
 
-function ConfigDiff({ preview }: { preview: Schema["ConfigPreview"] }) {
+function ConfigDiff({ preview, bands }: { preview: Schema["ConfigPreview"]; bands?: { before?: [string, string]; after?: [string, string] } }) {
   const rows = [
     ["Trades inside range", pct(preview.coverage_before), pct(preview.coverage_after)],
     ["Typical range width", bp(preview.width_bp_before), bp(preview.width_bp_after)],
     ["Auto-approved bonds", autoShare(preview.tier_counts_before), autoShare(preview.tier_counts_after)],
   ];
+  if (bands?.before && bands.after) rows.push(["This bond’s range", range(...bands.before), range(...bands.after)]);
   return <dl className="config-diff">{rows.map(([label, before, after]) => <div key={label}>
     <dt>{label}</dt><dd><code>{before}</code><ArrowRight size={12} aria-label="to" /><strong><code>{after}</code></strong></dd>
   </div>)}</dl>;
@@ -67,9 +68,9 @@ function configValue(field: Field): string {
   return typeof field.value === "string" ? field.value : JSON.stringify(field.value) ?? "";
 }
 
-function overrideCommand(field: Field): string {
+function overrideCommand(field: Field, configuredValue: unknown = field.value): string {
   const key = field.key.replaceAll(".", "__");
-  const value = JSON.stringify(field.value) ?? "null";
+  const value = JSON.stringify(configuredValue) ?? "null";
   const argument = /^[A-Za-z0-9._-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
   return `make run YUBI__${key}=${argument}`;
 }
@@ -101,9 +102,11 @@ function parseChanges(fields: readonly Field[], draft: Record<string, string>) {
   return { changes, errors };
 }
 
-type PanelProps = { initialAlpha?: number; onClose: () => void; onCompleted: (message: string) => void };
+type PanelProps = {
+  initialAlpha?: number; bond?: { isin: string; date: string }; onClose: () => void; onCompleted: (message: string) => void;
+};
 
-function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelProps & { config: Schema["ConfigView"] }) {
+function ConfigSettings({ config, initialAlpha, bond, onClose, onCompleted }: PanelProps & { config: Schema["ConfigView"] }) {
   const { meta } = useAppState();
   const history = useFixture<"ConfigHistory">("/config/history");
   const preview = useConfigPreview();
@@ -114,6 +117,8 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
   const [older, setOlder] = useState(false);
   const [allInstant, setAllInstant] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [coldOpen, setColdOpen] = useState(false);
+  const [coldLotDraft, setColdLotDraft] = useState<number>();
   const { changes, errors } = useMemo(() => parseChanges(config.fields, draft), [config.fields, draft]);
   const changed = Object.keys(changes).length > 0;
   const currentPreview = JSON.stringify(preview.variables?.changes) === JSON.stringify(changes);
@@ -124,8 +129,11 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
   const instant = config.fields.filter(({ reload }) => reload === "hot");
   const quick = config.fields.filter(({ reload }) => reload === "warm");
   const cold = config.fields.filter(({ reload }) => reload === "cold");
-  const lot = quick.find(({ key }) => key === lotKey);
+  const lot = config.fields.find(({ key }) => key === lotKey);
   const coverage = instant.find(({ key }) => key === alphaKey);
+  const beforeAlpha = typeof coverage?.value === "number" ? coverage.value : undefined;
+  const nextAlpha = diff && typeof changes[alphaKey] === "number" ? changes[alphaKey] : undefined;
+  const bands = useBondBandPreview(bond?.isin, bond?.date, beforeAlpha, nextAlpha);
   const ordered = [...(history.data?.entries ?? [])].sort((a, b) => b.ts.localeCompare(a.ts));
   const canRollback = ordered[0]?.action === "apply" && ordered[0].config_hash === meta.config_hash;
 
@@ -160,8 +168,15 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
           <Button disabled aria-describedby="aa-preset-reason">AA bonds only</Button>
           <Button disabled={typeof lot?.value !== "number"} onClick={() => {
             if (typeof lot?.value === "number") {
-              setDraft({ [lotKey]: String(Math.max(lot.min ?? 0, lot.value / 2)) });
-              setQuickOpen(true);
+              const lower = Math.max(lot.min ?? 0, lot.value / 2);
+              if (lot.reload === "cold") {
+                setDraft({});
+                setColdLotDraft(lower);
+                setColdOpen(true);
+              } else {
+                setDraft({ [lotKey]: String(lower) });
+                if (lot.reload === "warm") setQuickOpen(true);
+              }
             }
           }}>Lower lot size</Button>
         </div>
@@ -183,11 +198,11 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
         <summary><span className="eyebrow"><Clock size={13} aria-hidden="true" /> Quick</span> <span className="caption">{count(quick.length)} settings</span></summary>
         {quick.map(setting)}
       </details>
-      <details className="config-field-group">
+      <details className="config-field-group" open={coldOpen} onToggle={(event) => setColdOpen(event.currentTarget.open)}>
         <summary><span className="eyebrow"><Lock size={13} aria-hidden="true" /> Needs full rerun</span> <span className="caption">{count(cold.length)} locked</span></summary>
         {cold.length > 0 && <p className="caption">Run this in a terminal with the desired value.</p>}
         {cold.map((field) => {
-          const command = overrideCommand(field);
+          const command = overrideCommand(field, field.key === lotKey ? coldLotDraft : undefined);
           return <Fragment key={field.key}>
             {setting(field)}
             <div className="config-command">
@@ -204,7 +219,7 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
         {errors.map((message) => <p key={message} role="alert">{message}</p>)}
         {currentPreview && preview.isPending && <FixturePanel title="Config preview" pending error={null} retry={() => runPreview({ changes })} />}
         {currentPreview && preview.error && !errors.length && <ConfigFailure error={preview.error} retry={() => runPreview({ changes })} />}
-        {diff ? <ConfigDiff preview={diff} /> : !changed && !errors.length && <p className="caption">Choose a preset or edit a setting to preview its effect.</p>}
+        {diff ? <ConfigDiff preview={diff} bands={bands.data} /> : !changed && !errors.length && <p className="caption">Choose a preset or edit a setting to preview its effect.</p>}
         {apply.error && <ConfigFailure error={apply.error} retry={applyChanges} />}
       </section>
       <section aria-label="Config history">
@@ -226,7 +241,7 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
       </section>
     </div>
     <footer className="config-footer">
-      <Button variant="quiet" disabled={busy} onClick={() => { setDraft({}); preview.reset(); apply.reset(); }}>Reset</Button>
+      <Button variant="quiet" disabled={busy} onClick={() => { setDraft({}); setColdLotDraft(undefined); preview.reset(); apply.reset(); }}>Reset</Button>
       <span className="caption">Esc to close</span>
       {changed ? <Button variant="primary" onClick={applyChanges} disabled={!approved || busy}>Apply to all pages</Button>
         : <Button onClick={onClose}>Close</Button>}

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { ArrowRight, Play } from "lucide-react";
-import { useFixture } from "../api/hooks";
+import { useBondCatalog, useFixture } from "../api/hooks";
+import { mode } from "../api/client";
 import { Button } from "../components/Button";
 import { CurveMini, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
-import { bp, count, date, pct } from "../lib/format";
+import { bp, count, date, decimal, pct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const method = [
@@ -15,13 +16,22 @@ const method = [
   ["Proven range", "Check the interval against subsequent trades."],
 ] as const;
 
+const ratingBuckets: Record<string, readonly string[]> = {
+  AAA: ["AAA"],
+  AA: ["AA+", "AA", "AA-"],
+  A: ["A+", "A", "A-"],
+  "BBB and below": ["BBB+", "BBB", "BBB-", "BB", "B", "C", "D"],
+};
+
 export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: () => void; navigate: (path: string) => void }) {
   const { alpha } = useAppState();
   const market = useFixture<"MarketOverview">(asOf ? `/market/overview?date=${asOf}` : null);
-  const calibration = useFixture<"CalibrationSummary">(alpha === null ? "/calibration/summary" : `/calibration/summary?alpha=${alpha}`);
+  const calibration = useFixture<"CalibrationSummary">(alpha === null || mode() === "live" ? "/calibration/summary" : `/calibration/summary?alpha=${alpha}`);
   const crisis = useFixture<"CrisisReplay">("/crisis/replay");
   const [selection, setSelection] = useState<{ sector: string; rating: string } | null>(null);
-  const listing = useFixture<"BondList">(selection ? `/bonds?${new URLSearchParams(selection)}` : null, false);
+  const listing = useBondCatalog(selection?.sector ?? null);
+  const bucket = selection?.rating === "BBB+ and below" ? "BBB and below" : selection?.rating;
+  const cellBonds = listing.data?.items.filter(({ rating }) => bucket && (ratingBuckets[bucket] ?? [bucket]).includes(rating));
   const overview = market.data;
   const summary = calibration.data;
   const replay = crisis.data?.summary;
@@ -33,12 +43,14 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   return <div className="page-grid home-grid">
     <div className="home-left">
       <section className="hero">
-        <p className="eyebrow">Fair value for bonds that rarely trade</p><span className="sample-tag">Sample data</span>
+        <p className="eyebrow">Fair value for bonds that rarely trade</p>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
         <h1>A fair price for every bond, and a range you can check.</h1>
         <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
         <div className="hero-actions">
           <Button variant="primary" onClick={startTour}><Play size={15} /> Start the tour</Button>
-          {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>Open a sample bond <ArrowRight size={15} /></button>}
+          {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>
+            {mode() === "fixtures" ? "Open a sample bond" : "Open a bond"} <ArrowRight size={15} />
+          </button>}
         </div>
       </section>
       <section>
@@ -51,7 +63,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
             {summary && <><strong className="num-xl">{dmTests.filter((test) => test.reject_at_5pct && test.statistic < 0).length} of {dmTests.length}</strong><p>Baselines beaten in the Diebold–Mariano tests.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
           </FixturePanel></article>
           <article className="proof"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
-            {replay && <><strong className="num-xl">{replay.recovery_trades_observed === null ? "—" : `${replay.recovery_trades_observed} trades`}</strong><p>{replay.recovery_trades_observed === null ? "No recovery count recorded." : `Observed after the shock. Predicted: ${replay.recovery_trades_predicted ?? "—"} trades.`}</p><a href="/crisis">Watch the replay <ArrowRight size={13} /></a></>}
+            {replay && <><strong className="num-xl">{replay.recovery_trades_observed === null ? "—" : `${count(replay.recovery_trades_observed)} trades`}</strong><p>{replay.recovery_trades_observed === null ? "No recovery count recorded." : `Observed after the shock. Predicted: ${decimal(replay.recovery_trades_predicted)} trades.`}</p><a href="/crisis">Watch the replay <ArrowRight size={13} /></a></>}
           </FixturePanel></article>
         </div>
       </section>
@@ -67,7 +79,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
           {selection && <div className="market-bonds">
             <Button onClick={() => setSelection(null)}>Close bond list</Button>
             <FixturePanel title={`${selection.sector} · ${selection.rating}`} pending={listing.isPending} error={listing.error} retry={() => void listing.refetch()}>
-              {listing.data?.items.length ? <ul>{listing.data.items.map((bond) => <li key={bond.isin}><a href={`/bond/${bond.isin}`} onClick={(event) => { event.preventDefault(); navigate(`/bond/${bond.isin}`); }}><code>{bond.isin}</code> {bond.issuer} · {bond.rating} <TierBadge tier={bond.tier} size="sm" /></a></li>)}</ul> : <p>No sample bonds in this group.</p>}
+              {cellBonds?.length ? <ul>{cellBonds.map((bond) => <li key={bond.isin}><a href={`/bond/${bond.isin}`} onClick={(event) => { event.preventDefault(); navigate(`/bond/${bond.isin}`); }}><code>{bond.isin}</code> {bond.issuer} · {bond.rating} <TierBadge tier={bond.tier} size="sm" /></a></li>)}</ul> : <p>No bonds in this group.</p>}
             </FixturePanel>
           </div>}
           <div className="hairline" /><h2 className="eyebrow">G-sec curve</h2>

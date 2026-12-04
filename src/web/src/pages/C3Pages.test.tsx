@@ -52,10 +52,13 @@ describe("Calibration Lab", () => {
 
   it("shows the structured server error and retries into the empty state", async () => {
     const recorded = await fixture<Schema["CalibrationSummary"]>("calibration_summary");
+    const config = await fixture<Schema["ConfigView"]>("config");
     vi.stubEnv("VITE_API_MODE", "live");
-    const fetchResponse = vi.fn()
+    updateMeta(config.meta);
+    const backtest = vi.fn()
       .mockImplementationOnce(async () => Response.json({ code: "BACKTEST_ERROR", message: "Backtest unavailable." }, { status: 500 }))
       .mockImplementation(async () => Response.json({ ...recorded, overall: { ...recorded.overall, n: 0 } }));
+    const fetchResponse = vi.fn(async (path: string) => path === "/v1/config" ? Response.json(config) : backtest());
     vi.stubGlobal("fetch", fetchResponse);
     renderPage(<Calibration openConfig={() => undefined} />);
     expect(await screen.findAllByText("BACKTEST_ERROR · Backtest unavailable.")).toHaveLength(3);

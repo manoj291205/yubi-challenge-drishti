@@ -12,6 +12,7 @@ import { setAlpha } from "../state/store";
 
 const { requests, queryPaths } = vi.hoisted(() => ({ requests: new Map<string, unknown>(), queryPaths: [] as (string | null)[] }));
 vi.mock("../api/hooks", () => ({
+  useBondCatalog: () => ({ data: undefined, isPending: true, error: null, refetch: vi.fn() }),
   useQuoteCheck: () => ({ mutateAsync: vi.fn() }),
   useQuoteExamples: () => ({ data: [] }),
   useFixture: (path: string | null) => {

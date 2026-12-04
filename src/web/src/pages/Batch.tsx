@@ -1,6 +1,7 @@
 import { Upload, TriangleAlert, CircleX } from "lucide-react";
 import { useRef, useState } from "react";
-import { type Schema, useBatchSample, useBatchValuation, useFixture } from "../api/hooks";
+import { type Schema, useBatchSample, useBatchValuation, useBondCatalog } from "../api/hooks";
+import { mode } from "../api/client";
 import { Button } from "../components/Button";
 import { FixturePanel } from "../components/FixturePanel";
 import { Toast } from "../components/Toast";
@@ -14,7 +15,8 @@ function Money({ value, unit = "full" }: { value: string; unit?: "full" | "crore
 }
 
 function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchResponse"]; alpha: number | null; reset: () => void }) {
-  const listing = useFixture<"BondList">("/bonds");
+  const identifiers = portfolio.rows.filter(({ status }) => status !== "unknown_isin").map(({ isin }) => isin);
+  const listing = useBondCatalog(undefined, identifiers);
   const [notice, setNotice] = useState("");
   const bonds = listing.data?.items ?? [];
   const rows = portfolio.rows.filter(({ status }) => status === "ok");
@@ -35,7 +37,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
     <header className="page-heading">
       <div><p className="eyebrow">Batch valuation</p><h1>Your portfolio is worth {rupees(nav.value_inr, "crore")} today.</h1>
         <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out.</p></div>
-      <div className="batch-actions"><Button onClick={download}>Export CSV</Button><Button variant="quiet" onClick={reset}>New batch</Button><span className="sample-tag">Sample data</span></div>
+      <div className="batch-actions"><Button disabled={listing.isFetching} onClick={download}>Export CSV</Button><Button variant="quiet" onClick={reset}>New batch</Button>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
     </header>
     <section className="kpi-strip batch-kpis" aria-label="Portfolio totals" data-tour="batch-kpis">
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
@@ -126,7 +128,7 @@ export function Batch({ asOf }: { asOf: string }) {
       <div><p className="eyebrow">Batch valuation</p>
         <h1>{errors.length ? `${count(errors.length)} ${errors.length === 1 ? "row needs" : "rows need"} a quick fix.` : "Value a portfolio of bonds."}</h1>
         <p>{errors.length ? "Fix the highlighted rows, or value the valid ones now." : "Upload a CSV or paste holdings to see their fair value and range."}</p>
-      </div><span className="sample-tag">Sample data</span>
+      </div>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
     </header>
     <form className="panel batch-editor" data-tour="batch-input" onSubmit={(event) => {
       event.preventDefault();

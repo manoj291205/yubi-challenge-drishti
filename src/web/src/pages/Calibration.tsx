@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mode } from "../api/client";
 import { useConfigPreview, useFixture, type Schema } from "../api/hooks";
 import { Button } from "../components/Button";
 import { baselineNames, CoverageTable, modelWins, TestCard } from "../components/CalibrationKit";
@@ -10,22 +11,24 @@ import { useAppState } from "../state/store";
 
 const coverageAlphas = [0.2, 0.1, 0.05] as const;
 
-function AlphaPreview({ currentAlpha, openConfig }: { currentAlpha: number; openConfig: (alpha: number) => void }) {
-  const [index, setIndex] = useState(() => Math.max(coverageAlphas.findIndex((alpha) => alpha === currentAlpha), 0));
+function AlphaPreview({ currentAlpha, alphas, openConfig }: {
+  currentAlpha: number; alphas: readonly number[]; openConfig: (alpha: number) => void;
+}) {
+  const [index, setIndex] = useState(() => Math.max(alphas.indexOf(currentAlpha), 0));
   const preview = useConfigPreview();
-  const alpha = coverageAlphas[index];
+  const alpha = alphas[index] ?? alphas[0];
   const request = { changes: { "conformal.alpha": alpha } };
   const result = preview.data;
   return <div className="alpha-preview">
     <div className="slider-copy"><label className="eyebrow" htmlFor="alpha-preview">Try a stricter promise</label><span>Preview only</span></div>
     <p className="caption">Live {pct(1 - currentAlpha)}</p>
-    <input id="alpha-preview" type="range" min={0} max={coverageAlphas.length - 1} step={1} value={index}
+    <input id="alpha-preview" type="range" min={0} max={alphas.length - 1} step={1} value={Math.min(index, alphas.length - 1)}
       aria-valuetext={pct(1 - alpha)} onChange={(event) => {
         const selected = Number(event.target.value);
         setIndex(selected);
-        preview.mutate({ changes: { "conformal.alpha": coverageAlphas[selected] } });
+        preview.mutate({ changes: { "conformal.alpha": alphas[selected] } });
       }} />
-    <div className="slider-marks">{coverageAlphas.map((step) => <code key={step}>{pct(1 - step)}</code>)}</div>
+    <div className="slider-marks">{alphas.map((step) => <code key={step}>{pct(1 - step)}</code>)}</div>
     {preview.isPending && <p role="status">Loading preview</p>}
     {preview.error && <ErrorPanel code={"code" in preview.error ? String(preview.error.code) : "preview_failed"}
       message={preview.error.message} onRetry={() => preview.mutate(request)} />}
@@ -44,7 +47,9 @@ function Metric({ title, value, detail }: { title: string; value: string; detail
   return <div className="kpi"><h2 className="eyebrow">{title}</h2><div className="num-xl">{value}</div><p>{detail}</p></div>;
 }
 
-function CalibrationResults({ summary, openConfig }: { summary: Schema["CalibrationSummary"]; openConfig: (alpha: number) => void }) {
+function CalibrationResults({ summary, alphas, openConfig }: {
+  summary: Schema["CalibrationSummary"]; alphas: readonly number[]; openConfig: (alpha: number) => void;
+}) {
   const [group, setGroup] = useState<"cells" | "unions">("cells");
   const { overall, scores, reliability, tests, alpha } = summary;
   const model = scores.find(({ method }) => method === "model");
@@ -57,7 +62,7 @@ function CalibrationResults({ summary, openConfig }: { summary: Schema["Calibrat
         <h1>We promised {pct(1 - alpha)}. Real trades landed inside {pct(overall.coverage)} of the time.</h1>
         <p>Tested on {count(overall.n)} trades · snapshot as of {date(summary.meta.as_of)}.</p>
       </div>
-      <span className="sample-tag">Sample data</span>
+      {mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
     </div>
     <section className="kpi-strip" aria-label="Calibration results" data-tour="calibration-kpis">
       <Metric title="Trades inside the range" value={pct(overall.coverage)}
@@ -77,7 +82,7 @@ function CalibrationResults({ summary, openConfig }: { summary: Schema["Calibrat
         <ReliabilityChart points={reliability.map(({ nominal, empirical, ci_low, ci_high }) =>
           ({ nominal, empirical, low: ci_low, high: ci_high }))} />
         <p className="caption">The diagonal is the promised rate. Bars show the 95% Clopper–Pearson interval.</p>
-        <AlphaPreview currentAlpha={alpha} openConfig={openConfig} />
+        <AlphaPreview key={alphas.join(",")} currentAlpha={alpha} alphas={alphas} openConfig={openConfig} />
       </section>
       <section className="panel coverage-panel">
         <div className="card-heading">
@@ -115,11 +120,16 @@ function CalibrationResults({ summary, openConfig }: { summary: Schema["Calibrat
 
 export function Calibration({ openConfig }: { openConfig: (alpha: number) => void }) {
   const { alpha } = useAppState();
-  const summary = useFixture<"CalibrationSummary">(alpha === null ? "/calibration/summary" : `/calibration/summary?alpha=${alpha}`);
+  const config = useFixture<"ConfigView">("/config");
+  const configured = config.data?.fields.find(({ key }) => key === "eval.alphas")?.value;
+  const alphas = Array.isArray(configured) && configured.length > 0 &&
+    configured.every((alpha): alpha is number => typeof alpha === "number" && alpha > 0 && alpha < 0.5)
+    ? configured : coverageAlphas;
+  const summary = useFixture<"CalibrationSummary">(alpha === null || mode() === "live" ? "/calibration/summary" : `/calibration/summary?alpha=${alpha}`);
   const fallback = ["Promised vs actual", "By bond group", "How we know"];
   return <section aria-label="Calibration Lab">
     {summary.data && !summary.error
-      ? summary.data.overall.n > 0 ? <CalibrationResults summary={summary.data} openConfig={openConfig} />
+      ? summary.data.overall.n > 0 ? <CalibrationResults summary={summary.data} alphas={alphas} openConfig={openConfig} />
         : <>
           <header className="page-heading"><h1>Calibration Lab</h1></header>
           <EmptyState title="No calibration results" body="No trades were available for this backtest."

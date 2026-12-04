@@ -30,7 +30,7 @@ export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] 
             borderColor: colors.neutral, borderWidth: trade.eligible ? 0 : 1,
           } })) },
         ],
-      }} /> : <p>No recorded trade history for this sample bond.</p>;
+      }} /> : <p>No recorded trade history for this bond.</p>;
 }
 
 export function Chart({ label, option }: { label: string; option: EChartsOption }) {

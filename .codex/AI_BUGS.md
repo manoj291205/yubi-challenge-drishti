@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-17 · Parallel band previews could hit a live 500
+
+- Date: 4 Dec 2026 IST.
+- The C6 browser check found that requesting two alpha valuations concurrently could fail inside the M8 point-in-time store.
+- The drawer now reads the current band and then the proposed band. The live browser check verifies the comparison. The backend concurrency issue is recorded in `CONTRACT_REQUESTS.md`.
+
 ## W-16 · Config metadata ignored updates from another client
 
 - Date: 4 Dec 2026 IST.
