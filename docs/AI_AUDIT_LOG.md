@@ -84,3 +84,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Fix:** dispersion is measured around each bond's own mean; the correlation is taken on daily fair-spread changes outside the shock window, rating changes and regime flips; the contract rejects each case above with file, row and column; spreads are additive in bp.
 - **Also found by the re-audit:** `make validate-data` crashed with a raw `TypeError` on a folder with no defaulted issuer, and with an `IndexError` on trades outside the configured market window, because the first rewrite ran the file checks on `data.dir` against a grid from the config instead of the data.
 - **Guard:** `tests/integration/test_sample_data.py::test_a_plain_poisson_market_fails_the_dispersion_check`, `::test_a_wrong_rho_fails_the_sector_correlation_check`, `tests/unit/test_market_schema.py::test_I16_*`, `::test_stylized_checks_run_on_a_hand_made_folder_without_raising`.
+
+## A-11 · One expiring bond or G-sec quote stopped the whole pipeline
+- **Date:** 4 Dec 2026, M4 (found at CP1)
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** a trade or G-sec quote dated the day before the last cash flow passed the data contract, but after T+1 settlement no cash flow was left, so the solver raised for the entire batch. The generator never produced such rows, so only judge-supplied data would have hit it. The curve fit also picked the first tau silently when every fit was non-finite.
+- **Caught by:** the Opus CP1 review, which reproduced the crash with a two-bond folder.
+- **Fix:** such trades go to the rejected log with the reason "no cash flow after settlement", such quotes are left out of the curve inputs, and a curve with no finite fit raises.
+- **Guard:** `tests/unit/test_store.py::test_a_trade_settling_on_the_last_cash_flow_is_rejected_not_fatal`, `::test_a_gsec_quoted_on_its_last_cash_flow_is_left_out_of_the_curve_inputs`.

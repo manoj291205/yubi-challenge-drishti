@@ -108,6 +108,8 @@ def fit_day(day: GsecDay, m: int, solver: SolverCfg, cfg: CurveCfg) -> CurveFit:
     if cfg.cond_penalty > 0:
         sse = sse + cfg.cond_penalty * np.linalg.cond(normal)
     sse = np.where(np.isfinite(sse), sse, np.inf)
+    if not np.isfinite(sse).any():
+        raise ValueError("the curve fit is not finite for any tau")
     best = int(np.argmin(sse))
     yield_error = residual[best] / (day.dirty * duration)
     return CurveFit(

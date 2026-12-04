@@ -75,9 +75,12 @@ def gsec_inputs(md: MarketData, cal: Calendar, s: Settings) -> dict[date, GsecDa
     )
     dirty = quotes["clean_price"].astype(float).to_numpy() + accrued
     by_day: dict[date, GsecDay] = {}
+    has_flow = (cf > 0).any(axis=1)
     for day, index in _rows_by_day(days).items():
-        width = int((cf[index] > 0).sum(axis=1).max())
-        by_day[day] = GsecDay(t[index, :width], cf[index, :width], dirty[index])
+        index = index[has_flow[index]]
+        if index.size:
+            width = int((cf[index] > 0).sum(axis=1).max())
+            by_day[day] = GsecDay(t[index, :width], cf[index, :width], dirty[index])
     return by_day
 
 
@@ -117,7 +120,8 @@ def trade_spreads(
     for day, index in _rows_by_day(days).items():
         if day in curves:
             df_curve[index] = discount_factor(curves[day], t[index], m)
-    solvable = has_curve & (dirty > 0)
+    has_flow = (cf > 0).any(axis=1)
+    solvable = has_curve & has_flow & (dirty > 0)
     z = np.full(len(trades), np.nan)
     converged = np.zeros(len(trades), dtype=bool)
     if solvable.any():
@@ -129,7 +133,11 @@ def trade_spreads(
     reason = np.where(
         ~has_curve,
         "no curve for the trade date",
-        np.where(~solvable, "non-positive dirty price", ""),
+        np.where(
+            ~has_flow,
+            "no cash flow after settlement",
+            np.where(~solvable, "non-positive dirty price", ""),
+        ),
     )
     reason = np.where(solvable & ~converged, "z-spread solver did not converge", reason)
     good = reason == ""

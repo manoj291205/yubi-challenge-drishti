@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -333,3 +333,43 @@ def test_two_ratings_on_one_day_keep_the_later_one() -> None:
         }
     )
     assert rating_events(ratings)["rating"].tolist() == ["A"]
+
+
+def test_a_trade_settling_on_the_last_cash_flow_is_rejected_not_fatal(
+    tmp_path: Path, cfg: Settings
+) -> None:
+    md = load_dir(_flat_market(tmp_path), LIMITS)
+    last_day = CAL.prev_working(CORPORATE_MATURITY)
+    trades = md.trades.copy()
+    late = trades.iloc[[0]].assign(
+        trade_id="T2", trade_ts=pd.Timestamp(last_day, tz="Asia/Kolkata") + pd.Timedelta(hours=11)
+    )
+    md = md.__class__(
+        md.bonds,
+        pd.concat([trades, late], ignore_index=True),
+        md.gsec_quotes,
+        md.ratings,
+        md.holidays,
+    )
+    priced = trade_spreads(
+        md,
+        {TRADE_DAY: fit_curves(md, md.calendar(), cfg)[TRADE_DAY]}
+        | {last_day: fit_curves(md, md.calendar(), cfg)[TRADE_DAY]},
+        md.calendar(),
+        cfg,
+    )
+    assert priced.spreads["trade_id"].tolist() == ["T1"]
+    assert priced.rejected["reason"].tolist() == ["no cash flow after settlement"]
+
+
+def test_a_gsec_quoted_on_its_last_cash_flow_is_left_out_of_the_curve_inputs(
+    tmp_path: Path, cfg: Settings
+) -> None:
+    md = load_dir(_flat_market(tmp_path), LIMITS)
+    day = TRADE_DAY
+    expiring = md.gsec_quotes.iloc[[0]].assign(
+        gsec_id="GSX", maturity_date=pd.Timestamp(day + timedelta(days=1)), date=pd.Timestamp(day)
+    )
+    quotes = pd.concat([md.gsec_quotes, expiring], ignore_index=True)
+    md = md.__class__(md.bonds, md.trades, quotes, md.ratings, md.holidays)
+    assert len(gsec_inputs(md, md.calendar(), cfg)[day].dirty) == 6
