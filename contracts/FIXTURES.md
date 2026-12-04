@@ -29,6 +29,8 @@
 | `trade_ingested.json` | POST /trades | covered false, tracker values, embedded valuation |
 | `quote_check_in.json` | (request) POST /quotes/check | ISIN of the stale BBB NBFC bond + `yield_pct` |
 | `quote_check_rich.json` | POST /quotes/check | verdict rich: quoted YTM below the band's lower yield, negative `gap_bp`, `band_position` null, tier **challenge** with the same `tier_reason` as `valuation_stale_bbb_nbfc.json` (same bond, same day), priced_like for the **quoted** spread: BBB→BBB, flag false (a rich quote is priced *better*, so the quote itself is not flagged) |
+| `quote_check_inside.json` | POST /quotes/check | same bond and band as `quote_check_rich`; quoted clean price → spread 620 bp, verdict inside, gap 0, `band_position` 0.566; quoted spread priced like BB (flag true); added 4 Dec for the C2 quote-checker states |
+| `quote_check_cheap.json` | POST /quotes/check | same bond; quoted YTM 14.70% → spread 780 bp, verdict cheap, `gap_bp` +45, `band_position` null, priced like BB (flag true); added 4 Dec |
 | `quote_check_no_band.json` | POST /quotes/check | status insufficient_evidence, verdict no_band, band null, gap null, tier challenge |
 
 After the freeze, changes are additive only (1.x), and only with the owner's OK. Codex requests go to `.codex/CONTRACT_REQUESTS.md` in its branch.

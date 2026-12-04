@@ -43,6 +43,8 @@ MODEL_OF: dict[str, type[BaseModel]] = {
     "quote_check_in": schemas.QuoteCheckIn,
     "quote_check_rich": schemas.QuoteCheck,
     "quote_check_no_band": schemas.QuoteCheck,
+    "quote_check_inside": schemas.QuoteCheck,
+    "quote_check_cheap": schemas.QuoteCheck,
 }
 
 
@@ -214,6 +216,24 @@ def test_rich_quote_matches_the_valuation_of_the_same_bond() -> None:
     assert quote["priced_like"]["flag"] is False
     assert quote["verdict"] == "rich" and quote["gap_bp"] < 0 and quote["band_position"] is None
     assert quote["quote"]["spread_bp"] < valuation["band"]["spread_bp"][0]
+
+
+def test_inside_and_cheap_quotes_match_the_band_of_the_same_bond() -> None:
+    valuation = _load("valuation_stale_bbb_nbfc")
+    low, high = valuation["band"]["spread_bp"]
+    inside = _load("quote_check_inside")
+    cheap = _load("quote_check_cheap")
+    for quote in (inside, cheap):
+        assert quote["isin"] == valuation["bond"]["isin"]
+        assert quote["tier"] == valuation["tier"]
+        assert quote["tier_reason"] == valuation["tier_reason"]
+    spread = inside["quote"]["spread_bp"]
+    assert inside["verdict"] == "inside" and inside["gap_bp"] == 0
+    assert low <= spread <= high
+    assert inside["band_position"] == pytest.approx((spread - low) / (high - low), abs=1e-3)
+    assert cheap["verdict"] == "cheap" and cheap["band_position"] is None
+    assert cheap["gap_bp"] == pytest.approx(cheap["quote"]["spread_bp"] - high)
+    assert cheap["priced_like"]["flag"] is True
 
 
 def test_batch_nav_range_is_the_sum_of_band_edges() -> None:
