@@ -8,7 +8,7 @@ import { EmptyState, ErrorPanel } from "../components/Valuation";
 import { autoShare, bp, count, date, decimal, pct } from "../lib/format";
 import { useAppState } from "../state/store";
 
-const coverageAlphas = [0.2, 0.1, 0.05, 0.01] as const;
+const coverageAlphas = [0.2, 0.1, 0.05] as const;
 
 function AlphaPreview({ currentAlpha, openConfig }: { currentAlpha: number; openConfig: (alpha: number) => void }) {
   const [index, setIndex] = useState(() => Math.max(coverageAlphas.findIndex((alpha) => alpha === currentAlpha), 0));
