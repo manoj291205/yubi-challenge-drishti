@@ -15,7 +15,7 @@ import pandas as pd
 import uvicorn
 from numpy.typing import NDArray
 
-from valuation import backtest, crisis, log
+from valuation import backtest, crisis, log, state
 from valuation.baselines import baselines, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import Settings, config_hash, settings_from_env
@@ -31,12 +31,14 @@ GENERATED_DIR = Path("data/generated")
 DOCS_DIR = Path("docs")
 
 
-def write_manifest(settings: Settings, pipeline_seconds: float, out_dir: Path) -> Path:
+def write_manifest(
+    settings: Settings, pipeline_seconds: float, out_dir: Path, as_of: date | None = None
+) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "config_hash": config_hash(settings),
         "seed": settings.seed,
-        "as_of": date.today().isoformat(),
+        "as_of": (as_of or date.today()).isoformat(),
         "pipeline_seconds": round(pipeline_seconds, 3),
     }
     path = out_dir / "manifest.json"
@@ -65,9 +67,13 @@ def build_features(
     """Feature rows for every eligible bond-day, valued with data from earlier dates only,
     and the three baselines for the same rows."""
     quoted = market.gsec_quotes["date"]
-    uni = make_universe(
-        market.bonds, cal, cal.working_days(quoted.min().date(), quoted.max().date())
+    last = quoted.max().date()
+    ahead = cal.working_days(
+        quoted.min().date(),
+        (quoted.max() + pd.Timedelta(days=settings.live.lookahead_calendar_days)).date(),
     )
+    days = ahead[: ahead.index(last) + 1 + settings.live.extra_days]
+    uni = make_universe(market.bonds, cal, days)
     store = PitStore(daily_spreads, market.ratings)
     queries = daily_spreads[["isin", "date"]]
     rating_at = store.rating_before(
@@ -115,6 +121,10 @@ def write_artifacts(
         )
 
 
+def _data_dir(settings: Settings) -> Path:
+    return GENERATED_DIR if settings.data.source == "synthetic" else settings.data.dir
+
+
 def run(settings: Settings, out_dir: Path, docs_dir: Path | None = None) -> float:
     started = time.perf_counter()
     log.event(logger, "pipeline_start", seed=settings.seed, data_source=settings.data.source)
@@ -152,8 +162,26 @@ def run(settings: Settings, out_dir: Path, docs_dir: Path | None = None) -> floa
         mean_width_bp=round(ev.overall.mean_width, 2),
     )
     write_artifacts(preds, ev, replay, settings, out_dir, docs_dir)
+    snapshot = state.make_snapshot(
+        settings,
+        market,
+        cal,
+        curves,
+        priced,
+        mask,
+        daily_spreads,
+        PitStore(daily_spreads, market.ratings),
+        hist,
+        rows,
+        base,
+        preds,
+        _data_dir(settings),
+        time.perf_counter() - started,
+    )
+    state.set_current(snapshot)
+    mark = _stage("snapshot", mark, bonds=len(snapshot.valuations))
     seconds = time.perf_counter() - started
-    write_manifest(settings, seconds, out_dir)
+    write_manifest(settings, seconds, out_dir, snapshot.as_of)
     log.event(logger, "pipeline_done", seconds=round(seconds, 3))
     return seconds
 

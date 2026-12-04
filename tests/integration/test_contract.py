@@ -194,9 +194,9 @@ def test_bad_requests_return_the_contract_error_shape() -> None:
     assert no_quote.status_code == 422
     bad_alpha = client.get("/bonds/INE9Q1A07NN2/valuation", params={"alpha": 0.9})
     assert schemas.Error.model_validate(bad_alpha.json()).code == "invalid_input"
-    stub = client.get("/crisis/replay")
-    assert stub.status_code == 501
-    assert schemas.Error.model_validate(stub.json()).code == "not_implemented"
+    not_ready = client.get("/crisis/replay")
+    assert not_ready.status_code == 503
+    assert schemas.Error.model_validate(not_ready.json()).code == "not_ready"
     assert schemas.Error.model_validate(client.get("/nowhere").json()).code == "not_found"
 
 

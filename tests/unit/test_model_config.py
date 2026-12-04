@@ -73,7 +73,7 @@ def test_bad_conformal_tier_and_fan_values_are_rejected(path: str, value: str) -
 
 def test_reload_classes_follow_the_spec() -> None:
     defs = Settings.model_json_schema()["$defs"]
-    assert defs["ConformalCfg"]["properties"]["rating_buckets"]["reload"] == "warm"
+    assert defs["ConformalCfg"]["properties"]["rating_buckets"]["reload"] == "cold"
     assert defs["ModelCfg"]["properties"]["num_threads"]["reload"] == "cold"
 
 

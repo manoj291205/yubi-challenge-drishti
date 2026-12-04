@@ -53,7 +53,14 @@ def test_run_logs_every_stage_with_its_counts(
         for record in caplog.records
         if record.getMessage() == "stage"
     }
-    assert list(stages) == ["load_data", "curves", "trade_spreads", "features", "backtest"]
+    assert list(stages) == [
+        "load_data",
+        "curves",
+        "trade_spreads",
+        "features",
+        "backtest",
+        "snapshot",
+    ]
     assert stages["features"]["rows"] > 7000
     assert stages["backtest"]["test_rows"] > 1000
     assert stages["backtest"]["refits"] > 10

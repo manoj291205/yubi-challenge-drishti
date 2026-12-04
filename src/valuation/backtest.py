@@ -41,6 +41,7 @@ class Predictions:
     bands: dict[float, pd.DataFrame]
     refits: int
     skipped_months: int
+    inputs: list[MonthInputs]
 
 
 def levels_of(s: Settings) -> tuple[float, ...]:
@@ -96,6 +97,66 @@ def _month_bands(
     return bands, rating_names, stale_names, eta, trk_q, final
 
 
+@dataclass(frozen=True)
+class MonthInputs:
+    """What one refit month needs to redo its bands for another config without a model call."""
+
+    month: pd.Timestamp
+    models: model.Models
+    cal_frame: pd.DataFrame
+    cal_predicted: model.Prediction
+    cal_y: FloatArray
+    test: pd.DataFrame
+    predicted: model.Prediction
+    y: FloatArray
+    base: pd.DataFrame
+
+
+def _month_frame(
+    inputs: MonthInputs, calibration: engine.Calibration, s: Settings
+) -> tuple[pd.DataFrame, dict[float, pd.DataFrame], dict[float, Tracker]]:
+    test, predicted, y = inputs.test, inputs.predicted, inputs.y
+    bands, rating_names, stale_names, eta, trk_q, final = _month_bands(
+        calibration, test, predicted, y, s
+    )
+    out = pd.DataFrame(
+        {
+            "date": test["date"].to_numpy(),
+            "isin": test["isin"].to_numpy(),
+            "month": inputs.month,
+            "y_true": y,
+            "anchor": test["anchor"].to_numpy(),
+            "median": predicted.median,
+            "low": predicted.low,
+            "high": predicted.high,
+            "mod_duration": test["mod_duration"].to_numpy(),
+            "cell": [f"{r} | {c}" for r, c in zip(rating_names, stale_names, strict=True)],
+            "rating_bucket": rating_names,
+            "stale_bucket": stale_names,
+            "eta": eta,
+            "trk_q": trk_q,
+            "score": np.maximum(predicted.low - y, y - predicted.high),
+        }
+    )
+    for name in BASELINES:
+        out[name] = inputs.base[name].to_numpy()
+    return out, bands, final
+
+
+def _stack(
+    parts: list[pd.DataFrame],
+    band_parts: dict[float, list[pd.DataFrame]],
+    refits: int,
+    skipped: int,
+    inputs: list[MonthInputs],
+) -> Predictions:
+    if not parts:
+        raise ValueError("the backtest produced no test month; check backtest.start and the data")
+    frame = pd.concat(parts, ignore_index=True)
+    bands_all = {a: pd.concat(p, ignore_index=True) for a, p in band_parts.items()}
+    return Predictions(frame, bands_all, refits, skipped, inputs)
+
+
 def walk_forward(
     rows: pd.DataFrame, base: pd.DataFrame, grid: NDArray[np.datetime64], s: Settings
 ) -> Predictions:
@@ -105,6 +166,7 @@ def walk_forward(
     embargo = s.backtest.embargo_days
     parts: list[pd.DataFrame] = []
     band_parts: dict[float, list[pd.DataFrame]] = {a: [] for a in levels_of(s)}
+    cache: list[MonthInputs] = []
     refits = skipped = 0
     carry: dict[float, Tracker] | None = None
     for index, month in enumerate(starts):
@@ -121,36 +183,23 @@ def walk_forward(
         test = rows[in_test].sort_values(["date", "isin"], kind="stable")
         fitted = model.fit(train, s, s.seed)
         calibration = engine.calibrate(fitted, cal, s, carry=carry)
-        predicted = model.predict(fitted, test)
-        y = (test["y"] + test["anchor"]).to_numpy(np.float64)
-        bands, rating_names, stale_names, eta, trk_q, final = _month_bands(
-            calibration, test, predicted, y, s
+        inputs = MonthInputs(
+            month,
+            fitted,
+            cal.reset_index(drop=True),
+            model.predict(fitted, cal),
+            (cal["y"] + cal["anchor"]).to_numpy(np.float64),
+            test,
+            model.predict(fitted, test),
+            (test["y"] + test["anchor"]).to_numpy(np.float64),
+            base.loc[test.index, list(BASELINES)],
         )
+        out, bands, final = _month_frame(inputs, calibration, s)
         carry = final if s.conformal.tracker.carry_over else None
-        out = pd.DataFrame(
-            {
-                "date": test["date"].to_numpy(),
-                "isin": test["isin"].to_numpy(),
-                "month": month,
-                "y_true": y,
-                "anchor": test["anchor"].to_numpy(),
-                "median": predicted.median,
-                "low": predicted.low,
-                "high": predicted.high,
-                "mod_duration": test["mod_duration"].to_numpy(),
-                "cell": [f"{r} | {c}" for r, c in zip(rating_names, stale_names, strict=True)],
-                "rating_bucket": rating_names,
-                "stale_bucket": stale_names,
-                "eta": eta,
-                "trk_q": trk_q,
-                "score": np.maximum(predicted.low - y, y - predicted.high),
-            }
-        )
-        for name in BASELINES:
-            out[name] = base.loc[test.index, name].to_numpy()
         parts.append(out)
         for alpha, frame in bands.items():
             band_parts[alpha].append(frame)
+        cache.append(inputs)
         refits += 1
         log.event(
             logger,
@@ -161,11 +210,26 @@ def walk_forward(
             calibration_rows=len(cal),
             test_rows=len(test),
         )
-    if not parts:
-        raise ValueError("the backtest produced no test month; check backtest.start and the data")
-    frame = pd.concat(parts, ignore_index=True)
-    bands_all = {a: pd.concat(p, ignore_index=True) for a, p in band_parts.items()}
-    return Predictions(frame, bands_all, refits, skipped)
+    return _stack(parts, band_parts, refits, skipped, cache)
+
+
+def rebucket(preds: Predictions, s: Settings) -> Predictions:
+    """The same backtest under another config, from cached predictions: only the cells, quantiles
+    and trackers are redone, so an alpha or bucket change needs no refit."""
+    chosen = preds.inputs
+    parts: list[pd.DataFrame] = []
+    band_parts: dict[float, list[pd.DataFrame]] = {a: [] for a in levels_of(s)}
+    carry: dict[float, Tracker] | None = None
+    for inputs in chosen:
+        calibration = engine.calibrate_cached(
+            inputs.models, inputs.cal_predicted, inputs.cal_y, inputs.cal_frame, s, carry=carry
+        )
+        out, bands, final = _month_frame(inputs, calibration, s)
+        carry = final if s.conformal.tracker.carry_over else None
+        parts.append(out)
+        for alpha, frame in bands.items():
+            band_parts[alpha].append(frame)
+    return _stack(parts, band_parts, len(chosen), preds.skipped_months, list(chosen))
 
 
 @dataclass(frozen=True)
@@ -234,6 +298,12 @@ def _under(preds: Predictions, s: Settings, kind: str) -> list[str]:
     return stats.under_covered(cells, target, min_n) + stats.under_covered(
         _unions(frame, ok, hits, width, sig), target, min_n
     )
+
+
+def banded_rows(preds: Predictions, s: Settings) -> int:
+    """Backtest rows that carry a band at the configured alpha."""
+    have, _, _ = _banded(preds, s.conformal.alpha, shipped_kind(s))
+    return int(have.sum())
 
 
 def evaluate(preds: Predictions, s: Settings, kind: str | None = None) -> Evaluation:

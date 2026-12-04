@@ -82,8 +82,8 @@ class DataCfg(Section):
 
 
 class LoggingCfg(Section):
-    format: Literal["json", "text"] = Field(json_schema_extra=_hot())
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(json_schema_extra=_hot())
+    format: Literal["json", "text"] = Field(json_schema_extra=_cold())
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(json_schema_extra=_cold())
 
 
 class PricingCfg(Section):
@@ -290,10 +290,10 @@ class CurveCfg(Section):
 
 
 class EligibilityCfg(Section):
-    min_lot_cr: float = Field(gt=0, json_schema_extra=_warm())
-    outlier_sd: float = Field(gt=0, json_schema_extra=_warm())
-    outlier_window_days: int = Field(ge=1, json_schema_extra=_warm())
-    outlier_min_points: int = Field(ge=2, json_schema_extra=_warm())
+    min_lot_cr: float = Field(gt=0, json_schema_extra=_cold())
+    outlier_sd: float = Field(gt=0, json_schema_extra=_cold())
+    outlier_window_days: int = Field(ge=1, json_schema_extra=_cold())
+    outlier_min_points: int = Field(ge=2, json_schema_extra=_cold())
 
 
 class IndexCfg(Section):
@@ -330,9 +330,9 @@ class ConformalCfg(Section):
     alpha: float = Field(gt=0, lt=0.5, json_schema_extra=_hot())
     min_cell: int = Field(ge=1, json_schema_extra=_hot())
     staleness_edges_days: tuple[int, ...] = Field(min_length=1, json_schema_extra=_warm())
-    calibration_days: int = Field(ge=1, json_schema_extra=_warm())
+    calibration_days: int = Field(ge=1, json_schema_extra=_cold())
     tracker: TrackerCfg
-    rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_warm())
+    rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_cold())
 
     @model_validator(mode="after")
     def _staleness_edges_start_at_zero_and_increase(self) -> ConformalCfg:
@@ -460,6 +460,20 @@ class CrisisCfg(Section):
     recovery_tol: float = Field(ge=0, lt=1, json_schema_extra=_warm())
 
 
+class LiveCfg(Section):
+    extra_days: int = Field(ge=1, json_schema_extra=_cold())
+    lookahead_calendar_days: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class ApiCfg(Section):
+    default_page: int = Field(ge=1, json_schema_extra=_cold())
+    max_page: int = Field(ge=1, json_schema_extra=_cold())
+    top_movers: int = Field(ge=1, json_schema_extra=_cold())
+    curve_tenors_years: tuple[float, ...] = Field(min_length=2, json_schema_extra=_cold())
+    overview_lookback_days: int = Field(ge=1, json_schema_extra=_cold())
+    alpha_cache_size: int = Field(ge=1, json_schema_extra=_cold())
+
+
 class StylizedCfg(Section):
     traded_fraction_tol: float = Field(gt=0, json_schema_extra=_cold())
     rho_tol: float = Field(gt=0, json_schema_extra=_cold())
@@ -501,6 +515,8 @@ class Settings(BaseSettings):
     model: ModelCfg
     backtest: BacktestCfg
     crisis: CrisisCfg
+    live: LiveCfg
+    api: ApiCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")

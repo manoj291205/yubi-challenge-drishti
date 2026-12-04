@@ -262,6 +262,18 @@ crisis:
   window_trades: 50
   recovery_tol: 0.02
 
+live:
+  extra_days: 10
+  lookahead_calendar_days: 60
+
+api:
+  default_page: 50
+  max_page: 500
+  top_movers: 10
+  curve_tenors_years: [0.25, 0.5, 1, 2, 3, 5, 7, 10, 15]
+  overview_lookback_days: 20
+  alpha_cache_size: 16
+
 stylized:
   traded_fraction_tol: 0.003
   rho_tol: 0.05

@@ -33,12 +33,13 @@ from valuation.features import (
 )
 from valuation.pricing import (
     cashflow_arrays,
+    dirty_from_yield,
     dirty_from_z,
     round_price,
     settlement_date,
     use_payment_dates,
 )
-from valuation.solver import solve_yield
+from valuation.solver import solve_yield, solve_zspread
 
 PERCENT = 100.0
 
@@ -121,11 +122,33 @@ def calibrate(
 ) -> Calibration:
     """Calibrate fitted models on held-out feature rows that carry their outcome `y`."""
     predicted = model.predict(models, frame)
+    return calibrate_cached(
+        models,
+        predicted,
+        (frame["y"] + frame["anchor"]).to_numpy(np.float64),
+        frame,
+        s,
+        extra,
+        carry,
+    )
+
+
+def calibrate_cached(
+    models: model.Models,
+    predicted: model.Prediction,
+    y: FloatArray,
+    frame: pd.DataFrame,
+    s: Settings,
+    extra: Sequence[float] = (),
+    carry: Mapping[float, Tracker] | None = None,
+) -> Calibration:
+    """As `calibrate`, from cached predictions: only the bucketing and quantiles are redone, so
+    a warm config change needs no model call. `frame` needs `rating` and `delta_days`."""
     rating, stale = cells(frame, s)
     scores = conformal.calibrate(
         predicted.low,
         predicted.high,
-        (frame["y"] + frame["anchor"]).to_numpy(np.float64),
+        y,
         rating,
         stale,
         len(s.conformal.rating_buckets),
@@ -444,6 +467,7 @@ def value_rows(
     s: Settings,
     alpha: float | None = None,
     explain: bool = True,
+    fan: bool = True,
 ) -> list[Valuation]:
     """Value each feature row: median, conformal band, fan, tier, flag and evidence."""
     alpha = s.conformal.alpha if alpha is None else alpha
@@ -458,7 +482,7 @@ def value_rows(
     c_hi, _, y_hi = price_map(book, np.where(has_band, lower, predicted.median), s)
     c_lo, _, y_lo = price_map(book, np.where(has_band, upper, predicted.median), s)
     half_width = np.where(has_band, (c_hi - c_lo) / 2 / clean * BP, np.nan)
-    fans = _fan(frame, calibration, book, s, alpha)
+    fans = _fan(frame, calibration, book, s, alpha) if fan else {}
     implied, gap, judged = priced_like(predicted.median, frame, market, s)
     actual = attributes(frame, market.uni, s)["grade"].to_numpy(np.int64)
     grades, labels = s.waterfall.grades, labels_of(s)
@@ -500,7 +524,7 @@ def value_rows(
                 )  # fmt: skip
                 if has_band[i]
                 else None,
-                fan=tuple((h, fans[h][i] if has_band[i] else None) for h in s.fan.horizons_days),
+                fan=tuple((h, fans[h][i] if has_band[i] else None) for h in fans),
                 anchor_bp=float(row["anchor"]),
                 last_spread_bp=float(row["anchor"] - row["index_move"]) if anchored else None,
                 index_move_bp=float(row["index_move"]) if anchored else 0.0,
@@ -524,3 +548,25 @@ def value_rows(
             )
         )
     return out
+
+
+def quote_to_spread(
+    book: Book, s: Settings, clean_price: float | None, yield_pct: float | None
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """z-spread (bp), clean price and yield (percent) of a quote on the book's curve and
+    settlement. A price goes through the z-spread solver; a yield is first priced with
+    `pricing.compounding_per_year` on due dates (OQ-19), so both take one conversion path."""
+    if (clean_price is None) == (yield_pct is None):
+        raise ValueError("give exactly one of clean_price or yield_pct")
+    m = s.pricing.compounding_per_year
+    if yield_pct is not None:
+        dirty = dirty_from_yield(book.t, book.cf, np.array([yield_pct / PERCENT]), m)
+        clean = dirty - book.accrued
+    else:
+        clean = np.array([float(clean_price)])  # type: ignore[arg-type]
+        dirty = clean + book.accrued
+    solved = solve_zspread(book.t, book.cf, book.df, dirty, m, s.solver)
+    if not solved.converged.all():
+        raise ValueError("the quote could not be converted to a z-spread")
+    yield_out = solve_yield(book.t, book.cf, dirty, m, s.solver).x * PERCENT
+    return solved.x * BP, clean, yield_out
