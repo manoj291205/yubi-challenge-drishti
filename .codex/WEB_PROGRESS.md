@@ -1,6 +1,25 @@
 # Drishti frontend progress
 
-## Web C2 — Home and Bond Valuation: DONE
+## Web C2 — Part C re-audit in progress after `32a5c28`
+
+Published `web-c2` points to `b0138d3`, the pre-audit snapshot. Treat that tag as provisional. The table below applies to the follow-up, with no replacement tag published.
+
+| Item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative frontend changes are under `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | `npm ci`, lint, typecheck, 52 Vitest tests, build and Chromium interaction checks passed. Initial JavaScript is 146.07 KB gzip, with ECharts lazy loaded. |
+| C3 Pins | ✓ | Existing exact pins and lockfile retained. Inter and JetBrains Mono are bundled from upstream tagged releases with their licenses. |
+| C4 Strictness | ✓ | Strict TS flags and lint rules retained. No suppressions added. |
+| C5 W/W2 | ✗ | Quote mutation, formatting, marker placement, route-backed tour anchors, and search focus are implemented. Config apply/hash propagation and the later tour actions remain unverified. |
+| C6 Contract | ✓ | Recorded Home and Bond values, quote verdicts, and band positions come from frozen fixtures. Contract differences are logged. |
+| C7 States | ✗ | Vitest covers loading, error, empty, insufficient, all quote verdicts and all priced-like variants. Chromium covers quote selection and keyboard dismissal. Testing Library and axe are absent from the lockfile and await approval. |
+| C8 Design | ✗ | Compared the Home and rich Bond screens at both sizes. Historic bands are in spread bp and use different axes from the mockup. State-frame comparison and accessibility verification are still open. |
+| C9 Maintainability | ✓ | Added named verdict and theme modules. Quote requests cross the API client and TanStack Query mutation boundary. |
+| C10 Reporting | ✓ | Check results are scoped to the follow-up. C2 remains open under the updated gate. |
+
+No external `WEB_AUDIT.md` was present at preflight. See `AI_BUGS.md` W-2 and W-3.
+
+## Web C2 — Home and Bond Valuation: published before the updated audit gate
 
 - Merged the quote examples from `5d0446c`. Bond now checks the recorded rich, inside, cheap and no-band cases, with the marker on the correct side or at the inverted spread position inside the price band.
 - Lint, typecheck, 37 tests and build passed. Initial JavaScript is about 103 KB gzip. The ECharts runtime is lazy loaded.

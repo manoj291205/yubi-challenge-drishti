@@ -10,6 +10,7 @@ import { useAppState } from "./state/store";
 import { useFixture } from "./api/hooks";
 import { Home } from "./pages/Home";
 import { Bond } from "./pages/Bond";
+import { GuidedTour, tourSteps } from "./shell/GuidedTour";
 
 const pages = [["/", "Home"], ["/bond", "Bond valuation"], ["/calibration", "Calibration lab"], ["/crisis", "Crisis replay"], ["/batch", "Batch valuation"]] as const;
 
@@ -27,38 +28,167 @@ function StatusBar() {
   </footer>;
 }
 
-function App() { const [url, setUrl] = useState(() => new URL(window.location.href)); const [modal, setModal] = useState<"config" | "search" | null>(null); const [query, setQuery] = useState(""); const [tour, setTour] = useState<number | null>(null); const dialog = useRef<HTMLDialogElement>(null); const route = resolveRoute(url.pathname) ?? "/";
-  useEffect(() => { const pop = () => setUrl(new URL(window.location.href)); window.addEventListener("popstate", pop); return () => window.removeEventListener("popstate", pop); }, []);
-  useEffect(() => { if (modal && !dialog.current?.open) dialog.current?.showModal(); if (!modal && dialog.current?.open) dialog.current.close(); }, [modal]);
-  useEffect(() => { const key = (event: KeyboardEvent) => { if ((event.key === "/" || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey))) && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) { event.preventDefault(); setModal("search"); } if (event.key === "Escape") setTour(null); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, []);
-  function navigate(path: string) { const next = new URL(window.location.href); next.pathname = path; next.searchParams.delete("tour"); window.history.pushState(null, "", next); setUrl(next); }
+export function App() {
+  const [url, setUrl] = useState(() => new URL(window.location.href));
+  const [modal, setModal] = useState<"config" | "search" | null>(null);
+  const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [lastIsin, setLastIsin] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const dialogTrigger = useRef<HTMLElement | null>(null);
+  const resolvedRoute = resolveRoute(url.pathname);
+  const route = resolvedRoute ?? "/";
+  const tour = url.searchParams.has("tour") ? Number(url.searchParams.get("tour")) - 1 : -1;
+  const isin = normalizeIsin(url.pathname.split("/")[2] ?? "");
+
+  useFixture<"Health">("/health");
+  const { data: model } = useFixture<"ModelInfo">("/model/info");
+  const asOf = url.searchParams.get("asof") ?? model?.meta.as_of ?? "";
+  const searchPath = modal === "search" ? `/bonds?${new URLSearchParams({ q: searchTerm, limit: "8" })}` : null;
+  const listing = useFixture<"BondList">(searchPath, false);
+
+  useEffect(() => {
+    const pop = () => setUrl(new URL(window.location.href));
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+  useEffect(() => {
+    if (modal && !dialog.current?.open) {
+      dialogTrigger.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement : searchTrigger.current;
+      dialog.current?.showModal();
+    }
+    if (!modal && dialog.current?.open) {
+      dialog.current.close();
+      dialogTrigger.current?.focus();
+    }
+  }, [modal]);
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if (dialog.current?.open) return;
+      if (event.key === "Escape") {
+        const next = new URL(window.location.href);
+        if (!next.searchParams.has("tour")) return;
+        next.searchParams.delete("tour");
+        window.history.replaceState(null, "", next);
+        setUrl(next);
+        return;
+      }
+      const editing = event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]");
+      if (!editing && (event.key === "/" || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)))) {
+        event.preventDefault();
+        setModal("search");
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
   useEffect(() => {
     const timeout = window.setTimeout(() => setSearchTerm(query.trim()), 200);
     return () => window.clearTimeout(timeout);
   }, [query]);
-  const listing = useFixture<"BondList">(modal === "search" ? `/bonds?${new URLSearchParams({ q: searchTerm, limit: "8" })}` : null, false);
-  function selectBond(isin: string) {
-    setModal(null);
-    navigate(`/bond/${isin}`);
+  useEffect(() => {
+    if (route === "/bond" && isin) setLastIsin(isin);
+  }, [isin, route]);
+
+  function changeUrl(next: URL) {
+    if (next.href === window.location.href) return;
+    const pageChanged = next.pathname !== window.location.pathname;
+    window.history.pushState(null, "", next);
+    setUrl(next);
+    if (pageChanged) window.scrollTo({ top: 0 });
   }
+
+  function goToTour(index: number) {
+    const next = new URL(window.location.href);
+    const step = tourSteps[index];
+    if (step) {
+      if (!(step.path === "/bond" && resolveRoute(next.pathname) === "/bond")) next.pathname = step.path;
+      next.searchParams.set("tour", String(index + 1));
+    } else {
+      next.searchParams.delete("tour");
+    }
+    changeUrl(next);
+  }
+
+  function navigate(path: string) {
+    const next = new URL(window.location.href);
+    next.pathname = path;
+    next.searchParams.delete("tour");
+    changeUrl(next);
+  }
+
+  function selectBond(selectedIsin: string) {
+    setModal(null);
+    navigate(`/bond/${selectedIsin}`);
+  }
+
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
-    const isin = normalizeIsin(query) ?? (query.trim() === searchTerm ? listing.data?.items[0]?.isin : undefined);
-    if (isin) selectBond(isin);
+    const selectedIsin = normalizeIsin(query) ?? (query.trim() === searchTerm ? listing.data?.items[0]?.isin : undefined);
+    if (selectedIsin) selectBond(selectedIsin);
   }
-  useFixture<"Health">("/health");
-  const { data: model } = useFixture<"ModelInfo">("/model/info");
-  const asOf = url.searchParams.get("asof") ?? model?.meta.as_of ?? "";
-  const content = route === "/" ? <Home asOf={asOf} navigate={navigate} startTour={() => { navigate("/bond"); setTour(0); }} /> :
-    route === "/bond" ? <Bond isin={normalizeIsin(url.pathname.split("/")[2] ?? "")} asOf={asOf} openSearch={() => setModal("search")} /> :
-    route === "/crisis" ? <CrisisWorkspace /> : route === "/batch" ? <BatchWorkspace /> :
+
+  const content = route === "/" ? <Home asOf={asOf} navigate={navigate} startTour={() => goToTour(0)} /> :
+    route === "/bond" ? <Bond isin={isin ?? lastIsin} asOf={asOf} openSearch={() => setModal("search")} /> :
+    route === "/crisis" ? <CrisisWorkspace /> :
+    route === "/batch" ? <BatchWorkspace /> :
     <EmptyState title="Calibration Lab" body="Calibration fixtures will be connected in C3." action={<Button onClick={() => navigate("/")}>Return home</Button>} />;
-  return <div className="app"><header className="topbar"><Logo /><nav aria-label="Primary navigation">{pages.map(([path, label]) => <a key={path} href={path} aria-current={route === path ? "page" : undefined} className={route === path ? "active" : ""} onClick={(event) => { event.preventDefault(); navigate(path); }}>{label}</a>)}</nav><div className="top-actions"><button className="top-search" onClick={() => setModal("search")}><Search size={15} /> <span>Search ISIN</span><kbd>/</kbd></button><label className="date-picker"><CalendarDays size={14} /><input type="date" aria-label="As-of date" value={asOf} max={model?.meta.as_of} onChange={(event) => { const next = new URL(url); if (event.target.value) next.searchParams.set("asof", event.target.value); else next.searchParams.delete("asof"); window.history.pushState(null, "", next); setUrl(next); }} /></label><Button className="on-dark" onClick={() => setModal("config")}><Settings2 size={15} /> Live config</Button><Button className="button--accent" onClick={() => setTour(0)}><Play size={14} /> Guided demo</Button></div></header><div className="stripe" /><main className="content">{content}</main><StatusBar /><dialog ref={dialog} className={modal === "config" ? "dialog drawer" : "dialog"} onClose={() => setModal(null)} onCancel={(event) => { event.preventDefault(); setModal(null); }}><button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>{modal === "config" ? <ConfigPanel onClose={() => setModal(null)} /> : <form className="search-dialog" onSubmit={submitSearch}><div className="eyebrow">Search bonds</div><h2>Find a bond by ISIN</h2><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} aria-label="ISIN" placeholder="INE9Q1A07NN2" /><Button variant="primary" type="submit">Open valuation</Button>
-    {listing.error && <p role="alert">{listing.error.message}</p>}
-    {listing.data?.items.length ? <ul className="search-results">{listing.data.items.map((bond) => <li key={bond.isin}><button type="button" onClick={() => selectBond(bond.isin)}><code>{bond.isin}</code> {bond.issuer} · {bond.rating} <TierBadge size="sm" tier={bond.tier} /></button></li>)}</ul> :
-      <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
-    </form>}</dialog>{tour !== null && <TourOverlay step={tour} onClose={() => setTour(null)} onNext={() => setTour(tour + 1 > 8 ? null : tour + 1)} onBack={() => setTour(Math.max(0, tour - 1))} />}</div>;
+
+  return <div className="app">
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="topbar">
+      <Logo />
+      <nav aria-label="Primary navigation">
+        {pages.map(([path, label]) => <a key={path} href={`${path}${url.search}`} aria-current={route === path ? "page" : undefined}
+          className={route === path ? "active" : ""} onClick={(event) => {
+            if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            event.preventDefault();
+            navigate(path);
+          }}>{label}</a>)}
+      </nav>
+      <div className="top-actions">
+        <button className="top-search" ref={searchTrigger} onClick={() => setModal("search")}>
+          <Search size={15} aria-hidden="true" /><span>Search ISIN</span><kbd>/</kbd>
+        </button>
+        <label className="date-picker">
+          <CalendarDays size={14} aria-hidden="true" />
+          <input type="date" aria-label="As-of date" value={asOf} max={model?.meta.as_of} onChange={(event) => {
+            const next = new URL(url);
+            if (event.target.value) next.searchParams.set("asof", event.target.value);
+            else next.searchParams.delete("asof");
+            changeUrl(next);
+          }} />
+        </label>
+        <Button className="on-dark" onClick={() => setModal("config")}><Settings2 size={15} /> Live config</Button>
+        <Button className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
+      </div>
+    </header>
+    <div className="stripe" />
+    <main className="content" id="main" tabIndex={-1}>
+      {!resolvedRoute && <p role="status">Page not found.</p>}
+      {content}
+    </main>
+    <StatusBar />
+    <dialog ref={dialog} className={modal === "config" ? "dialog drawer" : "dialog"}
+      aria-label={modal === "config" ? "Live config" : "Search bonds"}
+      onCancel={(event) => { event.preventDefault(); setModal(null); }}>
+      <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>
+      {modal === "config" ? <ConfigPanel onClose={() => setModal(null)} /> :
+        <form className="search-dialog" onSubmit={submitSearch}>
+          <div className="eyebrow">Search bonds</div>
+          <h2>Find a bond by ISIN</h2>
+          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} aria-label="ISIN or issuer" />
+          <Button variant="primary" type="submit">Open valuation</Button>
+          {listing.error ? <p role="alert">{listing.error.message}</p> :
+            listing.data?.items.length ? <ul className="search-results">{listing.data.items.map((bond) =>
+              <li key={bond.isin}><button type="button" onClick={() => selectBond(bond.isin)}>
+                <code>{bond.isin}</code> {bond.issuer} · {bond.rating} <TierBadge size="sm" tier={bond.tier} />
+              </button></li>)}</ul> :
+              <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
+        </form>}
+    </dialog>
+    {tour >= 0 && <GuidedTour index={tour} exit={() => goToTour(-1)} next={() => goToTour(tour + 1)} back={() => goToTour(tour - 1)} />}
+  </div>;
 }
-function TourOverlay({ step, onClose, onNext, onBack }: { step: number; onClose: () => void; onNext: () => void; onBack: () => void }) { const items = ["One fair price, and a range you can check", "Most of the move is the market, not the model", "Type a platform quote; see rich, cheap or inside", "Promised versus actual coverage", "Ask for a stricter promise", "The new promise lands everywhere", "A fixed range breaks in a crisis", "Observed recovery versus prediction", "A whole portfolio priced honestly"]; return <div className="tour-layer" role="dialog" aria-label="Guided demo"><div className="tour-popover"><span className="tour-step-label">Step {step + 1} of 9</span><h2>{items[step]}</h2><p>Sample data shows how Drishti connects a fair value to a range you can check.</p><div><button className="tour-exit" onClick={onClose}>Exit tour</button><Button onClick={onBack} disabled={step === 0}>Back</Button><Button variant="primary" onClick={onNext}>{step === 8 ? "Finish" : "Next"}</Button></div></div></div>; }
-export { App };

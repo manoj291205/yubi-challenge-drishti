@@ -4,8 +4,9 @@ import { useFixture } from "../api/hooks";
 import { Button } from "../components/Button";
 import { Chart, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
-import { TierBadge } from "../components/Valuation";
+import { EmptyState, TierBadge } from "../components/Valuation";
 import { bp, date, pct } from "../lib/format";
+import { chartColors } from "../theme/echarts";
 
 const method = [
   ["Last trade", "Start from the bond’s own last eligible trade."],
@@ -59,7 +60,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
     </div>
     <section className="panel market-card">
       <FixturePanel title="Market today" pending={market.isPending} error={market.error} retry={() => void market.refetch()}>
-        {overview && <><header className="card-heading"><h2>{widest ? `${widest.sector} · ${widest.rating_bucket} spreads are the widest.` : "No spreads for this date"}</h2><code>{date(overview.meta.as_of)}</code></header>
+        {overview && (widest ? <><header className="card-heading"><h2>{widest.sector} · {widest.rating_bucket} spreads are the widest.</h2><code>{date(overview.meta.as_of)}</code></header>
           <Heatmap cells={overview.spread_heatmap.map((cell) => ({ sector: cell.sector, rating: cell.rating_bucket, spread: cell.spread_bp, change: cell.change_bp }))} onCell={(sector, rating) => setSelection({ sector, rating })} />
           <p className="caption">Spread over G-sec, bp. Select a cell to list its bonds.</p>
           {selection && <div className="market-bonds">
@@ -74,11 +75,11 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
             xAxis: { type: "value", axisLabel: { formatter: "{value}y" }, splitLine: { show: false } },
             yAxis: { type: "value", position: "right", scale: true, axisLabel: { formatter: "{value}%" } },
             series: [{ name: "Today", type: "line", showSymbol: false, data: overview.curve.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) },
-              { name: "20 days ago", type: "line", showSymbol: false, lineStyle: { type: "dashed", color: "#A8A29E" }, data: overview.curve_prev.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) }],
+              { name: "20 days ago", type: "line", showSymbol: false, lineStyle: { type: "dashed", color: chartColors.muted }, data: overview.curve_prev.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) }],
           }} />
           <p className="caption">Curve fit RMSE · {bp(overview.curve.rmse_bp)}</p>
           <div className="hairline" /><p className="traded"><span className="eyebrow">Traded today</span><strong>{overview.traded_today.toLocaleString("en-IN")}</strong> of {overview.universe_size.toLocaleString("en-IN")} bonds</p>
-        </>}
+        </> : <EmptyState title="No spreads for this date" body="There are no comparable spreads in this market snapshot." action={<Button onClick={() => navigate(`/bond/${sample}`)}>Open a sample bond</Button>} />)}
       </FixturePanel>
     </section>
   </div>;

@@ -24,6 +24,10 @@ export function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+export function intervalLabel(level: number): string {
+  return `${(level * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}% interval`;
+}
+
 export function days(value: number | null): string {
   if (value === null) return "never traded";
   if (value === 0) return "today";

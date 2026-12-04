@@ -1,5 +1,5 @@
 import { Check, Eye, Flag, Info, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 type Tier = "auto" | "review" | "challenge";
 const tiers = {
@@ -14,10 +14,13 @@ export function TierBadge({ tier, size = "md" }: { tier: Tier; size?: "sm" | "md
 }
 
 export function PricedLikeBadge({ pricedLike }: { pricedLike: { flag: boolean; actualGrade: string; impliedGrade: string; gapGrades: number } | null }) {
-  if (pricedLike === null) return <span className="priced-like priced-like--muted" tabIndex={0} title="Too few comparable trades to judge">Priced like: n/a</span>;
-  if (!pricedLike.flag) return null;
-  return <span className="priced-like" tabIndex={0} title={`Its spread matches ${pricedLike.impliedGrade}-rated bonds of the same tenor, ${pricedLike.gapGrades} grade(s) worse than its ${pricedLike.actualGrade} rating`}>
-    <TriangleAlert size={12} aria-hidden="true" /> Priced like {pricedLike.impliedGrade} <Info size={12} aria-hidden="true" />
+  const tooltip = useId();
+  if (pricedLike?.flag === false) return null;
+  return <span className={pricedLike ? "priced-like" : "priced-like priced-like--muted"} tabIndex={0} aria-describedby={tooltip}>
+    {pricedLike ? <><TriangleAlert size={12} aria-hidden="true" /> Priced like {pricedLike.impliedGrade} <Info size={12} aria-hidden="true" /></> : "Priced like: n/a"}
+    <span className="priced-like-tooltip" role="tooltip" id={tooltip}>
+      {pricedLike ? `Its spread matches ${pricedLike.impliedGrade}-rated bonds of the same tenor, ${pricedLike.gapGrades} grade(s) worse than its ${pricedLike.actualGrade} rating.` : "Too few comparable trades to judge."}
+    </span>
   </span>;
 }
 
@@ -30,7 +33,7 @@ export function IntervalStrip({ low, high, point, marker }: {
   return <div className="interval-strip" aria-label={`Price interval ${low} to ${high}; point ${point}`}>
     <span className="interval-strip__band" />
     <span className="interval-strip__point" title={`Estimated price ${point}`} />
-    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} style={marker.side === "inside" && marker.position !== undefined ? { left: `${29 + marker.position * 42}%` } : undefined} aria-label={marker.label}>{marker.label}</span>}
+    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} style={marker.side === "inside" && marker.position !== undefined ? { left: `${(29 + marker.position * 42).toFixed(3)}%` } : undefined} aria-label={marker.label}>{marker.label}</span>}
     <div className="interval-strip__labels"><code>{low}</code><code>{high}</code></div>
   </div>;
 }

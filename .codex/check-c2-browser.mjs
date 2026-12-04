@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const browserPath = process.argv[2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const appUrl = process.argv[3] ?? "http://127.0.0.1:5199";
+const profile = await mkdtemp(join(tmpdir(), "drishti-browser-"));
+const browser = spawn(browserPath, ["--headless", "--disable-gpu", "--remote-debugging-port=0",
+  `--user-data-dir=${profile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
+
+async function waitFor(check, description) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const value = await check();
+    if (value) return value;
+    await delay(75);
+  }
+  throw new Error(`Timed out waiting for ${description}`);
+}
+
+let connection;
+try {
+  const port = await waitFor(async () => {
+    try { return (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]; }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+  }, "Chrome debugging port");
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  connection = new WebSocket(pages.find((page) => page.type === "page").webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    connection.addEventListener("open", resolve, { once: true });
+    connection.addEventListener("error", reject, { once: true });
+  });
+  let sequence = 0;
+  function send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      function receive(event) {
+        const reply = JSON.parse(event.data);
+        if (reply.id !== id) return;
+        connection.removeEventListener("message", receive);
+        if (reply.error) reject(new Error(reply.error.message));
+        else resolve(reply.result);
+      }
+      connection.addEventListener("message", receive);
+      connection.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async function evaluate(expression) {
+    const execution = await send("Runtime.evaluate", { expression, returnByValue: true });
+    if (execution.exceptionDetails) throw new Error(execution.exceptionDetails.exception.description);
+    return execution.result.value;
+  }
+  async function visible(copy) {
+    return waitFor(() => evaluate(`document.body.innerText.toLowerCase().includes(${JSON.stringify(copy.toLowerCase())})`), copy);
+  }
+  async function press(key, code, windowsVirtualKeyCode, modifiers = 0) {
+    for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode, modifiers });
+  }
+  async function click(copy) {
+    assert.equal(await evaluate(`(() => {
+      const control = [...document.querySelectorAll("button")].find((button) => button.innerText.trim() === ${JSON.stringify(copy)});
+      if (!control) return false;
+      control.click();
+      return true;
+    })()`), true, copy);
+  }
+  async function capture(name) {
+    const directory = new URL("./screenshots/", import.meta.url);
+    await mkdir(directory, { recursive: true });
+    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+      await evaluate("document.activeElement?.blur(); window.scrollTo(0, 0)");
+      await delay(200);
+      const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      await writeFile(new URL(`${name}-${width}x${height}.png`, directory), Buffer.from(screenshot.data, "base64"));
+    }
+  }
+
+  await send("Page.enable");
+  await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
+  await visible("Fair price today");
+  await visible("Priced like BB");
+  await press("/", "Slash", 191);
+  await visible("Find a bond by ISIN");
+  await press("Escape", "Escape", 27);
+  await waitFor(() => evaluate("!document.querySelector('dialog').open"), "search dismissal");
+  assert.equal(await evaluate("document.activeElement.classList.contains('top-search')"), true, "search focus returns to its trigger");
+  await press("k", "KeyK", 75, 2);
+  await visible("Find a bond by ISIN");
+  await press("Escape", "Escape", 27);
+  await waitFor(() => evaluate("!document.querySelector('dialog').open"), "second search dismissal");
+  await click("Guided demo");
+  await visible("Guided demo · 1 of 9");
+  assert.equal(await evaluate("new URL(location.href).searchParams.get('tour')"), "1");
+  await press("Escape", "Escape", 27);
+  await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "tour dismissal");
+  for (const [button, copy, side] of [
+    ["Rich example", "38 bp rich", "right"],
+    ["Inside example", "inside the 90% interval", "inside"],
+    ["Cheap example", "45 bp cheap", "left"],
+  ]) {
+    await click(button);
+    await visible(copy);
+    assert.equal(await evaluate(`Boolean(document.querySelector(".interval-strip__marker--${side}"))`), true);
+    if (side === "right") await capture("bond-rich");
+  }
+  await send("Page.navigate", { url: `${appUrl}/bond/INE9Z3Z07001` });
+  await visible("No interval: not enough comparable trades.");
+  await visible("Priced like: n/a");
+  await visible("No band");
+  assert.equal(await evaluate('Boolean(document.querySelector(".interval-strip__marker"))'), false);
+  await capture("insufficient");
+  await send("Page.navigate", { url: `${appUrl}/bond/INE9P2E07OB3` });
+  await visible("Northgrid Power Corporation");
+  assert.equal(await evaluate('Boolean(document.querySelector(".priced-like"))'), false);
+  await send("Page.navigate", { url: `${appUrl}/bond/INE000X00000` });
+  await visible("No sample valuation for INE000X00000");
+  await send("Page.navigate", { url: `${appUrl}/` });
+  await visible("Traded today");
+  await capture("home");
+  process.stdout.write("C2 browser checks passed\n");
+} finally {
+  connection?.close();
+  browser.kill();
+  await rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined);
+}

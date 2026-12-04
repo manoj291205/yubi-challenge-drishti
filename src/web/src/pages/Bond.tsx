@@ -1,28 +1,36 @@
 import { useState } from "react";
-import { useFixture, type Schema } from "../api/hooks";
-import { fixture, recordedQuote } from "../api/fixtures";
+import { useFixture, useQuoteCheck, type Schema } from "../api/hooks";
+import { fixture } from "../api/fixtures";
 import { Button } from "../components/Button";
 import { Chart, FanChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
-import { EmptyState, EvidenceList, IntervalStrip, PricedLikeBadge, TierBadge } from "../components/Valuation";
-import { bp, days, price, range, yieldPct } from "../lib/format";
+import { EmptyState, EvidenceList, PricedLikeBadge, TierBadge } from "../components/Valuation";
+import { QuoteVerdict } from "../components/QuoteVerdict";
+import { bp, days, intervalLabel, price, range, yieldPct } from "../lib/format";
+import { chartColors } from "../theme/echarts";
 
 const featuredBond = "INE9Q1A07NN2";
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
 
 function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
+  const quoteCheck = useQuoteCheck();
   const [mode, setMode] = useState<"price" | "yield">("yield");
   const [input, setInput] = useState("");
   const [result, setResult] = useState<Schema["QuoteCheck"]>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const band = result?.band;
   async function check(value: number, inputMode: "price" | "yield") {
     setResult(undefined);
     if (!Number.isFinite(value) || value <= 0) { setError("Enter a positive quote."); return; }
     setError("");
     setPending(true);
-    try { setResult(await recordedQuote(valuation.bond.isin, inputMode, value)); }
+    try {
+      setResult(await quoteCheck.mutateAsync({
+        isin: valuation.bond.isin, date: valuation.meta.as_of,
+        alpha: valuation.band ? 1 - valuation.band.level : undefined,
+        ...(inputMode === "price" ? { clean_price: String(value) } : { yield_pct: value }),
+      }));
+    }
     catch (failure) { setError(failure instanceof Error ? failure.message : unavailable); }
     finally { setPending(false); }
   }
@@ -47,12 +55,7 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
     </div>}
     {error && <p role="alert">{error}</p>}
     {!result && !valuation.band && <p className="quote-result quote-result--no_band">— No band · No range to check against. Get a second quote.</p>}
-    {result && <div role="status">
-      {band && <IntervalStrip low={price(band.clean_price[0])} high={price(band.clean_price[1])} point={price(result.point.clean_price)} marker={{ side: result.verdict === "rich" ? "right" : result.verdict === "cheap" ? "left" : "inside", position: result.band_position === null ? undefined : 1 - result.band_position, label: `Quote ${price(result.quote.clean_price)}` }} />}
-      <p className={`quote-result quote-result--${result.verdict}`}><strong>{({ rich: "↑ Rich", cheap: "↓ Cheap", inside: "✓ Inside", no_band: "— No band" })[result.verdict]}</strong>{result.gap_bp !== null && <> · <code>{bp(result.gap_bp, true)}</code></>}</p>
-      <p>{result.verdict === "rich" ? `This quote is ${bp(Math.abs(result.gap_bp ?? 0))} rich: you would overpay.` : result.verdict === "cheap" ? `This quote is ${bp(Math.abs(result.gap_bp ?? 0))} cheap versus the interval.` : result.verdict === "inside" ? "This quote is inside the interval." : "Not enough comparable trades to judge this quote. Get a second quote."}</p>
-      {result.priced_like && result.priced_like.actual_grade !== result.priced_like.implied_grade && <p>This quote prices a {result.priced_like.actual_grade} bond like {result.priced_like.implied_grade}.</p>}
-    </div>}
+    {result && <QuoteVerdict quote={result} />}
   </section>;
 }
 
@@ -68,11 +71,11 @@ function TradeHistory({ isin }: { isin: string }) {
         yAxis: { type: "value", position: "right", scale: true },
         series: [
           { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: series.bands.map((band) => [band.date, band.lower_bp]) },
-          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: "#D5E5FD" }, data: series.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
-          { type: "line", symbol: "none", lineStyle: { color: "#2B7EF7" }, data: series.bands.map((band) => [band.date, band.median_bp]) },
+          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: chartColors.band }, data: series.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
+          { type: "line", symbol: "none", lineStyle: { color: chartColors.model }, data: series.bands.map((band) => [band.date, band.median_bp]) },
           { type: "scatter", data: series.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp], itemStyle: {
-            color: index === series.trades.length - 1 ? "#F86147" : trade.eligible ? "#78716C" : "#FFFFFF",
-            borderColor: "#78716C", borderWidth: trade.eligible ? 0 : 1,
+            color: index === series.trades.length - 1 ? chartColors.coral : trade.eligible ? chartColors.neutral : chartColors.panel,
+            borderColor: chartColors.neutral, borderWidth: trade.eligible ? 0 : 1,
           } })) },
         ],
       }} /> : <p>No recorded trade history for this sample bond.</p>}
@@ -87,6 +90,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
   const bondValuation = valuation.data;
   if (!bondValuation) {
     const error = valuation.error ?? market.error;
+    if (!chosen && market.isSuccess) return <EmptyState title="Find a bond" body="The market snapshot has no featured bonds." action={<Button onClick={openSearch}>Search bonds</Button>} />;
     if (error && "status" in error && error.status === 404) return <EmptyState title={`No sample valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
     return <div className="bond-card card-row">{["Fair price today", "Why this price", "What this is based on"].map((title) =>
       <section key={title}><FixturePanel title={title} pending={!error} error={error} retry={() => void (chosen ? valuation.refetch() : market.refetch())} /></section>)}</div>;
@@ -114,7 +118,7 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
       <section className="bond-price" data-tour="price-hero">
         <h2 className="eyebrow">Fair price today</h2>
         <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span>{price(point.clean_price)}</div>
-        {band ? <p>{Math.round(band.level * 100)}% interval <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
+        {band ? <p>{intervalLabel(band.level)} <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
         <div className="metric-pair"><span>Yield <code>{yieldPct(point.yield_pct)}</code></span><span>Spread <code>{bp(point.spread_bp)}</code></span></div>
         <TierBadge tier={tier} /><p className="reason">{tier_reason}</p>
       </section>

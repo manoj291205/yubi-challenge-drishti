@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { EChartsOption } from "echarts";
-
-const colors = { model: "#2b7ef7", baseline: "#e8820c", neutral: "#78716c" };
+import { chartColors as colors } from "../theme/echarts";
 
 export function Chart({ label, option }: { label: string; option: EChartsOption }) {
   const container = useRef<HTMLDivElement>(null);
@@ -16,7 +15,7 @@ export function Chart({ label, option }: { label: string; option: EChartsOption 
       const chart = init(element);
       const observer = new ResizeObserver(() => chart.resize());
       cleanUp = () => { observer.disconnect(); chart.dispose(); };
-      chart.setOption({ color: Object.values(colors), ...option, animation: false });
+      chart.setOption({ color: [colors.model, colors.baseline, colors.neutral], ...option, animation: false });
       observer.observe(element);
     }).catch(() => {
       if (!disposed) element.textContent = "Chart unavailable.";
@@ -36,7 +35,7 @@ export function FanChart({ points, point }: { points: readonly { day: number; lo
     yAxis: { type: "value", position: "right", scale: true },
     series: [
       { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ low }) => low) },
-      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: "#D5E5FD", opacity: 1 }, data: points.map(({ low, high }) => high - low) },
+      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: colors.band, opacity: 1 }, data: points.map(({ low, high }) => high - low) },
       { name: "Fair price", type: "line", showSymbol: false, color: colors.model, data: points.map(({ low, high }) => point ?? (low + high) / 2) },
     ],
   }} />;
@@ -59,7 +58,7 @@ export function WaterfallBar({ steps }: { steps: readonly { label: string; start
       { type: "bar", stack: "spread", stackStrategy: "all", silent: true, itemStyle: { opacity: 0 }, data: steps.map(({ start, end }) => start === 0 ? floor : Math.min(start, end)) },
       { type: "bar", stack: "spread", stackStrategy: "all", data: steps.map(({ start, end }, index) => ({
         value: start === 0 ? end - floor : Math.abs(end - start),
-        itemStyle: { color: index === 0 ? colors.neutral : index === steps.length - 1 ? colors.model : "#95BEFB" },
+        itemStyle: { color: index === 0 ? colors.neutral : index === steps.length - 1 ? colors.model : colors.intermediate },
       })) },
     ],
   }} />;
@@ -81,7 +80,7 @@ export function Heatmap({ cells, onCell }: {
         <thead><tr><th scope="col">Sector</th>{ratings.map((rating) => <th key={rating} scope="col">{rating}</th>)}</tr></thead>
         <tbody>{sectors.map((sector) => <tr key={sector}><th scope="row">{sector}</th>{ratings.map((rating) => {
           const cell = cells.find((entry) => entry.sector === sector && entry.rating === rating);
-          return <td key={rating}>{cell ? <button className={cell.spread === max ? "heat-cell heat-cell--widest" : "heat-cell"} style={{ background: `rgba(43,126,247,${0.08 + (cell.spread - min) / (max - min || 1) * 0.36})` }}
+          return <td key={rating}>{cell ? <button className={cell.spread === max ? "heat-cell heat-cell--widest" : "heat-cell"} style={{ background: `color-mix(in srgb, var(--color-chart-ours) ${8 + (cell.spread - min) / (max - min || 1) * 36}%, var(--color-panel))` }}
             aria-label={`${sector} ${rating}, ${cell.spread} bp`} onClick={() => onCell(sector, rating)}>{cell.spread}{cell.change !== undefined && <small>{cell.change > 0 ? "+" : ""}{cell.change}</small>}</button> : "—"}</td>;
         })}</tr>)}</tbody>
       </table>

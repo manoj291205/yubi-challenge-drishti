@@ -1,10 +1,14 @@
 import { useEffect } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { get } from "./client";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { checkQuote, get } from "./client";
 import type { components } from "./types.gen";
 import { updateMeta, useAppState } from "../state/store";
 
 export type Schema = components["schemas"];
+
+export function useQuoteCheck() {
+  return useMutation({ mutationFn: checkQuote, onSuccess: (quote) => updateMeta(quote.meta) });
+}
 
 export function useFixture<Key extends keyof Schema>(path: string | null, retain = true) {
   const { meta } = useAppState();
