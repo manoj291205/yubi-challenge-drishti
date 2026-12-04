@@ -23,6 +23,7 @@ pricing:
   decimal_prec: 28
   round_dp: 4
   pre_aug2025_use_payment_date: true
+  due_date_rule_from: 2025-08-18  # SEBI circular: bonds are priced on due dates from this date
 
 solver:
   lo: -0.05
@@ -246,6 +247,7 @@ model:
   quantiles: [0.1, 0.5, 0.9]
   num_threads: 4
   learn_move_weight: true
+  top_contributions: 3
   lgbm:
     num_leaves: 15
     learning_rate: 0.05
@@ -262,6 +264,7 @@ backtest:
 crisis:
   window_trades: 50
   recovery_tol: 0.02
+  tail_percentile: 95
 
 live:
   extra_days: 10

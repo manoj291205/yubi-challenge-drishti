@@ -21,12 +21,9 @@ from valuation.schedule import CashFlow
 
 FloatArray = NDArray[np.float64]
 
-# SEBI circular of 18 Aug 2025: bonds are priced on scheduled (due) dates from this date on.
-SEBI_DUE_DATE_RULE_FROM = date(2025, 8, 18)
-
 
 def use_payment_dates(trade_date: date, cfg: PricingCfg) -> bool:
-    return cfg.pre_aug2025_use_payment_date and trade_date < SEBI_DUE_DATE_RULE_FROM
+    return cfg.pre_aug2025_use_payment_date and trade_date < cfg.due_date_rule_from
 
 
 def _pricing_date(flow: CashFlow, on_payment_date: bool) -> date:

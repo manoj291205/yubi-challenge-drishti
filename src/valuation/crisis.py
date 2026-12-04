@@ -19,7 +19,6 @@ from valuation.config import Settings
 
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]
-TAIL_PERCENTILE = 95.0
 
 
 def rolling_coverage(hits: BoolArray, window: int) -> FloatArray:
@@ -72,7 +71,7 @@ def replay(preds: Predictions, s: Settings, config_hash: str) -> dict[str, Any] 
     floor = target - s.crisis.recovery_tol
     first = slice(shock, shock + window)
     before = slice(max(shock - window, 0), shock)
-    needed = float(np.percentile(np.abs(rows["score"].to_numpy()[first]), TAIL_PERCENTILE))
+    needed = float(np.percentile(np.abs(rows["score"].to_numpy()[first]), s.crisis.tail_percentile))
     at_shock = float(np.nanmean(rows["trk_q"].to_numpy()[before]))
     delta_q = needed - at_shock
     eta = float(np.nanmean(rows["eta"].to_numpy()[first]))

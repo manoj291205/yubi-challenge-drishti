@@ -93,6 +93,7 @@ class PricingCfg(Section):
     decimal_prec: int = Field(ge=15, le=60, json_schema_extra=_cold())
     round_dp: int = Field(ge=0, le=10, json_schema_extra=_cold())
     pre_aug2025_use_payment_date: bool = Field(json_schema_extra=_cold())
+    due_date_rule_from: date = Field(json_schema_extra=_cold())
 
 
 class SolverCfg(Section):
@@ -440,6 +441,7 @@ class ModelCfg(Section):
     quantiles: tuple[float, float, float] = Field(json_schema_extra=_cold())
     num_threads: int = Field(ge=1, json_schema_extra=_cold())
     learn_move_weight: bool = Field(json_schema_extra=_cold())
+    top_contributions: int = Field(ge=1, json_schema_extra=_cold())
     lgbm: LgbmCfg
 
     @model_validator(mode="after")
@@ -459,6 +461,7 @@ class BacktestCfg(Section):
 class CrisisCfg(Section):
     window_trades: int = Field(ge=2, json_schema_extra=_warm())
     recovery_tol: float = Field(ge=0, lt=1, json_schema_extra=_warm())
+    tail_percentile: float = Field(gt=50, lt=100, json_schema_extra=_warm())
 
 
 class LiveCfg(Section):

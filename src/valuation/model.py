@@ -19,7 +19,6 @@ from valuation.features import FEATURES, MONOTONE_FEATURE
 FloatArray = NDArray[np.float64]
 
 CATEGORICAL = "sector"
-TOP_CONTRIBUTIONS = 3
 
 
 @dataclass(frozen=True)
@@ -138,11 +137,11 @@ def predict(models: Models, frame: pd.DataFrame) -> Prediction:
     )
 
 
-def contributions(models: Models, row: pd.DataFrame) -> list[tuple[str, float]]:
+def contributions(models: Models, row: pd.DataFrame, top: int) -> list[tuple[str, float]]:
     """The largest per-feature contributions to the median residual, in bp, for one row."""
     median = models.boosters[len(models.boosters) // 2]
     values = median.predict(design_matrix(row), pred_contrib=True)[0][:-1]
-    order = np.argsort(-np.abs(values), kind="stable")[:TOP_CONTRIBUTIONS]
+    order = np.argsort(-np.abs(values), kind="stable")[:top]
     return [(FEATURES[k], float(values[k])) for k in order]
 
 

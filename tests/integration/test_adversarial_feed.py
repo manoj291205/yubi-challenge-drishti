@@ -8,15 +8,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from valuation import pipeline, state
+from valuation import state
 from valuation.agents.adversary import Adversary, Plan
 from valuation.api.app import app
 from valuation.config import DEFAULT_CONFIG, load_settings
 
 
 @pytest.fixture(scope="module")
-def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
-    pipeline.run(load_settings(DEFAULT_CONFIG, {}), tmp_path_factory.mktemp("artifacts"))
+def served(built_snapshot: state.Snapshot) -> Iterator[TestClient]:
+    state.set_current(built_snapshot)
+    state._alpha_cache.clear()  # noqa: SLF001
     yield TestClient(app)
     state._current = None  # noqa: SLF001
 

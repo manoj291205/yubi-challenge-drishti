@@ -10,11 +10,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from valuation import pipeline, state
+from valuation import state
 from valuation.api import schemas
 from valuation.api.app import app
 from valuation.api.routes import api
-from valuation.config import DEFAULT_CONFIG, load_settings
 
 DIST = Path("src/web/dist")
 PAGES = ["/", "/bond", "/calibration", "/crisis", "/batch"]
@@ -33,9 +32,10 @@ BUNDLE_CALLS = {
 
 
 @pytest.fixture(scope="module")
-def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
+def served(built_snapshot: state.Snapshot) -> Iterator[TestClient]:
     assert (DIST / "index.html").is_file(), "build the frontend first: make web"
-    pipeline.run(load_settings(DEFAULT_CONFIG, {}), tmp_path_factory.mktemp("artifacts"))
+    state.set_current(built_snapshot)
+    state._alpha_cache.clear()  # noqa: SLF001
     yield TestClient(app)
     state._current = None  # noqa: SLF001
 

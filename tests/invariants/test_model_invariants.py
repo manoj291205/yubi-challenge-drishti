@@ -108,7 +108,7 @@ def test_rows_without_a_rating_still_get_a_prediction(panel: Panel, fitted: mode
 
 
 def test_contributions_name_three_known_features(panel: Panel, fitted: model.Models) -> None:
-    top = model.contributions(fitted, panel.rows.head(1))
+    top = model.contributions(fitted, panel.rows.head(1), 3)
     assert len(top) == 3
     assert {name for name, _ in top} <= set(FEATURES)
     assert [abs(v) for _, v in top] == sorted((abs(v) for _, v in top), reverse=True)

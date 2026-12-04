@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 from hypothesis import HealthCheck, settings
 
-from valuation import backtest
+from valuation import backtest, pipeline, state
 from valuation.baselines import matrix_counts, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import DEFAULT_CONFIG, Settings, load_settings
@@ -30,6 +30,16 @@ settings.load_profile("ci")
 @pytest.fixture(scope="session")
 def cfg() -> Settings:
     return load_settings(DEFAULT_CONFIG, {})
+
+
+@pytest.fixture(scope="session")
+def built_snapshot(tmp_path_factory: pytest.TempPathFactory, cfg: Settings) -> state.Snapshot:
+    """The default pipeline run once per session; modules publish it with `state.set_current`."""
+    before = state._current  # noqa: SLF001
+    pipeline.run(cfg, tmp_path_factory.mktemp("artifacts"))
+    snapshot = state.get()
+    state._current = before  # noqa: SLF001
+    return snapshot
 
 
 @pytest.fixture(autouse=True)
