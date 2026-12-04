@@ -54,6 +54,6 @@ Shock 2018-09-21; rolling window of 50 trades; target 0.90.
 |---|---|
 | Minimum rolling coverage, static band | 0.600 |
 | Minimum rolling coverage, tracker | 0.760 |
-| Trades to recover, tracker (observed) | 94 |
-| Trades to recover, tracker (predicted) | 2 |
-| Trades to recover, static band (observed) | 94 |
+| Trades for the tracker quantile to reach the post-shock level, observed | 178 |
+| The same, predicted (lower bound: every trade a miss) | 11 |
+| Trades for the static band's rolling coverage to come back, observed | 94 |

@@ -451,10 +451,11 @@ def benchmarks_markdown(
             "|---|---|",
             f"| Minimum rolling coverage, static band | {summary['split_min_coverage']:.3f} |",
             f"| Minimum rolling coverage, tracker | {summary['tracker_min_coverage']:.3f} |",
-            f"| Trades to recover, tracker (observed) | {summary['recovery_trades_observed']} |",
-            "| Trades to recover, tracker (predicted) | "
+            "| Trades for the tracker quantile to reach the post-shock level, observed | "
+            f"{summary['recovery_trades_observed']} |",
+            "| The same, predicted (lower bound: every trade a miss) | "
             f"{summary['recovery_trades_predicted']:.0f} |",
-            f"| Trades to recover, static band (observed) | "
+            "| Trades for the static band's rolling coverage to come back, observed | "
             f"{summary['recovery_trades_split_observed']} |",
         ]
     return "\n".join(lines) + "\n"

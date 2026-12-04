@@ -31,6 +31,14 @@ def rolling_coverage(hits: BoolArray, window: int) -> FloatArray:
     return out
 
 
+def _rolling_mean(values: FloatArray, window: int) -> FloatArray:
+    total = np.concatenate([[0.0], np.cumsum(np.nan_to_num(values))])
+    out = np.full(len(values), np.nan)
+    if len(values) >= window:
+        out[window - 1 :] = (total[window:] - total[:-window]) / window
+    return out
+
+
 def trades_to_recover(rolling: FloatArray, shock: int, floor: float) -> int | None:
     """Trades after the shock until rolling coverage is back at `floor`, counted from the first
     window that fell below it. None if it never fell below, or never came back."""
@@ -64,11 +72,19 @@ def replay(preds: Predictions, s: Settings, config_hash: str) -> dict[str, Any] 
     floor = target - s.crisis.recovery_tol
     first = slice(shock, shock + window)
     before = slice(max(shock - window, 0), shock)
-    delta_q = float(
-        np.percentile(np.abs(rows["score"].to_numpy()[first]), TAIL_PERCENTILE)
-    ) - float(np.nanmean(rows["trk_q"].to_numpy()[before]))
+    needed = float(np.percentile(np.abs(rows["score"].to_numpy()[first]), TAIL_PERCENTILE))
+    at_shock = float(np.nanmean(rows["trk_q"].to_numpy()[before]))
+    delta_q = needed - at_shock
     eta = float(np.nanmean(rows["eta"].to_numpy()[first]))
-    predicted = max(delta_q, 0.0) / (eta * (1 - alpha / 2)) if eta > 0 else 0.0
+    # One miss moves one cell's quantile by eta (1 - alpha/2). A trade lands in a given cell with
+    # probability `share`, the chance two random trades of the window share a cell, so the same
+    # adaptation takes 1 / share times as many pooled trades.
+    cells = rows["cell"].to_numpy()[first]
+    share = float(np.sum((np.unique(cells, return_counts=True)[1] / len(cells)) ** 2))
+    predicted = max(delta_q, 0.0) / (eta * (1 - alpha / 2)) / share if eta > 0 else 0.0
+    adapted = _rolling_mean(rows["trk_q"].to_numpy(np.float64), window)
+    reached = np.flatnonzero(adapted[shock:] >= needed)
+    adaptation = int(reached[0]) + 1 if len(reached) and delta_q > 0 else None
     series: list[dict[str, Any]] = []
     dates = rows["date"].dt.date.to_numpy()
     for day in sorted(set(dates)):
@@ -92,7 +108,7 @@ def replay(preds: Predictions, s: Settings, config_hash: str) -> dict[str, Any] 
         "summary": {
             "split_min_coverage": float(np.nanmin(split_roll[shock:])),
             "tracker_min_coverage": float(np.nanmin(track_roll[shock:])),
-            "recovery_trades_observed": trades_to_recover(track_roll, shock, floor),
+            "recovery_trades_observed": adaptation,
             "recovery_trades_predicted": predicted,
             "recovery_trades_split_observed": trades_to_recover(split_roll, shock, floor),
         },
