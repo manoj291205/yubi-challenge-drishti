@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request, Response
 
 from valuation import log, pipeline, state
 from valuation.api.routes import active_hash, api, settings
+from valuation.api.web import mount_web
 
 logger = logging.getLogger("valuation.api")
 
@@ -27,6 +28,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Drishti", openapi_url=None, docs_url=None, redoc_url=None, lifespan=lifespan)
 app.mount("/v1", api)
+if settings.runtime.serve:
+    mount_web(app, settings.runtime.web_dir)
 
 
 @app.middleware("http")

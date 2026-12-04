@@ -67,6 +67,7 @@ class RuntimeCfg(Section):
     serve: bool = Field(json_schema_extra=_cold())
     host: str = Field(json_schema_extra=_cold())
     port: int = Field(ge=1, le=65535, json_schema_extra=_cold())
+    web_dir: Path = Field(json_schema_extra=_cold())
 
 
 class DataCfg(Section):
@@ -573,7 +574,8 @@ def env_overrides(env: Mapping[str, str]) -> dict[str, Any]:
     """`YUBI__section__key=value` as a nested dict, plus the DATA_DIR and PORT shortcuts.
 
     YUBI__ values are parsed as YAML scalars so "0.05" becomes a float and "[0, 5]" a list;
-    DATA_DIR stays a plain string and PORT an int.
+    Names are lowercased because Windows upper-cases environment variables; every key is
+    lowercase. DATA_DIR stays a plain string and PORT an int.
     """
     tree: dict[str, Any] = {}
     if env.get("DATA_DIR"):
@@ -582,7 +584,7 @@ def env_overrides(env: Mapping[str, str]) -> dict[str, Any]:
         _set_path(tree, ("runtime", "port"), int(env["PORT"]))
     for name in sorted(env):
         if name.startswith(ENV_PREFIX):
-            parts = tuple(name[len(ENV_PREFIX) :].split("__"))
+            parts = tuple(name[len(ENV_PREFIX) :].lower().split("__"))
             if not all(parts):
                 raise ConfigError(f"malformed env override {name}")
             _set_path(tree, parts, yaml.safe_load(env[name]))
