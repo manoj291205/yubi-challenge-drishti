@@ -110,6 +110,23 @@ try {
     process.stdout.write(`Crisis playback RAF: ${fps.toFixed(1)} fps\n`);
     assert.ok(fps >= 55, "Crisis playback should sustain approximately 60 fps");
   }
+  async function captureReadmeCrisis() {
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Replay mode");
+    await visible("Within 2 pp of");
+    await click("Jump to shock");
+    await auditReplayFrameRate();
+    await evaluate("document.querySelector('[aria-label=\"Replay position\"]').focus()");
+    await press("End", "End", 35);
+    await waitFor(() => evaluate("document.querySelector('button[aria-label=Play]') !== null"), "replay paused");
+    assert.equal(await evaluate(`(() => {
+      const [tracker, fixed] = Array.from(document.querySelectorAll(".range-width-values .series-title"), label => label.getBoundingClientRect());
+      return Boolean(tracker?.width && fixed?.width && tracker.right <= fixed.left);
+    })()`), true, "range-width labels are separated");
+    await auditAccessibility("README Crisis");
+    await capture("crisis", true);
+  }
   const milestone = process.env.DRISHTI_QA ?? "C2";
   if (milestone === "C2") {
     await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
@@ -422,16 +439,7 @@ try {
     await auditAccessibility("README Live config");
     await capture("live-config", true);
 
-    await send("Page.navigate", { url: `${appUrl}/crisis` });
-    await visible("Replay mode");
-    await visible("Within 2 pp of");
-    await click("Jump to shock");
-    await auditReplayFrameRate();
-    await evaluate("document.querySelector('[aria-label=\"Replay position\"]').focus()");
-    await press("End", "End", 35);
-    await waitFor(() => evaluate("document.querySelector('button[aria-label=Play]') !== null"), "replay paused");
-    await auditAccessibility("README Crisis");
-    await capture("crisis", true);
+    await captureReadmeCrisis();
 
     await send("Page.navigate", { url: `${appUrl}/batch` });
     await visible("Value a portfolio of bonds");
@@ -443,6 +451,10 @@ try {
     await auditAccessibility("README Batch");
     await capture("batch", true);
     process.stdout.write("C10 README screenshots passed\n");
+  }
+  if (milestone === "C11") {
+    await captureReadmeCrisis();
+    process.stdout.write("C11 README Crisis screenshot passed\n");
   }
   if (milestone === "C9") {
     await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });

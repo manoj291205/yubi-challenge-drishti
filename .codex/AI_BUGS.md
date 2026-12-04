@@ -1,5 +1,17 @@
 # Frontend AI audit log
 
+## W-32 · Replay range-width labels overlapped
+
+- Date: 4 Dec 2026 IST.
+- The C10 audit found that close width traces placed their end labels on top of each other in the README capture.
+- The range-width heading now has two separately spaced labels. The regression checks coincident values and disabled width end labels, and the browser check verifies that the label rectangles are disjoint.
+
+## W-31 · The replay caption confused coverage recovery with quantile adaptation
+
+- Date: 4 Dec 2026 IST.
+- The C10 audit found that the recovery announcement used the tracker quantile adaptation count as its coverage recovery time.
+- The recovery announcement describes the coverage threshold. The sidebar identifies which trades measure the quantile reaching its post-shock level. One replay regression checks both pieces of copy.
+
 ## W-30 · A rich chip showed the signed spread gap
 
 - Date: 4 Dec 2026 IST.

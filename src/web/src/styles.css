@@ -1334,11 +1334,20 @@ code,
 .crisis-chart .card-heading .eyebrow {
   font-size: 11px;
 }
-.range-width-title {
+.range-width-heading {
   position: absolute;
   top: 72%;
   left: 20px;
+  right: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
   pointer-events: none;
+}
+.range-width-values {
+  display: flex;
+  gap: var(--space-2);
 }
 .crisis-side .kpi {
   border-right: none;
@@ -1384,6 +1393,9 @@ code,
 }
 .back-to {
   padding: 16px 20px;
+}
+.back-to > div + div {
+  margin-top: var(--space-2);
 }
 .back-to p {
   display: flex;

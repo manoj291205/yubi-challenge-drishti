@@ -1,5 +1,30 @@
 # Drishti frontend progress
 
+## Web C11 — Crisis audit follow-up: DONE (pushed web, tag web-c11)
+
+Merged `origin/main` at `a0bae9e`, which publishes the C10 PASS audit. No blocking findings were listed. This follow-up covers only the four owner-requested items.
+
+- The Crisis announcement reports when coverage returned to the configured tolerance. The sidebar labels the observed tracker count as trades to the post-shock quantile level and keeps fixed-range coverage recovery in its own group.
+- The range-width labels now use a spaced legend, with the end labels removed from the width chart. Recaptured `screenshots/crisis.png` at 1366×768 against the live API and verified the label rectangles do not overlap. Only this README image was recaptured.
+- Added one regression each for the recovery caption, equal-width labels, direct exact rendering when paise exceed the safe-integer range, and singular “1 percentage point” formatting.
+
+Checks: clean `npm ci`, lint, typecheck, all 102 Vitest tests and production build passed. The live Chromium capture passed axe and measured 59.0 fps. Initial JS is 162.34 KB gzip, plus the separate 190.61 KB gzip chart chunk. Contract requests: none new. AI bugs logged: W-31 and W-32.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live capture and axe passed. |
+| C3 Pins | ✓ | Project dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint rules passed without suppressions. |
+| C5 W/W2 | ✓ | Replay still uses the configured tolerance and shared formatting. Coverage recovery and quantile adaptation are labeled separately. |
+| C6 Contract | ✓ | The display uses the existing coverage, width and summary fields. Contract, generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing replay loading, error, empty and keyboard tests passed. |
+| C8 Design | ✓ | Reviewed the README capture at 1366×768. The range-width values are distinct even where the traces are close. |
+| C9 Maintainability | ✓ | The width legend uses existing series colors and formatting. |
+| C10 Reporting | ✓ | Test results, visual changes and scope are recorded above. |
+
+Audit fixes done: the selected C10 recovery wording, README label overlap and two missing regression tests. Web frozen after `web-c11`.
+
 ## Web C10 — Final quote fixes and README screenshots: DONE (pushed web, tag web-c10)
 
 Merged `origin/main` through `b3f8483`, including `9bc0f2b` for the Docker `libgomp1` fix and the published C9 audit. The audit passed with no blocking findings and independently verified another live recovery tolerance.

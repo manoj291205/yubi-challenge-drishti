@@ -6,7 +6,7 @@ import { Button } from "../components/Button";
 import { CoverageRace } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState } from "../components/Valuation";
-import { count, date, decimal, pct, percentagePoints } from "../lib/format";
+import { bp, count, date, decimal, pct, percentagePoints } from "../lib/format";
 
 const speeds = [1, 2, 4] as const;
 const frameMs = 85;
@@ -19,10 +19,14 @@ function coverageAfterShock(series: Schema["CrisisPoint"][], key: CoverageSeries
   return { firstObservation, dip, recovery };
 }
 
+function stayedWithinFloor(coverage: ReturnType<typeof coverageAfterShock> | null, frame: number) {
+  return coverage && coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1;
+}
+
 function recoveredTrades(observed: number | null, coverage: ReturnType<typeof coverageAfterShock> | null,
   frame: number, last: number, tolerance: string) {
   if (coverage) {
-    if (observed === null && coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1) {
+    if (observed === null && stayedWithinFloor(coverage, frame)) {
       return `Stayed within ${tolerance} of target`;
     }
     if (frame < last && (coverage.recovery === -1 || frame < coverage.recovery)) return "counting…";
@@ -58,8 +62,7 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
     : !fixed || fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
   const title = demo === "recovery" ? "How quickly coverage recovered after the shock." : replayTitle;
   const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
-    ? (summary.recovery_trades_observed === null ? `Drishti returned to within ${toleranceLong} of the target in the replay.`
-      : `Drishti recovered to within ${toleranceLong} of the target after ${count(summary.recovery_trades_observed)} trades.`)
+    ? `Drishti returned to within ${toleranceLong} of the target in the replay.`
     : displayedFrame >= splitLow && splitLow !== -1
       ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
       : "The IL&FS shock hits NBFC spreads.";
@@ -129,20 +132,32 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
         <div className="card-heading"><h2 className="eyebrow">Share of recent trades inside the range</h2>
           <span className="caption">Last {count(replay.window_trades)} trades, rolling · {promised} promised</span></div>
         <CoverageRace replay={replay} frame={displayedFrame} />
-        <h2 className="eyebrow range-width-title">Range width</h2>
+        <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
+          <h2 className="eyebrow" id="replay-width-title">Range width</h2>
+          <div className="range-width-values caption">
+            <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
+            <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+          </div>
+        </div>
       </section>
       <aside className="panel crisis-side" aria-label="Replay statistics">
         <div className="kpi"><h2 className="eyebrow series-title series-title--tracker">Drishti</h2>
           <div className="num-xl">{current.tracker_coverage === null ? "—" : pct(current.tracker_coverage)}</div>
-          <p>Adaptive range</p></div>
+          <p>{stayedWithinFloor(tracker, displayedFrame) ? `Stayed within ${toleranceShort} of target` : "Adaptive range"}</p></div>
         <div className="kpi"><h2 className="eyebrow series-title series-title--fixed">Fixed range</h2>
           <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
           <p>Split conformal</p></div>
         <section className="back-to" data-tour="recovery">
-          <h2 className="eyebrow">{floor === null ? "Recovery after the shock" : `Within ${toleranceShort} of ${promised} after`}</h2>
-          <p>Drishti <span>{recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last, toleranceShort)}</span></p>
-          <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
-          <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last, toleranceShort)}</span></p>
+          <div role="group" aria-labelledby="replay-quantile-title">
+            <h2 className="eyebrow" id="replay-quantile-title">Tracker quantile adaptation</h2>
+            <p>To post-shock level <span>{summary.recovery_trades_observed === null ? "No adaptation recorded"
+              : recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last, toleranceShort)}</span></p>
+            <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
+          </div>
+          <div>
+            <h2 className="eyebrow">{floor === null ? "Recovery after the shock" : `Within ${toleranceShort} of ${promised} after`}</h2>
+            <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last, toleranceShort)}</span></p>
+          </div>
         </section>
       </aside>
     </div>

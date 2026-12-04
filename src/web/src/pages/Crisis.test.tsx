@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../api/fixtures";
@@ -49,6 +49,39 @@ afterEach(() => {
 });
 
 describe("Crisis Replay", () => {
+  it("separates coverage recovery from the tracker quantile adaptation count", async () => {
+    reduceMotion.mockReturnValue(true);
+    renderCrisis();
+    const caption = await screen.findByRole("status");
+    expect(caption.textContent).toBe("Drishti returned to within 2 percentage points of the target in the replay.");
+    const stats = screen.getByRole("complementary", { name: "Replay statistics" });
+    const adaptation = within(stats).getByRole("group", { name: "Tracker quantile adaptation" });
+    expect(within(adaptation).getByText("21 trades")).toBeTruthy();
+  });
+
+  it("displays both range widths in separate labels even when their values coincide", async () => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const replay = {
+      ...recorded,
+      series: recorded.series.slice(0, 1).map((point) => ({ ...point, tracker_width_bp: 137, split_width_bp: 137 })),
+    };
+    const config = await configWithTolerance(replay.meta, 0.02);
+    updateMeta(replay.meta);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    renderCrisis();
+    const legend = await screen.findByRole("group", { name: "Range width" });
+    expect(within(legend).getByText("Drishti")).toBeTruthy();
+    expect(within(legend).getByText("Fixed range")).toBeTruthy();
+    expect(within(legend).getAllByText("137 bp")).toHaveLength(2);
+    await waitFor(() => expect(setOption).toHaveBeenCalledWith(expect.objectContaining({
+      series: expect.arrayContaining([
+        expect.objectContaining({ id: "tracker_width_bp", endLabel: expect.objectContaining({ show: false }) }),
+        expect.objectContaining({ id: "split_width_bp", endLabel: expect.objectContaining({ show: false }) }),
+      ]),
+    }), expect.anything()));
+  });
+
   it("loads the frozen replay, seeks to the shock and exposes the recorded recovery counts", async () => {
     const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     renderCrisis();

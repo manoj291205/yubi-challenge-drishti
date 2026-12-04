@@ -184,10 +184,10 @@ export function CoverageRace({ replay, frame }: { replay: Schema["CrisisReplay"]
       data: visible.map((point) => point[key]),
       ...(key === "tracker_width_bp" ? { areaStyle: { color: colors.band, opacity: 1 } } : {}),
       endLabel: {
-        show: current?.[key] != null,
+        show: grid === 0 && current?.[key] != null,
         formatter: () => {
           const value = current?.[key];
-          return value == null ? "" : `${name} ${grid === 0 ? pct(value) : bp(value)}`;
+          return value == null ? "" : `${name} ${pct(value)}`;
         },
         color: key.startsWith("tracker") ? colors.blueText : colors.reviewText,
         fontSize: 11,

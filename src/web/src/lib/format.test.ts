@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { basisPoints, bp, count, date, days, decimal, horizonDays, pct, price, pValue, range, rupees, seconds, yieldPct } from "./format";
+import { basisPoints, bp, count, date, days, decimal, horizonDays, pct, percentagePoints, price, pValue, range, rupees, seconds, yieldPct } from "./format";
 
 describe("display formatting", () => {
+  it("uses the singular for one percentage point", () => {
+    expect(percentagePoints(0.01, "long")).toBe("1 percentage point");
+  });
   it("keeps decimal display string-safe", () => {
     expect(price("98.1")).toBe("98.10");
     expect(price("94.9370")).toBe("94.94");
