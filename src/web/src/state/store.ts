@@ -19,7 +19,7 @@ export function updateMeta(meta: Partial<Meta>): void {
 }
 
 export function recordResponseMeta(meta: Partial<Meta>): void {
-  if (state.previousHash && meta.config_hash !== state.meta.config_hash) return;
+  if (state.previousHash && meta.config_hash === state.previousHash) return;
   updateMeta(meta);
 }
 
