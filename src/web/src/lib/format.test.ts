@@ -4,6 +4,8 @@ import { bp, date, days, pct, price, range, yieldPct } from "./format";
 describe("display formatting", () => {
   it("keeps decimal display string-safe", () => {
     expect(price("98.1")).toBe("98.10");
+    expect(price("94.9370")).toBe("94.94");
+    expect(price("99.999")).toBe("100.00");
     expect(range("97.3", "99.20")).toBe("97.30 – 99.20");
   });
   it("formats percentages, basis points and days", () => {

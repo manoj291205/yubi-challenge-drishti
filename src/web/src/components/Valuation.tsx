@@ -1,4 +1,4 @@
-import { Check, Eye, Flag } from "lucide-react";
+import { Check, Eye, Flag, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 type Tier = "auto" | "review" | "challenge";
@@ -14,10 +14,10 @@ export function TierBadge({ tier, size = "md" }: { tier: Tier; size?: "sm" | "md
 }
 
 export function PricedLikeBadge({ pricedLike }: { pricedLike: { flag: boolean; actualGrade: string; impliedGrade: string; gapGrades: number } | null }) {
-  if (pricedLike === null) return <span className="priced-like priced-like--muted" title="Too few comparable trades to judge">Priced like: n/a</span>;
+  if (pricedLike === null) return <span className="priced-like priced-like--muted" tabIndex={0} title="Too few comparable trades to judge">Priced like: n/a</span>;
   if (!pricedLike.flag) return null;
-  return <span className="priced-like" title={`Its spread matches ${pricedLike.impliedGrade}-rated bonds of the same tenor, ${pricedLike.gapGrades} grade(s) worse than its ${pricedLike.actualGrade} rating`}>
-    Priced like {pricedLike.impliedGrade}
+  return <span className="priced-like" tabIndex={0} title={`Its spread matches ${pricedLike.impliedGrade}-rated bonds of the same tenor, ${pricedLike.gapGrades} grade(s) worse than its ${pricedLike.actualGrade} rating`}>
+    <TriangleAlert size={12} aria-hidden="true" /> Priced like {pricedLike.impliedGrade} <Info size={12} aria-hidden="true" />
   </span>;
 }
 

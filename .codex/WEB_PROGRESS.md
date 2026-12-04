@@ -1,5 +1,13 @@
 # Drishti frontend progress
 
+## Web C2 — Home and Bond Valuation: IN PROGRESS
+
+- The approved top bar and tokens were committed separately without a tag. Main is merged. The frontend uses generated OpenAPI 1.0.0 types and frozen JSON responses in fixtures mode.
+- Home reads market, calibration, crisis and health fixtures. The market heatmap filters the fixture bond list. Bond opens the requested ISIN and shows the price, waterfall, evidence, fan, history and quote checker. The insufficient fixture shows the point estimate with no interval.
+- Compared Home, Bond and insufficient-evidence screenshots at 1366×768 and 1920×1080. Fixture numbers, bond names, heatmap labels and the display units of historical bands differ from the mockups because the contract supplies different values and gives historical bands in spread bp. The curve includes an RMSE caption and legend. The ready Bond frame initially offers a sample quote instead of displaying an already-submitted verdict.
+- C2 remains incomplete. The quote sample set cannot demonstrate inside or cheap with authoritative spread gaps. Other Bond samples have no recorded history. The guided tour is still a shell, and the loading/error variants have not received full visual parity review. See `CONTRACT_REQUESTS.md`.
+- Audit preflight found no `WEB_AUDIT.md` at either configured location. No milestone tag was created. C3 starts after C2 meets its completion gate. C6 and C7 wait for `m8-api`.
+
 C2–C8 are void. Their previous tags were withdrawn because those commits contain foundations only. The code remains in history. C2 restarts on the frozen M2 fixtures and approved design. C6–C7 wait for `m8-api`; C8 is reserved for owner-requested fixes. No C0/C1 tags will be moved without an audit request.
 
 I1: merged `main` at `4116e25`; generated OpenAPI 1.0.0 types. No `WEB_AUDIT.md` was present at C2 preflight.

@@ -10,6 +10,7 @@ const listeners = new Set<() => void>();
 export function getState(): AppState { return state; }
 
 export function updateMeta(meta: Partial<Meta>): void {
+  if (Object.entries(meta).every(([key, value]) => state.meta[key as keyof Meta] === value)) return;
   state = { ...state, meta: { ...state.meta, ...meta } };
   listeners.forEach((listener) => listener());
 }

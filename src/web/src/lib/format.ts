@@ -1,6 +1,9 @@
 export function price(value: string): string {
-  const [whole, fraction = ""] = value.trim().split(".");
-  return `${whole || "0"}.${fraction.padEnd(2, "0").slice(0, 2)}`;
+  const normalized = value.trim();
+  const [whole, fraction = ""] = normalized.replace(/^-/, "").split(".");
+  const cents = BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2)) +
+    (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n);
+  return `${normalized.startsWith("-") && cents > 0n ? "−" : ""}${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 }
 
 export function range(low: string, high: string): string {

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { EChartsOption } from "echarts";
 
-const colors = { model: "#2b7ef7", baseline: "#b95618", neutral: "#5b6475" };
+const colors = { model: "#2b7ef7", baseline: "#e8820c", neutral: "#78716c" };
 
 export function Chart({ label, option }: { label: string; option: EChartsOption }) {
   const container = useRef<HTMLDivElement>(null);
@@ -27,39 +27,46 @@ export function Chart({ label, option }: { label: string; option: EChartsOption 
   return <div className="chart" ref={container} role="img" aria-label={label} />;
 }
 
-export function FanChart({ points }: { points: readonly { day: number; low: number; high: number }[] }) {
+export function FanChart({ points, point }: { points: readonly { day: number; low: number; high: number }[]; point?: number }) {
   if (!points.length) return <p>No intervals available.</p>;
   return <Chart label="Lower and upper clean-price bounds by horizon" option={{
-    legend: {},
+    grid: { left: 4, right: 34, top: 12, bottom: 23 },
     tooltip: { trigger: "axis" },
-    xAxis: { type: "value", name: "Days" },
-    yAxis: { type: "value", name: "Clean price", scale: true },
+    xAxis: { type: "category", boundaryGap: false, data: points.map(({ day }) => day === 0 ? "Today" : `+${day} d`), axisTick: { show: false } },
+    yAxis: { type: "value", position: "right", scale: true },
     series: [
-      { name: "Lower bound", type: "line", data: points.map(({ day, low }) => [day, low]) },
-      { name: "Upper bound", type: "line", data: points.map(({ day, high }) => [day, high]) },
+      { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ low }) => low) },
+      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: "#D5E5FD", opacity: 1 }, data: points.map(({ low, high }) => high - low) },
+      { name: "Fair price", type: "line", showSymbol: false, color: colors.model, data: points.map(({ low, high }) => point ?? (low + high) / 2) },
     ],
   }} />;
 }
 
 export function WaterfallBar({ steps }: { steps: readonly { label: string; start: number; end: number }[] }) {
   if (!steps.length) return <p>No price adjustments available.</p>;
+  const endpoints = steps.flatMap((step) => step.start === 0 ? [step.end] : [step.start, step.end]);
+  const floor = Math.floor(Math.min(...endpoints) / 20) * 20 - 20;
   return <Chart label="Spread changes by valuation step" option={{
-    xAxis: { type: "category", data: steps.map(({ label }) => label) },
-    yAxis: { type: "value", name: "bp" },
+    grid: { left: 36, right: 8, top: 20, bottom: 5 },
+    xAxis: { type: "category", data: steps.map(({ label }) => label), axisLabel: { show: false }, axisTick: { show: false } },
+    yAxis: { type: "value", min: floor, scale: true },
     tooltip: { formatter: (params) => {
       const index = Array.isArray(params) ? params[0]?.dataIndex : params.dataIndex;
       const step = index === undefined ? undefined : steps[index];
       return step ? `${step.start} → ${step.end} bp` : "";
     } },
     series: [
-      { type: "bar", stack: "spread", stackStrategy: "all", silent: true, itemStyle: { opacity: 0 }, data: steps.map(({ start, end }) => Math.min(start, end)) },
-      { type: "bar", stack: "spread", stackStrategy: "all", data: steps.map(({ start, end }) => Math.abs(end - start)) },
+      { type: "bar", stack: "spread", stackStrategy: "all", silent: true, itemStyle: { opacity: 0 }, data: steps.map(({ start, end }) => start === 0 ? floor : Math.min(start, end)) },
+      { type: "bar", stack: "spread", stackStrategy: "all", data: steps.map(({ start, end }, index) => ({
+        value: start === 0 ? end - floor : Math.abs(end - start),
+        itemStyle: { color: index === 0 ? colors.neutral : index === steps.length - 1 ? colors.model : "#95BEFB" },
+      })) },
     ],
   }} />;
 }
 
 export function Heatmap({ cells, onCell }: {
-  cells: readonly { sector: string; rating: string; spread: number }[];
+  cells: readonly { sector: string; rating: string; spread: number; change?: number }[];
   onCell: (sector: string, rating: string) => void;
 }) {
   if (!cells.length) return <p>No market spreads available.</p>;
@@ -74,8 +81,8 @@ export function Heatmap({ cells, onCell }: {
         <thead><tr><th scope="col">Sector</th>{ratings.map((rating) => <th key={rating} scope="col">{rating}</th>)}</tr></thead>
         <tbody>{sectors.map((sector) => <tr key={sector}><th scope="row">{sector}</th>{ratings.map((rating) => {
           const cell = cells.find((entry) => entry.sector === sector && entry.rating === rating);
-          return <td key={rating}>{cell ? <button className="heat-cell" style={{ background: `rgba(43,126,247,${0.08 + (cell.spread - min) / (max - min || 1) * 0.26})` }}
-            aria-label={`${sector} ${rating}, ${cell.spread} bp`} onClick={() => onCell(sector, rating)}>{cell.spread}</button> : "—"}</td>;
+          return <td key={rating}>{cell ? <button className={cell.spread === max ? "heat-cell heat-cell--widest" : "heat-cell"} style={{ background: `rgba(43,126,247,${0.08 + (cell.spread - min) / (max - min || 1) * 0.36})` }}
+            aria-label={`${sector} ${rating}, ${cell.spread} bp`} onClick={() => onCell(sector, rating)}>{cell.spread}{cell.change !== undefined && <small>{cell.change > 0 ? "+" : ""}{cell.change}</small>}</button> : "—"}</td>;
         })}</tr>)}</tbody>
       </table>
     </div>

@@ -1,4 +1,4 @@
-import { fixtureLoaders } from "./fixtures";
+import { lookupFixture } from "./fixtures";
 
 export type ApiMeta = { config_hash: string; as_of: string; pipeline_seconds?: number };
 
@@ -25,9 +25,9 @@ async function readError(response: Response): Promise<ApiError> {
 
 export async function get<T>(path: string, init?: RequestInit): Promise<T> {
   if (mode() === "fixtures") {
-    const loader = fixtureLoaders[path];
-    if (!loader) throw new ApiError("FIXTURE_UNAVAILABLE", `No fixture is registered for ${path}.`, 503);
-    return await loader() as T;
+    const response = await lookupFixture(path);
+    if (!response) throw new ApiError("not_found", "No sample response is available for this selection.", 404);
+    return response as T;
   }
   const response = await fetch(`/v1${path}`, { ...init, headers: { Accept: "application/json", ...init?.headers } });
   if (!response.ok) throw await readError(response);

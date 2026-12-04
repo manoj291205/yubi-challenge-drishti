@@ -7,3 +7,8 @@
 - Live config, `POST /config/preview`: the preview does not return a bond band. Omit the per-bond row until the selected bond has an independently available valuation at the preview alpha.
 
 The rich quote fixture agrees with the Bond Valuation tier. Its priced-like classification describes the quote's own spread and can differ from the bond's valuation classification.
+
+## C2 fixture coverage
+
+- Bond quote checker, `POST /quotes/check`: please supply paired request and response fixtures for `inside` and `cheap`. Current fixtures cover `rich` and `no_band`. An unmatched quote shows that a recorded response is unavailable.
+- Bond history, `GET /bonds/{isin}/history`: the recorded history belongs to the stale BBB sample. Other known fixtures show the empty history state.
