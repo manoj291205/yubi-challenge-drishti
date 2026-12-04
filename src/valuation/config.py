@@ -82,8 +82,8 @@ class DataCfg(Section):
 
 
 class LoggingCfg(Section):
-    format: Literal["json", "text"] = Field(json_schema_extra=_hot())
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(json_schema_extra=_hot())
+    format: Literal["json", "text"] = Field(json_schema_extra=_cold())
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(json_schema_extra=_cold())
 
 
 class PricingCfg(Section):
@@ -290,10 +290,10 @@ class CurveCfg(Section):
 
 
 class EligibilityCfg(Section):
-    min_lot_cr: float = Field(gt=0, json_schema_extra=_warm())
-    outlier_sd: float = Field(gt=0, json_schema_extra=_warm())
-    outlier_window_days: int = Field(ge=1, json_schema_extra=_warm())
-    outlier_min_points: int = Field(ge=2, json_schema_extra=_warm())
+    min_lot_cr: float = Field(gt=0, json_schema_extra=_cold())
+    outlier_sd: float = Field(gt=0, json_schema_extra=_cold())
+    outlier_window_days: int = Field(ge=1, json_schema_extra=_cold())
+    outlier_min_points: int = Field(ge=2, json_schema_extra=_cold())
 
 
 class IndexCfg(Section):
@@ -323,15 +323,16 @@ class FeaturesCfg(Section):
 class TrackerCfg(Section):
     enabled: bool = Field(json_schema_extra=_hot())
     eta_factor: float = Field(gt=0, json_schema_extra=_hot())
+    carry_over: bool = Field(json_schema_extra=_cold())
 
 
 class ConformalCfg(Section):
     alpha: float = Field(gt=0, lt=0.5, json_schema_extra=_hot())
     min_cell: int = Field(ge=1, json_schema_extra=_hot())
     staleness_edges_days: tuple[int, ...] = Field(min_length=1, json_schema_extra=_warm())
-    calibration_days: int = Field(ge=1, json_schema_extra=_warm())
+    calibration_days: int = Field(ge=1, json_schema_extra=_cold())
     tracker: TrackerCfg
-    rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_warm())
+    rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_cold())
 
     @model_validator(mode="after")
     def _staleness_edges_start_at_zero_and_increase(self) -> ConformalCfg:
@@ -350,6 +351,9 @@ class ConformalCfg(Section):
 
 class EvalCfg(Section):
     alphas: tuple[float, ...] = Field(min_length=1, json_schema_extra=_warm())
+    dm_lag: int = Field(ge=0, json_schema_extra=_warm())
+    significance: float = Field(gt=0, lt=0.5, json_schema_extra=_warm())
+    min_cell_trades: int = Field(ge=1, json_schema_extra=_warm())
 
     @model_validator(mode="after")
     def _levels_are_ordered(self) -> EvalCfg:
@@ -434,6 +438,7 @@ class LgbmCfg(Section):
 class ModelCfg(Section):
     quantiles: tuple[float, float, float] = Field(json_schema_extra=_cold())
     num_threads: int = Field(ge=1, json_schema_extra=_cold())
+    learn_move_weight: bool = Field(json_schema_extra=_cold())
     lgbm: LgbmCfg
 
     @model_validator(mode="after")
@@ -446,7 +451,27 @@ class ModelCfg(Section):
 
 class BacktestCfg(Section):
     start: date = Field(json_schema_extra=_cold())
+    refit_freq: str = Field(pattern=r"^[1-9]?[0-9]?(MS|QS)$", json_schema_extra=_cold())
     embargo_days: int = Field(ge=0, json_schema_extra=_cold())
+
+
+class CrisisCfg(Section):
+    window_trades: int = Field(ge=2, json_schema_extra=_warm())
+    recovery_tol: float = Field(ge=0, lt=1, json_schema_extra=_warm())
+
+
+class LiveCfg(Section):
+    extra_days: int = Field(ge=1, json_schema_extra=_cold())
+    lookahead_calendar_days: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class ApiCfg(Section):
+    default_page: int = Field(ge=1, json_schema_extra=_cold())
+    max_page: int = Field(ge=1, json_schema_extra=_cold())
+    top_movers: int = Field(ge=1, json_schema_extra=_cold())
+    curve_tenors_years: tuple[float, ...] = Field(min_length=2, json_schema_extra=_cold())
+    overview_lookback_days: int = Field(ge=1, json_schema_extra=_cold())
+    alpha_cache_size: int = Field(ge=1, json_schema_extra=_cold())
 
 
 class StylizedCfg(Section):
@@ -489,6 +514,9 @@ class Settings(BaseSettings):
     waterfall: WaterfallCfg
     model: ModelCfg
     backtest: BacktestCfg
+    crisis: CrisisCfg
+    live: LiveCfg
+    api: ApiCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")

@@ -1,4 +1,4 @@
-.PHONY: run local pipeline test lint time-run openapi sample validate-data
+.PHONY: run local pipeline benchmarks test lint time-run openapi sample validate-data
 
 IMAGE ?= yubi-p2
 
@@ -12,6 +12,9 @@ local:
 
 pipeline:
 	uv run python -m valuation.pipeline --no-serve
+
+benchmarks:
+	uv run python -m valuation.pipeline --no-serve --docs
 
 test:
 	uv run pytest -q --hypothesis-profile=ci --cov

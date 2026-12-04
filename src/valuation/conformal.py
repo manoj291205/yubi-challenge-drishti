@@ -184,6 +184,7 @@ class Tracker:
     alpha: float
     q: Mapping[PoolKey, tuple[float, float]]
     eta: Mapping[PoolKey, float]
+    base: Mapping[PoolKey, tuple[float, float]]
 
     @staticmethod
     def start(scores: Scores, table: CellTable, eta_factor: float) -> Tracker:
@@ -193,7 +194,22 @@ class Tracker:
                 if np.isfinite(table.q_lo[r, s]):
                     q[key] = (float(table.q_lo[r, s]), float(table.q_hi[r, s]))
         eta = {key: eta_factor * scores.pools[key].max_abs for key in q}
-        return Tracker(table.alpha, q, eta)
+        return Tracker(table.alpha, q, eta, q)
+
+    def carried(self, prior: Tracker) -> Tracker:
+        """Start from this tracker's conformal quantiles plus the correction the prior tracker had
+        learned on each pool (its quantile minus its own conformal starting point), so an
+        adaptation made before a refit is not thrown away."""
+        q = {
+            key: (
+                lo + prior.q[key][0] - prior.base[key][0],
+                hi + prior.q[key][1] - prior.base[key][1],
+            )
+            if key in prior.q
+            else (lo, hi)
+            for key, (lo, hi) in self.q.items()
+        }
+        return Tracker(self.alpha, q, self.eta, self.base)
 
     def update(self, key: PoolKey, low: float, high: float, y: float) -> Tracker:
         if key not in self.q:
@@ -203,7 +219,7 @@ class Tracker:
         half = self.alpha / 2
         q_lo += step * (float(y < low - q_lo) - half)
         q_hi += step * (float(y > high + q_hi) - half)
-        return Tracker(self.alpha, {**self.q, key: (q_lo, q_hi)}, self.eta)
+        return Tracker(self.alpha, {**self.q, key: (q_lo, q_hi)}, self.eta, self.base)
 
 
 def replay(

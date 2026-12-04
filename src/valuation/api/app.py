@@ -5,16 +5,27 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
-from valuation import log
-from valuation.api.routes import active_hash, api
+from valuation import log, pipeline, state
+from valuation.api.routes import active_hash, api, settings
 
 logger = logging.getLogger("valuation.api")
 
-app = FastAPI(title="Drishti", openapi_url=None, docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Serving without the pipeline command (e.g. `uvicorn valuation.api.app:app`) builds the
+    state first, so a request never meets an empty snapshot."""
+    if not state.is_ready():
+        pipeline.run(settings, pipeline.ARTIFACTS_DIR)
+    yield
+
+
+app = FastAPI(title="Drishti", openapi_url=None, docs_url=None, redoc_url=None, lifespan=lifespan)
 app.mount("/v1", api)
 
 
@@ -23,7 +34,7 @@ async def request_id_and_log(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
-    log.CURRENT_HASH_CTX.set(active_hash)
+    log.CURRENT_HASH_CTX.set(state.get().hash if state.is_ready() else active_hash)
     started = time.perf_counter()
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id

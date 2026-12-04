@@ -109,3 +109,19 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Fix:** fan entries are None when the main band is insufficient; the I12 bound is the stated 2 eta with its derivation in the test; the test was renamed and made to test what it names. A mutation check showed the nesting test fails without the running max.
 - **Guard:** `tests/unit/test_engine.py`, `tests/unit/test_conformal.py`.
 
+
+## A-14 · I11 "unions" were the cells again, so a real under-coverage passed
+- **Date:** 4 Dec 2026, M7 (found at CP2)
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** §3.13 asks for Clopper-Pearson coverage per Mondrian cell and per union (rating bucket over all staleness, staleness bucket over all ratings). The backtest grouped "unions" by the merged calibration pool, which on the sample data is always the cell itself, so every union row repeated a cell row and no real union was ever tested. With real unions the shipped tracker band under-covers the 60d+ staleness union (0.874, upper CP limit 0.893 against 0.90), and I11 fails. The duplicated labels also made the static band's count read 6 under-covered groups when there were 3. A second, smaller finding: the embargo test recomputed the index arithmetic (`cal_start - embargo + embargo == cal_start`) instead of looking at what `walk_forward` fitted and calibrated on.
+- **Caught by:** the Opus CP2 review, which recomputed coverage by hand from the walk-forward frame and found no row where the pool differed from the cell.
+- **Fix:** `backtest.py` records the rating and staleness bucket of every row and scores the two families of unions ("AA | all", "all | 60d+"). The embargo test now spies on `model.fit`, `engine.calibrate` and `_month_bands` and checks the working-day gaps between the frames they receive; removing the train embargo makes it fail.
+- **Guard:** `tests/invariants/test_backtest_invariants.py::test_I11_every_cell_and_union_covers_within_its_clopper_pearson_bound` (now red, owner decision pending), `tests/unit/test_backtest.py::test_each_month_trains_and_calibrates_strictly_before_it_with_an_embargo`.
+
+## A-15 · M8 live state: warm keys that did nothing, a double-counted tracker, a rollback that toggled
+- **Date:** 4 Dec 2026
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) `eligibility.*`, `conformal.calibration_days` and `conformal.rating_buckets` were declared warm, but a warm change re-reads cached predictions and so changed only the hash (or, for `rating_buckets`, left the history tables built with the old buckets, misaligning every heatmap column). (2) The live feed accepted prints dated before the latest print in the data and after the live window. (3) Each eligible print on one bond-day fed the tracker again, so a burst of k prints moved it k steps where the backtest takes one. (4) A second rollback re-applied the change the first had undone. (5) A valid α of 0.0005 left no banded row and crashed the evaluation with `KeyError: 'all'`.
+- **Caught by:** the Opus step-auditor, which probed a real snapshot (the hash changed while coverage, width and n stayed identical; a 2018 print merged into 2018 history; two prints produced two tracker rows). The α crash was found while writing the `no_band` test.
+- **Fix:** the five keys are cold (409 with the `make run` command, OQ-32); the live feed rejects prints older than the latest print or past the grid end; a bond-day keeps one live row and the trackers are rebuilt from the cached calibration; rollback uses an undo stack; an α with no banded rows is refused with 422.
+- **Guard:** `tests/integration/test_api_live.py` (`test_settings_that_need_a_refit_are_refused_not_silently_ignored`, `test_historic_and_future_prints_are_refused`, `test_a_burst_on_one_bond_day_moves_the_tracker_once_per_day`, `test_I18_two_rollbacks_walk_back_through_two_applies`, `test_a_bad_quote_is_rejected_and_too_small_an_alpha_is_refused`).

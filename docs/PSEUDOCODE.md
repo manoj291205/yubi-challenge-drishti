@@ -482,7 +482,7 @@ def walk_forward(md, cfg) → Predictions:
         train = rows with date < start(cal) − embargo             # expanding
         models = model.fit(train)
         scores = conformal.calibrate(predict(cal))
-        tracker = Tracker.init(scores, alpha)
+        tracker = Tracker.init(scores, alpha).carried(previous month's final tracker)   # amended M7, OQ-31
         for row in test sorted by (ts, trade_id):
             pred = predict(row); band_split = band(scores, tracker=None); band_trk = band(scores, tracker)
             record row, pred, band_split, band_trk, B0/B1/B2, cell, step

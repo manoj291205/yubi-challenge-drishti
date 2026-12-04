@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from hypothesis import HealthCheck, settings
 
+from valuation import backtest
 from valuation.baselines import matrix_counts, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import DEFAULT_CONFIG, Settings, load_settings
@@ -65,3 +66,9 @@ def panel(cfg: Settings) -> Panel:
     matrix = matrix_table(hist, cfg)
     counts = matrix_counts(hist, cfg)
     return Panel(market, cal, spreads, hist, rows, base, curves, matrix, counts)
+
+
+@pytest.fixture(scope="session")
+def walk(panel: Panel, cfg: Settings) -> backtest.Predictions:
+    """The walk-forward backtest of the sample market, run once."""
+    return backtest.walk_forward(panel.rows, panel.base, panel.hist.uni.grid, cfg)

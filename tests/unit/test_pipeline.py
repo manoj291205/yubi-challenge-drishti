@@ -53,22 +53,14 @@ def test_run_logs_every_stage_with_its_counts(
         for record in caplog.records
         if record.getMessage() == "stage"
     }
-    assert list(stages) == ["load_data", "curves", "trade_spreads", "features", "holdout_check"]
+    assert list(stages) == [
+        "load_data",
+        "curves",
+        "trade_spreads",
+        "features",
+        "backtest",
+        "snapshot",
+    ]
     assert stages["features"]["rows"] > 7000
-    assert stages["holdout_check"]["test_rows"] > 50
-
-
-def test_the_holdout_check_runs_model_band_and_tiers_on_the_first_backtest_month(
-    panel: object,
-) -> None:
-    from conftest import Panel
-    from valuation.engine import Market
-
-    assert isinstance(panel, Panel)
-    settings = load_settings(DEFAULT_CONFIG, {})
-    book = Market(panel.hist.uni, panel.curves, panel.cal, panel.matrix, panel.counts)
-    scores = pipeline._holdout_check(panel.rows, panel.base, book, settings)
-    assert set(scores) >= {"model", "b0", "b1", "b2", "coverage", "mean_width_bp", "auto", "review"}
-    assert scores["test_rows"] > 50 and scores["calibration_rows"] > 500
-    assert scores["auto"] + scores["review"] + scores["challenge"] == scores["test_rows"]
-    assert 0.5 < scores["coverage"] <= 1.0
+    assert stages["backtest"]["test_rows"] > 1000
+    assert stages["backtest"]["refits"] > 10

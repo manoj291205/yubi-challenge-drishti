@@ -33,12 +33,13 @@ from valuation.features import (
 )
 from valuation.pricing import (
     cashflow_arrays,
+    dirty_from_yield,
     dirty_from_z,
     round_price,
     settlement_date,
     use_payment_dates,
 )
-from valuation.solver import solve_yield
+from valuation.solver import solve_yield, solve_zspread
 
 PERCENT = 100.0
 
@@ -69,7 +70,12 @@ class Calibration:
     trackers: Mapping[float, Tracker]
     observed: tuple[FloatArray, FloatArray, FloatArray, IntArray, IntArray]
 
-    def with_levels(self, s: Settings, extra: Sequence[float] = ()) -> Calibration:
+    def with_levels(
+        self,
+        s: Settings,
+        extra: Sequence[float] = (),
+        carry: Mapping[float, Tracker] | None = None,
+    ) -> Calibration:
         """Rebuild tables and trackers for the configured levels plus `extra`, replaying the
         errors observed since calibration. Reads cached scores only; no refit."""
         levels = tuple(sorted({*s.eval.alphas, s.conformal.alpha, *extra}, reverse=True))
@@ -78,6 +84,8 @@ class Calibration:
         trackers: dict[float, Tracker] = {}
         for alpha, table in tables.items():
             tracker = Tracker.start(self.scores, table, s.conformal.tracker.eta_factor)
+            if carry is not None and alpha in carry:
+                tracker = tracker.carried(carry[alpha])
             keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
             trackers[alpha] = conformal.replay(tracker, keys, low, high, y)[2]
         return Calibration(self.models, self.scores, levels, tables, trackers, self.observed)
@@ -106,15 +114,41 @@ class Calibration:
 
 
 def calibrate(
-    models: model.Models, frame: pd.DataFrame, s: Settings, extra: Sequence[float] = ()
+    models: model.Models,
+    frame: pd.DataFrame,
+    s: Settings,
+    extra: Sequence[float] = (),
+    carry: Mapping[float, Tracker] | None = None,
 ) -> Calibration:
     """Calibrate fitted models on held-out feature rows that carry their outcome `y`."""
     predicted = model.predict(models, frame)
-    rating, stale = _cells(frame, s)
+    return calibrate_cached(
+        models,
+        predicted,
+        (frame["y"] + frame["anchor"]).to_numpy(np.float64),
+        frame,
+        s,
+        extra,
+        carry,
+    )
+
+
+def calibrate_cached(
+    models: model.Models,
+    predicted: model.Prediction,
+    y: FloatArray,
+    frame: pd.DataFrame,
+    s: Settings,
+    extra: Sequence[float] = (),
+    carry: Mapping[float, Tracker] | None = None,
+) -> Calibration:
+    """As `calibrate`, from cached predictions: only the bucketing and quantiles are redone, so
+    a warm config change needs no model call. `frame` needs `rating` and `delta_days`."""
+    rating, stale = cells(frame, s)
     scores = conformal.calibrate(
         predicted.low,
         predicted.high,
-        (frame["y"] + frame["anchor"]).to_numpy(np.float64),
+        y,
         rating,
         stale,
         len(s.conformal.rating_buckets),
@@ -122,10 +156,10 @@ def calibrate(
     )
     empty_f, empty_i = np.zeros(0), np.zeros(0, dtype=np.int64)
     start = Calibration(models, scores, (), {}, {}, (empty_f, empty_f, empty_f, empty_i, empty_i))
-    return start.with_levels(s, extra)
+    return start.with_levels(s, extra, carry)
 
 
-def _cells(frame: pd.DataFrame, s: Settings) -> tuple[IntArray, IntArray]:
+def cells(frame: pd.DataFrame, s: Settings) -> tuple[IntArray, IntArray]:
     rating = frame["rating"].map(rating_bucket_codes(s)).fillna(conformal.UNKNOWN)
     stale = conformal.staleness_bucket(
         frame["delta_days"].to_numpy(np.float64), s.conformal.staleness_edges_days
@@ -141,25 +175,41 @@ def band_quantiles(
     if alpha not in calibration.tables:
         calibration = calibration.with_levels(s, [alpha])
     use_tracker = s.conformal.tracker.enabled
-    q_lo = np.full(len(rating), -np.inf)
-    q_hi = np.full(len(rating), -np.inf)
-    n = np.zeros(len(rating), dtype=np.int64)
-    keys: list[PoolKey] = []
-    for level in sorted((a for a in calibration.levels if a >= alpha), reverse=True):
+    wider = sorted((a for a in calibration.levels if a >= alpha), reverse=True)
+    lows: list[FloatArray] = []
+    highs: list[FloatArray] = []
+    for level in wider:
         table = calibration.tables[level]
-        lo, hi, n_level = table.lookup(rating, stale)
-        level_keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
+        lo, hi, _ = table.lookup(rating, stale)
         if use_tracker:
             tracker = calibration.trackers[level]
+            level_keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
             lo = np.array([tracker.q.get(k, (np.nan, np.nan))[0] for k in level_keys])
             hi = np.array([tracker.q.get(k, (np.nan, np.nan))[1] for k in level_keys])
+        lows.append(lo)
+        highs.append(hi)
+    q_lo, q_hi = nest_levels(lows, highs)
+    table = calibration.tables[alpha]
+    n = table.lookup(rating, stale)[2]
+    keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
+    return q_lo, q_hi, n, keys
+
+
+def nest_levels(
+    lows: Sequence[FloatArray], highs: Sequence[FloatArray]
+) -> tuple[FloatArray, FloatArray]:
+    """Tail quantiles of the last level, widened to at least those of every earlier (wider-alpha)
+    level that has a value; NaN where the last level has none (PSEUDOCODE D-6)."""
+    q_lo = np.full(len(lows[0]), -np.inf)
+    q_hi = np.full(len(lows[0]), -np.inf)
+    for position, (lo, hi) in enumerate(zip(lows, highs, strict=True)):
         both = np.isfinite(lo) & np.isfinite(hi)
-        q_lo = np.where(both, np.maximum(q_lo, lo), np.nan if level == alpha else q_lo)
-        q_hi = np.where(both, np.maximum(q_hi, hi), np.nan if level == alpha else q_hi)
-        n, keys = n_level, level_keys
+        last = position == len(lows) - 1
+        q_lo = np.where(both, np.maximum(q_lo, lo), np.nan if last else q_lo)
+        q_hi = np.where(both, np.maximum(q_hi, hi), np.nan if last else q_hi)
     q_lo[~np.isfinite(q_lo)] = np.nan
     q_hi[~np.isfinite(q_hi)] = np.nan
-    return q_lo, q_hi, n, keys
+    return q_lo, q_hi
 
 
 @dataclass(frozen=True)
@@ -318,7 +368,7 @@ class Labels:
         return f"{self.rating[key[0]]} | {tail}"
 
 
-def _labels(s: Settings) -> Labels:
+def labels_of(s: Settings) -> Labels:
     edges = tuple(s.conformal.staleness_edges_days)
     stale = tuple(
         f"{edges[k]}-{edges[k + 1]}d" if k + 1 < len(edges) else f"{edges[k]}d+"
@@ -340,7 +390,7 @@ def _fan(
     for horizon in s.fan.horizons_days:
         delta = frame["delta_days"] + horizon
         later = frame.assign(delta_days=delta, log_delta_days=np.log1p(delta))
-        rating, stale = _cells(later, s)
+        rating, stale = cells(later, s)
         predicted = model.predict(calibration.models, later)
         q_lo, q_hi, _, _ = band_quantiles(calibration, rating, stale, alpha, s)
         lower, upper = conformal.interval(
@@ -417,12 +467,13 @@ def value_rows(
     s: Settings,
     alpha: float | None = None,
     explain: bool = True,
+    fan: bool = True,
 ) -> list[Valuation]:
     """Value each feature row: median, conformal band, fan, tier, flag and evidence."""
     alpha = s.conformal.alpha if alpha is None else alpha
     frame = frame.reset_index(drop=True)
     book = make_book(frame, market, s)
-    rating, stale = _cells(frame, s)
+    rating, stale = cells(frame, s)
     predicted = model.predict(calibration.models, frame)
     q_lo, q_hi, n_cell, keys = band_quantiles(calibration, rating, stale, alpha, s)
     lower, upper = conformal.interval(predicted.low, predicted.median, predicted.high, q_lo, q_hi)
@@ -431,10 +482,10 @@ def value_rows(
     c_hi, _, y_hi = price_map(book, np.where(has_band, lower, predicted.median), s)
     c_lo, _, y_lo = price_map(book, np.where(has_band, upper, predicted.median), s)
     half_width = np.where(has_band, (c_hi - c_lo) / 2 / clean * BP, np.nan)
-    fans = _fan(frame, calibration, book, s, alpha)
+    fans = _fan(frame, calibration, book, s, alpha) if fan else {}
     implied, gap, judged = priced_like(predicted.median, frame, market, s)
     actual = attributes(frame, market.uni, s)["grade"].to_numpy(np.int64)
-    grades, labels = s.waterfall.grades, _labels(s)
+    grades, labels = s.waterfall.grades, labels_of(s)
     out: list[Valuation] = []
     for i in range(len(frame)):
         row = frame.iloc[i]
@@ -473,7 +524,7 @@ def value_rows(
                 )  # fmt: skip
                 if has_band[i]
                 else None,
-                fan=tuple((h, fans[h][i] if has_band[i] else None) for h in s.fan.horizons_days),
+                fan=tuple((h, fans[h][i] if has_band[i] else None) for h in fans),
                 anchor_bp=float(row["anchor"]),
                 last_spread_bp=float(row["anchor"] - row["index_move"]) if anchored else None,
                 index_move_bp=float(row["index_move"]) if anchored else 0.0,
@@ -497,3 +548,25 @@ def value_rows(
             )
         )
     return out
+
+
+def quote_to_spread(
+    book: Book, s: Settings, clean_price: float | None, yield_pct: float | None
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """z-spread (bp), clean price and yield (percent) of a quote on the book's curve and
+    settlement. A price goes through the z-spread solver; a yield is first priced with
+    `pricing.compounding_per_year` on due dates (OQ-19), so both take one conversion path."""
+    if (clean_price is None) == (yield_pct is None):
+        raise ValueError("give exactly one of clean_price or yield_pct")
+    m = s.pricing.compounding_per_year
+    if yield_pct is not None:
+        dirty = dirty_from_yield(book.t, book.cf, np.array([yield_pct / PERCENT]), m)
+        clean = dirty - book.accrued
+    else:
+        clean = np.array([float(clean_price)])  # type: ignore[arg-type]
+        dirty = clean + book.accrued
+    solved = solve_zspread(book.t, book.cf, book.df, dirty, m, s.solver)
+    if not solved.converged.all():
+        raise ValueError("the quote could not be converted to a z-spread")
+    yield_out = solve_yield(book.t, book.cf, dirty, m, s.solver).x * PERCENT
+    return solved.x * BP, clean, yield_out

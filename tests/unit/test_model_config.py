@@ -73,5 +73,22 @@ def test_bad_conformal_tier_and_fan_values_are_rejected(path: str, value: str) -
 
 def test_reload_classes_follow_the_spec() -> None:
     defs = Settings.model_json_schema()["$defs"]
-    assert defs["ConformalCfg"]["properties"]["rating_buckets"]["reload"] == "warm"
+    assert defs["ConformalCfg"]["properties"]["rating_buckets"]["reload"] == "cold"
     assert defs["ModelCfg"]["properties"]["num_threads"]["reload"] == "cold"
+
+
+def test_move_weight_is_learned_from_training_rows_and_clipped() -> None:
+    import numpy as np
+    import pandas as pd
+
+    from valuation import model
+
+    rng = np.random.default_rng(3)
+    move = rng.normal(0, 20, 500)
+    frame = pd.DataFrame(
+        {"has_anchor": 1, "index_move": move, "y": 0.4 * move + rng.normal(0, 2, 500) - move}
+    )
+    assert model.fitted_move_weight(frame) == pytest.approx(0.4, abs=0.05)
+    assert model.fitted_move_weight(frame.assign(y=-move * 2)) == 0.0  # change = -move
+    assert model.fitted_move_weight(frame.assign(y=move)) == 1.0  # change = 2 * move, clipped
+    assert model.fitted_move_weight(frame.assign(has_anchor=0)) == 1.0  # no information
