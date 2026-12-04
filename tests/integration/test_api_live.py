@@ -131,7 +131,14 @@ def test_errors_use_the_contract_envelope(client: TestClient) -> None:
     assert missing.status_code == 404 and missing.json()["code"] == "not_found"
     cold = client.post("/v1/config/preview", json={"changes": {"market.n_issuers": 5}})
     assert cold.status_code == 409 and cold.json()["code"] == "cold_change"
-    assert "make run YUBI__market__n_issuers=5" in cold.json()["message"]
+    assert (
+        "make run YUBI__market__n_issuers=5 YUBI__data__source=synthetic" in cold.json()["message"]
+    )
+    lot = client.post("/v1/config/apply", json={"changes": {"eligibility.min_lot_cr": 50}}).json()
+    assert (
+        "data__source" not in lot["message"]
+        and "YUBI__eligibility__min_lot_cr=50" in lot["message"]
+    )
     unknown = client.post("/v1/config/apply", json={"changes": {"conformal.nope": 1}})
     assert unknown.status_code == 422 and unknown.json()["code"] == "invalid_input"
     bad = client.post("/v1/config/apply", json={"changes": {"conformal.alpha": 0.9}})

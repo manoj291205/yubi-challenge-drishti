@@ -4,7 +4,7 @@ IMAGE ?= yubi-p2
 
 run:
 	docker build -t $(IMAGE) .
-	docker run --rm -p 8000:8000 $(IMAGE)
+	docker run --rm -p 8000:8000 $(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
 
 local:
 	uv sync --locked

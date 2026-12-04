@@ -494,9 +494,18 @@ class Preview:
     elapsed_ms: float
 
 
+GENERATOR_SECTIONS = frozenset(
+    {"market", "rates", "spreads", "regime", "scenarios", "ratings", "arrivals", "noise"}
+)
+
+
 def _command(changes: Mapping[str, Any]) -> str:
-    settings = " ".join(f"YUBI__{k.replace('.', '__')}={v}" for k, v in changes.items())
-    return f"make run {settings}"
+    """The `make run` line that applies cold changes. Generator settings only take effect when
+    the market is generated rather than read from the committed sample."""
+    pairs = {f"YUBI__{k.replace('.', '__')}": v for k, v in changes.items()}
+    if any(k.split(".")[0] in GENERATOR_SECTIONS for k in changes):
+        pairs.setdefault("YUBI__data__source", "synthetic")
+    return "make run " + " ".join(f"{k}={v}" for k, v in pairs.items())
 
 
 def _checked(snap: Snapshot, changes: Mapping[str, Any]) -> tuple[str, Settings]:
