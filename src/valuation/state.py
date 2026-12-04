@@ -37,6 +37,7 @@ from valuation.features import (
     positions,
 )
 from valuation.market.schema import MarketData
+from valuation.pricing import settlement_date
 from valuation.store import PitStore, TradeSpreads, eligible, rating_events, trade_spreads
 
 logger = logging.getLogger("valuation.state")
@@ -98,6 +99,19 @@ class Ingested:
 
 
 @dataclass(frozen=True)
+class AsOfCache:
+    """Feature rows and model output of every outstanding bond at as_of. They depend only on
+    the history tables, the residual rows and the models, so a hot or warm config change reuses
+    them and re-reads the bands from the calibration."""
+
+    hist: History
+    rows: pd.DataFrame
+    models: model.Models
+    frame: pd.DataFrame
+    predicted: model.Prediction
+
+
+@dataclass(frozen=True)
 class Snapshot:
     settings: Settings
     hash: str
@@ -128,6 +142,7 @@ class Snapshot:
     seen: Mapping[str, Ingested]
     last_ts: datetime
     history: tuple[HistoryEntry, ...]
+    as_of_cache: AsOfCache | None = None
 
 
 _current: Snapshot | None = None
@@ -251,9 +266,10 @@ def resolve_day(snap: Snapshot, requested: date | None) -> date:
 
 
 def alive(snap: Snapshot, day: date) -> list[str]:
+    """Bonds issued by `day` that still have a cash flow after the settlement of a trade on it."""
     bonds = snap.hist.uni.bonds
-    stamp = pd.Timestamp(day)
-    ok = (bonds["maturity_date"] > stamp) & (bonds["issue_date"] <= stamp)
+    settles = pd.Timestamp(settlement_date(day, snap.cal, snap.settings.pricing))
+    ok = (bonds["maturity_date"] > settles) & (bonds["issue_date"] <= pd.Timestamp(day))
     return [str(i) for i in bonds.index[ok]]
 
 
@@ -294,7 +310,26 @@ def value_at(
 def _with_valuations(snap: Snapshot) -> Snapshot:
     """Cache every outstanding bond's valuation at as_of (no fan, no explanation) for the bond
     list, tier counts and the market overview."""
-    valued, frame = value_at(snap, alive(snap, snap.as_of), snap.as_of, explain=False, fan=False)
+    cache = snap.as_of_cache
+    if (
+        cache is not None
+        and cache.hist is snap.hist
+        and cache.rows is snap.rows
+        and cache.models is snap.calibration.models
+    ):
+        frame, predicted = cache.frame, cache.predicted
+    else:
+        frame = features_for(snap, alive(snap, snap.as_of), snap.as_of)
+        predicted = model.predict(snap.calibration.models, frame)
+    valued = engine.value_rows(
+        frame,
+        snap.calibration,
+        snap.mkt,
+        snap.settings,
+        explain=False,
+        fan=False,
+        predicted=predicted,
+    )
     catalog = pd.DataFrame(
         {
             "isin": [v.isin for v in valued],
@@ -311,7 +346,12 @@ def _with_valuations(snap: Snapshot) -> Snapshot:
             "rating_bucket": [v.rating_bucket for v in valued],
         }
     )
-    return replace(snap, valuations={v.isin: v for v in valued}, catalog=catalog)
+    return replace(
+        snap,
+        valuations={v.isin: v for v in valued},
+        catalog=catalog,
+        as_of_cache=AsOfCache(snap.hist, snap.rows, snap.calibration.models, frame, predicted),
+    )
 
 
 def _refresh(snap: Snapshot, isin: str) -> Snapshot:

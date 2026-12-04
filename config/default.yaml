@@ -4,6 +4,7 @@ runtime:
   serve: true
   host: 0.0.0.0
   port: 8000
+  web_dir: src/web/dist
 
 data:
   source: dir
@@ -281,3 +282,23 @@ stylized:
   dispersion_min: 1.1
   chi2_level: 0.01
   chi2_min_expected: 5
+
+bench:
+  p99_guard_ms: 500
+  repeats: 5
+  requests_per_repeat: 40
+  batch_bonds: 500
+  load_clients: 8
+  load_requests_per_client: 25
+  confidence: 0.95
+
+adversary:
+  candidates: 500
+  off_market_fraction: 0.25
+  burst_size: 4
+  burst_shifts: [0.002, 0.001, 0.0005]
+  notional_cr: 25.0
+  small_lot_fraction: 0.2
+  stale_days: 3
+  start_back_minutes: 60
+  timeout_seconds: 60

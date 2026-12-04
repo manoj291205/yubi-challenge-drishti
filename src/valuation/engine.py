@@ -468,13 +468,16 @@ def value_rows(
     alpha: float | None = None,
     explain: bool = True,
     fan: bool = True,
+    predicted: model.Prediction | None = None,
 ) -> list[Valuation]:
-    """Value each feature row: median, conformal band, fan, tier, flag and evidence."""
+    """Value each feature row: median, conformal band, fan, tier, flag and evidence.
+    `predicted` is the model's output for exactly these rows when the caller already has it."""
     alpha = s.conformal.alpha if alpha is None else alpha
     frame = frame.reset_index(drop=True)
     book = make_book(frame, market, s)
     rating, stale = cells(frame, s)
-    predicted = model.predict(calibration.models, frame)
+    if predicted is None:
+        predicted = model.predict(calibration.models, frame)
     q_lo, q_hi, n_cell, keys = band_quantiles(calibration, rating, stale, alpha, s)
     lower, upper = conformal.interval(predicted.low, predicted.median, predicted.high, q_lo, q_hi)
     has_band = np.isfinite(lower)

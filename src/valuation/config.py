@@ -67,6 +67,7 @@ class RuntimeCfg(Section):
     serve: bool = Field(json_schema_extra=_cold())
     host: str = Field(json_schema_extra=_cold())
     port: int = Field(ge=1, le=65535, json_schema_extra=_cold())
+    web_dir: Path = Field(json_schema_extra=_cold())
 
 
 class DataCfg(Section):
@@ -465,6 +466,28 @@ class LiveCfg(Section):
     lookahead_calendar_days: int = Field(ge=1, json_schema_extra=_cold())
 
 
+class AdversaryCfg(Section):
+    candidates: int = Field(ge=1, json_schema_extra=_cold())
+    off_market_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    burst_size: int = Field(ge=2, json_schema_extra=_cold())
+    burst_shifts: tuple[float, ...] = Field(min_length=1, json_schema_extra=_cold())
+    notional_cr: float = Field(gt=0, json_schema_extra=_cold())
+    small_lot_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    stale_days: int = Field(ge=1, json_schema_extra=_cold())
+    start_back_minutes: int = Field(ge=1, json_schema_extra=_cold())
+    timeout_seconds: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class BenchCfg(Section):
+    p99_guard_ms: float = Field(gt=0, json_schema_extra=_cold())
+    repeats: int = Field(ge=5, json_schema_extra=_cold())
+    requests_per_repeat: int = Field(ge=20, json_schema_extra=_cold())
+    batch_bonds: int = Field(ge=1, json_schema_extra=_cold())
+    load_clients: int = Field(ge=1, json_schema_extra=_cold())
+    load_requests_per_client: int = Field(ge=1, json_schema_extra=_cold())
+    confidence: float = Field(gt=0.5, lt=1, json_schema_extra=_cold())
+
+
 class ApiCfg(Section):
     default_page: int = Field(ge=1, json_schema_extra=_cold())
     max_page: int = Field(ge=1, json_schema_extra=_cold())
@@ -517,6 +540,8 @@ class Settings(BaseSettings):
     crisis: CrisisCfg
     live: LiveCfg
     api: ApiCfg
+    bench: BenchCfg
+    adversary: AdversaryCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")
@@ -549,7 +574,8 @@ def env_overrides(env: Mapping[str, str]) -> dict[str, Any]:
     """`YUBI__section__key=value` as a nested dict, plus the DATA_DIR and PORT shortcuts.
 
     YUBI__ values are parsed as YAML scalars so "0.05" becomes a float and "[0, 5]" a list;
-    DATA_DIR stays a plain string and PORT an int.
+    Names are lowercased because Windows upper-cases environment variables; every key is
+    lowercase. DATA_DIR stays a plain string and PORT an int.
     """
     tree: dict[str, Any] = {}
     if env.get("DATA_DIR"):
@@ -558,7 +584,7 @@ def env_overrides(env: Mapping[str, str]) -> dict[str, Any]:
         _set_path(tree, ("runtime", "port"), int(env["PORT"]))
     for name in sorted(env):
         if name.startswith(ENV_PREFIX):
-            parts = tuple(name[len(ENV_PREFIX) :].split("__"))
+            parts = tuple(name[len(ENV_PREFIX) :].lower().split("__"))
             if not all(parts):
                 raise ConfigError(f"malformed env override {name}")
             _set_path(tree, parts, yaml.safe_load(env[name]))

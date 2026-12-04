@@ -123,3 +123,9 @@ def test_data_dir_shortcut_is_a_plain_string() -> None:
 def test_solver_bracket_validators(overrides: dict[str, str], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         load_settings(DEFAULT_CONFIG, overrides)
+
+
+def test_env_override_names_are_case_insensitive_for_windows_environments() -> None:
+    from valuation.config import env_overrides
+
+    assert env_overrides({"YUBI__RUNTIME__WEB_DIR": "x"}) == {"runtime": {"web_dir": "x"}}
