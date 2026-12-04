@@ -14,6 +14,12 @@ jobs:
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           version: 0.13.12
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: cd src/web && npm ci --no-audit --no-fund && npm run build
       - run: uv lock --check
       - run: uv sync --locked
       - run: uv run ruff check src tests
@@ -33,6 +39,33 @@ jobs:
           seconds=$(( $(date +%s) - start ))
           echo "time-run seconds: $seconds"
           test "$seconds" -le 180
+      - name: The container serves the UI and the API
+        run: |
+          docker run -d --name drishti -p 8000:8000 yubi-p2
+          for i in $(seq 1 60); do curl -fs localhost:8000/v1/health && break; sleep 2; done
+          curl -fs localhost:8000/v1/health > /dev/null || { docker logs drishti; exit 1; }
+          curl -fs localhost:8000/ | grep -q 'id="root"'
+          curl -fs localhost:8000/crisis | grep -q 'id="root"'
+          curl -fs localhost:8000/v1/model/info > /dev/null
+          docker rm -f drishti
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
 
   web-scope:
     if: github.ref_name == 'web'
