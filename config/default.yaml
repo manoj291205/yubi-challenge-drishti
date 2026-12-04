@@ -183,6 +183,49 @@ eligibility:
   outlier_window_days: 60
   outlier_min_points: 3
 
+index:
+  window_days: 20
+
+issuer:
+  shrink_k: 10
+
+events:
+  window_days: 30
+
+features:
+  notional_edges_cr: [10, 25, 50]
+
+conformal:
+  rating_buckets:
+    AAA: [AAA]
+    AA: [AA+, AA, AA-]
+    A: [A+, A, A-]
+    BBB and below: [BBB+, BBB, BBB-, BB, B, C, D]
+
+waterfall:
+  same_isin_days: 20
+  grades: [AAA, AA, A, BBB, BB, B, C]
+  maturity_buckets: [2, 4, 7]
+  outlier_day_edges: [15, 30]
+  liquidity_window_days: 63
+  liquid_share: 0.5
+  semi_share: 0.1
+  outlier_bp:
+    liquid: [60, 80, 100]
+    semi: [100, 130, 160]
+    illiquid: [150, 200, 250]
+
+model:
+  quantiles: [0.1, 0.5, 0.9]
+  num_threads: 4
+  lgbm:
+    num_leaves: 15
+    learning_rate: 0.05
+    num_boost_round: 150
+    min_data_in_leaf: 20
+    lambda_l2: 1.0
+    max_bin: 63
+
 stylized:
   traded_fraction_tol: 0.003
   rho_tol: 0.05

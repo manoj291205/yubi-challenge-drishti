@@ -296,6 +296,96 @@ class EligibilityCfg(Section):
     outlier_min_points: int = Field(ge=2, json_schema_extra=_warm())
 
 
+class IndexCfg(Section):
+    window_days: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class IssuerCfg(Section):
+    shrink_k: float = Field(gt=0, json_schema_extra=_cold())
+
+
+class EventsCfg(Section):
+    window_days: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class FeaturesCfg(Section):
+    notional_edges_cr: tuple[float, ...] = Field(json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _edges_increase(self) -> FeaturesCfg:
+        if any(
+            b <= a for a, b in zip(self.notional_edges_cr, self.notional_edges_cr[1:], strict=False)
+        ):
+            raise ValueError("features.notional_edges_cr must increase")
+        return self
+
+
+class ConformalCfg(Section):
+    rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_warm())
+
+    @model_validator(mode="after")
+    def _buckets_partition_the_scale(self) -> ConformalCfg:
+        listed = [name for names in self.rating_buckets.values() for name in names]
+        if sorted(listed) != sorted(RATING_SCALE):
+            raise ValueError("conformal.rating_buckets must list every rating exactly once")
+        return self
+
+
+class WaterfallCfg(Section):
+    same_isin_days: int = Field(ge=1, json_schema_extra=_cold())
+    grades: tuple[str, ...] = Field(json_schema_extra=_cold())
+    maturity_buckets: tuple[float, ...] = Field(json_schema_extra=_cold())
+    outlier_day_edges: tuple[int, ...] = Field(json_schema_extra=_cold())
+    liquidity_window_days: int = Field(ge=1, json_schema_extra=_cold())
+    liquid_share: float = Field(gt=0, le=1, json_schema_extra=_cold())
+    semi_share: float = Field(gt=0, le=1, json_schema_extra=_cold())
+    outlier_bp: dict[Literal["liquid", "semi", "illiquid"], tuple[float, ...]] = Field(
+        json_schema_extra=_cold()
+    )
+
+    @model_validator(mode="after")
+    def _shapes_agree(self) -> WaterfallCfg:
+        if not self.semi_share < self.liquid_share:
+            raise ValueError("waterfall.semi_share must be below waterfall.liquid_share")
+        for name, edges in (
+            ("maturity_buckets", self.maturity_buckets),
+            ("outlier_day_edges", self.outlier_day_edges),
+        ):
+            if any(b <= a for a, b in zip(edges, edges[1:], strict=False)):
+                raise ValueError(f"waterfall.{name} must increase")
+        width = len(self.outlier_day_edges) + 1
+        if set(self.outlier_bp) != {"liquid", "semi", "illiquid"} or any(
+            len(row) != width or any(v <= 0 for v in row) for row in self.outlier_bp.values()
+        ):
+            raise ValueError(
+                "waterfall.outlier_bp needs liquid, semi and illiquid rows of positive values, "
+                "one per residual-maturity bucket"
+            )
+        return self
+
+
+class LgbmCfg(Section):
+    num_leaves: int = Field(ge=2, json_schema_extra=_cold())
+    learning_rate: float = Field(gt=0, le=1, json_schema_extra=_cold())
+    num_boost_round: int = Field(ge=1, json_schema_extra=_cold())
+    min_data_in_leaf: int = Field(ge=1, json_schema_extra=_cold())
+    lambda_l2: float = Field(ge=0, json_schema_extra=_cold())
+    max_bin: int = Field(ge=2, json_schema_extra=_cold())
+
+
+class ModelCfg(Section):
+    quantiles: tuple[float, float, float] = Field(json_schema_extra=_cold())
+    num_threads: int = Field(ge=1, json_schema_extra=_cold())
+    lgbm: LgbmCfg
+
+    @model_validator(mode="after")
+    def _quantiles_are_ordered(self) -> ModelCfg:
+        low, mid, high = self.quantiles
+        if not 0 < low < mid < high < 1:
+            raise ValueError("model.quantiles must be three increasing values in (0, 1)")
+        return self
+
+
 class StylizedCfg(Section):
     traded_fraction_tol: float = Field(gt=0, json_schema_extra=_cold())
     rho_tol: float = Field(gt=0, json_schema_extra=_cold())
@@ -324,6 +414,13 @@ class Settings(BaseSettings):
     noise: NoiseCfg
     curve: CurveCfg
     eligibility: EligibilityCfg
+    index: IndexCfg
+    issuer: IssuerCfg
+    events: EventsCfg
+    features: FeaturesCfg
+    conformal: ConformalCfg
+    waterfall: WaterfallCfg
+    model: ModelCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")
