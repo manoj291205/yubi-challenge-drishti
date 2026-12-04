@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import { fixture } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
 import { TestCard } from "../components/CalibrationKit";
 import { Toast } from "../components/Toast";
-import { getState, setAlpha, updateMeta } from "../state/store";
+import { applyConfigMeta, getState, setAlpha, updateMeta } from "../state/store";
 import { Batch } from "./Batch";
 import { Calibration } from "./Calibration";
 
@@ -74,6 +74,18 @@ describe("Calibration Lab", () => {
     expect(screen.getByText(/Baseline more accurate/)).toBeTruthy();
     expect(screen.getByText("24.6 vs 29.8 bp")).toBeTruthy();
   });
+
+  it("keeps trailing zeroes when comparing point errors", async () => {
+    const recorded = await fixture<Schema["CalibrationSummary"]>("calibration_summary");
+    const summary = { ...recorded, scores: recorded.scores.map((score) =>
+      score.method === "model" ? { ...score, mae_bp: 28 } : score) };
+    vi.stubEnv("VITE_API_MODE", "live");
+    const config = await fixture<Schema["ConfigView"]>("config");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : summary)));
+    renderPage(<Calibration openConfig={() => undefined} />);
+    expect(await screen.findByText("28.0 bp")).toBeTruthy();
+    expect(screen.getAllByText(/^28\.0 vs .* bp$/).length).toBeGreaterThan(0);
+  });
 });
 
 describe("Batch Valuation", () => {
@@ -110,8 +122,11 @@ describe("Batch Valuation", () => {
   it("labels the holding interval at the submitted alpha and makes no NAV coverage promise", async () => {
     const response = await fixture<Schema["BatchResponse"]>("batch_response");
     vi.stubEnv("VITE_API_MODE", "live");
-    const fetchResponse = vi.fn(async (path: string) => Response.json(path === "/v1/valuations/batch"
-      ? response : { items: [], total: 0, meta: response.meta }));
+    updateMeta(response.meta);
+    const fetchResponse = vi.fn<(path: string, init: RequestInit) => Promise<Response>>(async (path) => {
+      const meta = { ...response.meta, config_hash: getState().meta.config_hash };
+      return Response.json(path === "/v1/valuations/batch" ? { ...response, meta } : { items: [], total: 0, meta });
+    });
     vi.stubGlobal("fetch", fetchResponse);
     setAlpha(0.05);
     renderPage(<Batch asOf={response.meta.as_of} />);
@@ -122,6 +137,15 @@ describe("Batch Valuation", () => {
     expect(await screen.findByRole("columnheader", { name: "95% interval" })).toBeTruthy();
     expect(screen.queryByText(/90%/)).toBeNull();
     expect(screen.getByText(/No coverage promise/)).toBeTruthy();
+    act(() => applyConfigMeta({ ...response.meta, config_hash: "restored" }, response.meta.config_hash, 0.1));
+    expect(screen.getByText(/This batch result is stale/)).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "95% interval" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Revalue holdings" }));
+    expect(await screen.findByRole("columnheader", { name: "90% interval" })).toBeTruthy();
+    const requests = fetchResponse.mock.calls.filter(([path]) => path === "/v1/valuations/batch");
+    expect(requests.map(([, init]) => JSON.parse(String(init.body)).alpha)).toEqual([0.05, 0.1]);
+    expect(screen.queryByText(/This batch result is stale/)).toBeNull();
+    act(() => applyConfigMeta(response.meta, "", null));
   });
 });
 

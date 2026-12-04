@@ -1,5 +1,41 @@
 # Frontend AI audit log
 
+## W-27 · Batch results looked current after rollback
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the 95% Batch result stayed on screen with its original interval after config rollback and offered no way to revalue it.
+- Batch compares the response hash with the active hash. The result test and live tour verify the stale notice, hidden old interval label and revaluation with the restored settings.
+
+## W-26 · Replay recovery used the full target
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the UI waited for the full target, while the backend counts recovery at a floor two percentage points lower.
+- Both series use the documented floor for detecting a dip and recovery. A replay with 92% → 93% under a 95% target guards the boundary.
+
+## W-25 · Missing fan horizons disappeared
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that Bond dropped horizons with null bands before passing them to the fan chart.
+- Their positions remain on the axis, with gaps in the band and a visible “no band” note. The Bond test checks both the series values and the note.
+
+## W-24 · Calibration comparisons used mixed visible precision
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that whole-number model errors lost their trailing zero next to decimal baseline errors.
+- The point-error card, score table and DM cards now use one decimal place. A model MAE of 28 displays as 28.0 in the page regression.
+
+## W-23 · The demo quote always appeared inside the band
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit found that the guided quote reused the fair price, which produced a zero-gap verdict.
+- The live example checks a price just above the upper band edge. The Bond test checks the submitted price and the live tour verifies the rich verdict and marker.
+
+## W-22 · Quote copy used the wrong article before A grades
+
+- Date: 4 Dec 2026 IST.
+- The C7 audit observed “a AA bond” in the live quote result.
+- The verdict uses the spoken article for AA, A and A+. A parameterized test also checks that BBB retains “a”.
+
 ## W-21 · Tour recap could stop before recovery was visible
 
 - Date: 4 Dec 2026 IST.

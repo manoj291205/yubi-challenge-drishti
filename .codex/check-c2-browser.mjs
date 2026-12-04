@@ -73,7 +73,7 @@ try {
     for (const [width, height] of [[1366, 768], [1920, 1080]]) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
       await evaluate("document.activeElement?.blur()");
-      if (!name.startsWith("c7-tour-")) await evaluate("window.scrollTo(0, 0)");
+      if (!/^c[78]-tour-/.test(name)) await evaluate("window.scrollTo(0, 0)");
       await delay(200);
       const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       await writeFile(new URL(`${name}-${width}x${height}.png`, directory), Buffer.from(screenshot.data, "base64"));
@@ -204,7 +204,7 @@ try {
     await capture("crisis-shock");
     await evaluate("document.querySelector('input[type=range]').focus()");
     await press("End", "End", 35);
-    await visible("Drishti returns to the promised coverage");
+    await visible("Drishti recovers to within 2 percentage points of the target");
     await visible("110 trades");
     await capture("crisis-recovered");
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -388,12 +388,13 @@ try {
     await capture("live-batch");
     process.stdout.write("C6 live browser checks passed\n");
   }
-  if (milestone === "C7") {
+  if (milestone === "C7" || milestone === "C8") {
+    const prefix = milestone.toLowerCase();
     await send("Page.navigate", { url: appUrl });
     await visible("Traded today");
     await visible("Fixed range:");
     await auditAccessibility("Live Home proof tiles");
-    await capture("c7-home");
+    await capture(`${prefix}-home`);
     await click("Start the tour");
     await visible("Guided demo · 1 of 9");
     const tourUrl = await evaluate("location.href");
@@ -406,25 +407,28 @@ try {
       await auditAccessibility(`Guided demo step ${number}`);
     }
     await step(1);
-    await capture("c7-tour-bond");
+    await capture(`${prefix}-tour-bond`);
     await click("Next");
     await step(2);
     await click("Next");
     await step(3);
-    await click("Check the fair price");
-    await visible("inside the 90% interval");
+    await click("Check a rich quote");
+    await visible("bp rich");
+    assert.equal(await evaluate("Boolean(document.querySelector('.interval-strip__marker--right'))"), true);
+    if (milestone === "C8") await capture("c8-tour-rich");
     await click("Next");
     await step(4);
     await click("Next");
     await step(5);
     await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Apply to all pages' && !node.disabled)"), "tour 95% preview");
-    await capture("c7-tour-config");
+    await capture(`${prefix}-tour-config`);
     await click("Apply to all pages");
     await step(6);
     await visible("We promised 95.0%");
-    await capture("c7-tour-calibration");
+    await capture(`${prefix}-tour-calibration`);
     await click("Next");
     await step(7);
+    await visible("Recovery means rolling coverage gets back to within 2 percentage points of the target.");
     await waitFor(() => evaluate("Boolean(document.querySelector('button[aria-label=Pause]'))"), "live crisis playback");
     await auditReplayFrameRate();
     await click("Next");
@@ -435,17 +439,32 @@ try {
       return recovery?.innerText.includes("Predicted") && !recovery.innerText.includes("counting") &&
         scrubber?.value === scrubber?.max;
     })()`), "completed observed and predicted recovery");
-    await capture("c7-tour-recovery");
+    await capture(`${prefix}-tour-recovery`);
     await click("Next");
     await step(9);
     await visible("Your portfolio is worth");
-    await capture("c7-tour-batch");
+    await capture(`${prefix}-tour-batch`);
     await click("Finish");
     await visible("Tour finished.");
     await click("Undo the 95% change");
     await visible("Restored the previous configuration");
+    await visible("This batch result is stale");
+    assert.equal(await evaluate("[...document.querySelectorAll('.batch-table thead th')].some(th => th.innerText === '95% interval')"), false);
+    if (milestone === "C8") await capture("c8-batch-stale");
+    await click("Revalue holdings");
+    await visible("Your portfolio is worth");
+    await waitFor(() => evaluate("[...document.querySelectorAll('.batch-table thead th')].some(th => th.innerText === '90% interval')"), "revalued holdings at the restored interval");
     assert.equal(await evaluate("new URL(location.href).searchParams.has('tour')"), false);
-    process.stdout.write("C7 complete live guided demo passed\n");
+    if (milestone === "C8") {
+      await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+      await send("Page.navigate", { url: `${appUrl}/bond` });
+      await waitFor(() => evaluate("Boolean(document.querySelector('.price-hero'))"), "bond price with reduced motion");
+      assert.equal(await evaluate("document.querySelector('.price-hero [aria-hidden]') === null"), true, "reduced motion displays the exact price directly");
+      await send("Page.navigate", { url: `${appUrl}/crisis` });
+      await waitFor(() => evaluate("Boolean(document.querySelector('[aria-label=\"Replay position\"]'))"), "static replay scrubber");
+      assert.equal(await evaluate("document.querySelector('button[aria-label=Play]') === null"), true);
+    }
+    process.stdout.write(`${milestone} complete live guided demo passed\n`);
   }
 } finally {
   connection?.close();

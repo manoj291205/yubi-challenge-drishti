@@ -1,5 +1,38 @@
 # Drishti frontend progress
 
+## Web C8 — Owner-requested audit fixes: DONE (pushed web, tag web-c8)
+
+Merged `origin/main` at `62e31fa` into `web`, including M10 Docker and E2E commit `47b21f7` and the ADRs. The C7 audit had no blocking findings. C8 changes are limited to the owner's list.
+
+- Bond quote copy uses “an” before AA, A and A+. The guided example checks a price ₹0.10 above the live upper edge. The QA bond's upper edge was ₹98.11, and the ₹98.21 quote returned 3 bp rich.
+- Calibration consistently shows one decimal place for error comparisons. Missing fan horizons keep their time-axis position and show “no band” alongside the chart.
+- Crisis recovery uses the backend rule of reaching target minus two percentage points after a dip below that floor. Step seven explains this rule.
+- After rollback, Batch identifies the previous result as stale and its bands as previous value ranges. Revaluing submits the same holdings under the restored settings.
+- Charts use a 200 ms transition outside Crisis playback. The headline bond price counts up, with the exact price available to assistive technology. Reduced motion skips both effects.
+
+Checks: clean `npm ci` · lint · typecheck · 95 Vitest tests · production build · 16 Python E2E and hosting tests · live Chromium and axe on the guided flow. Live replay measured 60.3 fps. The browser verified the rich marker, stale Batch state, successful revaluation at 90%, restored config hash and reduced-motion controls. Initial JS is 161.90 KB gzip, or 352.51 KB with the lazy ECharts chunk. The Python tests exercised the merged hosting path. The Docker image itself was not run locally because the Docker daemon was unavailable.
+
+Lighthouse desktop accessibility scored 100 on all five live routes. Performance scores were 99 (Home), 91 (Bond), 90 (Calibration), 89 (Crisis) and 99 (Batch).
+
+Visual review: `screenshots/c8-*.png` at 1366×768 and 1920×1080. The rich quote uses the live bond and the live verdict, and the stale Batch state has a dedicated heading and revaluation action. At 1366×768 the quote verdict is visible above the status bar, with the final flag line below the fold. The live numbers and viewport differences recorded in C7 still apply.
+
+Contract requests: none new. AI bugs logged: W-22 through W-27.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | The main-relative diff contains only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, strict typecheck, Vitest, build, Python E2E and live browser QA passed. |
+| C3 Pins | ✓ | Project dependency versions and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint settings passed with no new suppressions. |
+| C5 W/W2 | ✓ | Uses shared formatting, a real quote request, hash-based stale state and the approved tour anchors. |
+| C6 Contract | ✓ | No generated types or fixtures changed. The tour quote input comes from the live band edge, and the API returns the verdict. |
+| C7 States | ✓ | Existing loading, retry, empty and insufficient states remain covered. Added mixed-horizon and stale-result behavior checks. |
+| C8 Design | ✓ | Compared the affected screens at both sizes. Live values and requested copy, gap and stale-state differences are noted above. |
+| C9 Maintainability | ✓ | Changes reuse the existing formatters, chart wrapper, motion dependency and API hooks. |
+| C10 Reporting | ✓ | Build size, motion checks, QA captures and the local Docker limitation are recorded. |
+
+Audit fixes done: all seven requested C8 items. Ready for the owner's final merge.
+
 ## Web C7 — Live proof tiles and guided demo: DONE (pushed web, tag web-c7)
 
 Fast-forwarded `web` to the owner's integration commit `a19e1fe`. The Home proof tiles read the live calibration summary and crisis replay for empirical coverage, the test trade count, the Diebold–Mariano results including AMFI, and observed, predicted and fixed-range recovery. Each tile links to the page that shows the underlying evidence.

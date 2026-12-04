@@ -14,7 +14,9 @@ function Money({ value, unit = "full" }: { value: string; unit?: "full" | "crore
   return <><span className="rupee">₹</span>{rupees(value, unit).slice(1)}</>;
 }
 
-function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchResponse"]; alpha: number | null; reset: () => void }) {
+function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
+  portfolio: Schema["BatchResponse"]; alpha: number | null; stale: boolean; revalue: () => void; reset: () => void;
+}) {
   const identifiers = portfolio.rows.filter(({ status }) => status !== "unknown_isin").map(({ isin }) => isin);
   const listing = useBondCatalog(undefined, identifiers);
   const [notice, setNotice] = useState("");
@@ -35,9 +37,17 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
   }
   return <>
     <header className="page-heading">
-      <div><p className="eyebrow">Batch valuation</p><h1>Your portfolio is worth {rupees(nav.value_inr, "crore")} today.</h1>
-        <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out.</p></div>
-      <div className="batch-actions"><Button disabled={listing.isFetching} onClick={download}>Export CSV</Button><Button variant="quiet" onClick={reset}>New batch</Button>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
+      <div><p className="eyebrow">Batch valuation</p>
+        <h1>{stale ? `Previous portfolio value was ${rupees(nav.value_inr, "crore")}.` : `Your portfolio is worth ${rupees(nav.value_inr, "crore")} today.`}</h1>
+        <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out.</p>
+        {stale && <p role="status">This batch result is stale. Revalue these holdings using the current configuration.</p>}
+      </div>
+      <div className="batch-actions">
+        {stale && <Button variant="primary" onClick={revalue}>Revalue holdings</Button>}
+        <Button disabled={listing.isFetching} onClick={download}>Export CSV</Button>
+        <Button variant="quiet" onClick={reset}>New batch</Button>
+        {mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
+      </div>
     </header>
     <section className="kpi-strip batch-kpis" aria-label="Portfolio totals" data-tour="batch-kpis">
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
@@ -54,7 +64,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
           <table className="data-table batch-table">
             <caption className="sr-only">Valued holdings</caption>
             <thead><tr><th scope="col">Bond</th><th scope="col">Rating</th><th scope="col">Face</th><th scope="col">Value</th>
-              <th scope="col">{alpha === null ? "Value range" : intervalLabel(1 - alpha)}</th><th scope="col">Tier</th></tr></thead>
+              <th scope="col">{stale ? "Previous value range" : alpha === null ? "Value range" : intervalLabel(1 - alpha)}</th><th scope="col">Tier</th></tr></thead>
             <tbody>{rows.map((row, index) => {
               const bond = bonds.find(({ isin }) => isin === row.isin);
               return <tr key={`${index}:${row.isin}`}>
@@ -86,11 +96,10 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
 }
 
 export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) {
-  const { alpha } = useAppState();
+  const { alpha, meta } = useAppState();
   const [input, setInput] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
   const [fileError, setFileError] = useState("");
-  const [submittedAlpha, setSubmittedAlpha] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const sample = useBatchSample();
   const valuation = useBatchValuation();
@@ -102,7 +111,6 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
     demoStarted.current = true;
     loadSampleHoldings(undefined, { onSuccess: ({ holdings }) => {
       setInput(holdingsCsv(holdings));
-      setSubmittedAlpha(alpha);
       submitValuation({ holdings, date: asOf, alpha });
     } });
   }, [alpha, asOf, demo, loadSampleHoldings, submitValuation]);
@@ -132,9 +140,11 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
       setFileError("Could not read the CSV file. Choose the file again.");
     }
   }
-  if (valuation.data) return <BatchResults portfolio={valuation.data} alpha={submittedAlpha} reset={() => {
-    setInput(""); setOnlyErrors(false); valuation.reset();
-  }} />;
+  if (valuation.data) return <BatchResults portfolio={valuation.data} alpha={valuation.variables?.alpha ?? alpha}
+    stale={valuation.data.meta.config_hash !== meta.config_hash}
+    revalue={() => valuation.mutate(request)} reset={() => {
+      setInput(""); setOnlyErrors(false); valuation.reset();
+    }} />;
   return <>
     <header className="page-heading">
       <div><p className="eyebrow">Batch valuation</p>
@@ -145,7 +155,6 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
     <form className="panel batch-editor" data-tour="batch-input" onSubmit={(event) => {
       event.preventDefault();
       if (disabled) return;
-      setSubmittedAlpha(alpha);
       valuation.mutate(request);
     }}>
       <div className="batch-drop" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {

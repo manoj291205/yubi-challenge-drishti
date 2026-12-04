@@ -1,5 +1,6 @@
 import { Check, CircleHelp, Eye, Flag, Info, TriangleAlert } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useEffect, useId, type ReactNode } from "react";
 import type { Schema } from "../api/hooks";
 import { bp, count, days, intervalLabel, price, range, yieldPct } from "../lib/format";
 import { Button } from "./Button";
@@ -41,6 +42,23 @@ export function IntervalStrip({ low, high, point, marker }: {
   </div>;
 }
 
+function CountedPrice({ value }: { value: string }) {
+  const reduceMotion = useReducedMotion();
+  const target = Number(value);
+  const current = useMotionValue(Math.floor(target));
+  const display = useTransform(current, (amount) => price(amount.toFixed(2)));
+  const exact = price(value);
+  useEffect(() => {
+    if (reduceMotion || !Number.isFinite(target)) return;
+    const countUp = animate(current, target, { duration: 0.2, ease: "easeOut" });
+    return () => countUp.stop();
+  }, [current, reduceMotion, target]);
+  return reduceMotion || !Number.isFinite(target) ? exact : <>
+    <motion.span aria-hidden="true">{display}</motion.span>
+    <span className="sr-only">{exact}</span>
+  </>;
+}
+
 export function PriceHero({ point, band, tier, reason }: {
   point: Schema["Valuation"]["point"];
   band: Schema["Band"] | null;
@@ -50,7 +68,7 @@ export function PriceHero({ point, band, tier, reason }: {
   return (
     <section className="bond-price" data-tour="price-hero">
       <h2 className="eyebrow">Fair price today</h2>
-      <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span>{price(point.clean_price)}</div>
+      <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span><CountedPrice value={point.clean_price} /></div>
       {band ? <p>{intervalLabel(band.level)} <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
       <div className="metric-pair">
         <span>Yield <code>{yieldPct(point.yield_pct)}</code></span>

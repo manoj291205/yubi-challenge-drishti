@@ -77,7 +77,7 @@ export function TestCard({ test, scores }: { test: Schema["TestResult"]; scores:
     <strong>{baseline ? `Beats ${baselineNames[baseline]}` : info?.title ?? test.name}</strong>
     <CoverageStatus good={passed} label={passed ? "Pass" : "Fail"} />
     <p><code>{pValue(test.p_value)}</code> · {baseline ? "Diebold–Mariano" : info?.name}. {meaning}
-      {model && competitor && <> Error <code>{decimal(model.mae_bp)} vs {decimal(competitor.mae_bp)} bp</code>.</>}
+      {model && competitor && <> Error <code>{decimal(model.mae_bp, 1, 1)} vs {decimal(competitor.mae_bp, 1, 1)} bp</code>.</>}
     </p>
   </article>;
 }

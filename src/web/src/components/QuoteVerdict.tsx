@@ -16,6 +16,7 @@ export function QuoteVerdict({ quote }: { quote: QuoteCheck }) {
     no_band: "Not enough comparable trades to judge this quote. Get a second quote.",
   };
   const side = verdict === "rich" ? "right" : verdict === "cheap" ? "left" : "inside";
+  const article = priced_like && /^A{1,2}[+-]?$/.test(priced_like.actual_grade) ? "an" : "a";
 
   return <div role="status">
     {band && verdict !== "no_band" && <IntervalStrip
@@ -30,7 +31,7 @@ export function QuoteVerdict({ quote }: { quote: QuoteCheck }) {
     <p>{messages[verdict]}</p>
     {priced_like?.flag === false && <p>Quote priced-like flag: none.</p>}
     {priced_like?.flag && priced_like.actual_grade !== priced_like.implied_grade && <p>
-      This quote prices a {priced_like.actual_grade} bond like {priced_like.implied_grade}.
+      This quote prices {article} {priced_like.actual_grade} bond like {priced_like.implied_grade}.
     </p>}
   </div>;
 }

@@ -35,8 +35,8 @@ export function seconds(value: number | null): string {
   return value === null ? "—" : `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })} s`;
 }
 
-export function decimal(value: number, maximumFractionDigits = 1): string {
-  return value.toLocaleString("en-IN", { maximumFractionDigits });
+export function decimal(value: number, maximumFractionDigits = 1, minimumFractionDigits = 0): string {
+  return value.toLocaleString("en-IN", { maximumFractionDigits, minimumFractionDigits });
 }
 
 export function pValue(value: number): string {

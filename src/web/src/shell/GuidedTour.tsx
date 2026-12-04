@@ -4,11 +4,11 @@ import { TourStep } from "../components/TourStep";
 export const tourSteps = [
   { path: "/bond", anchor: "price-hero", title: "Fair price today", copy: "One fair price, and a range you can check." },
   { path: "/bond", anchor: "waterfall", title: "Why this price", copy: "See how the market move and model adjustment contribute to the result." },
-  { path: "/bond", anchor: "quote", title: "Is this quote fair?", copy: "Compare a platform quote with the fair interval." },
+  { path: "/bond", anchor: "quote", title: "Is this quote fair?", copy: "Check a quote just above the fair range to see how much you would overpay." },
   { path: "/calibration", anchor: "reliability", title: "Promised vs actual", copy: "Compare promised coverage with observed trades." },
   { path: "/calibration", anchor: "config-preview", title: "Live config", copy: "Compare the preview with the current promise. Apply the preset to see the live numbers update." },
   { path: "/calibration", anchor: "calibration-kpis", title: "Calibration results", copy: "Check the current promise and observed coverage. The status bar shows which configuration produced these numbers." },
-  { path: "/crisis", anchor: "crisis-race", title: "Coverage race", copy: "See how each approach behaves after the shock." },
+  { path: "/crisis", anchor: "crisis-race", title: "Coverage race", copy: "Follow both ranges after the shock. Recovery means rolling coverage gets back to within 2 percentage points of the target." },
   { path: "/crisis", anchor: "recovery", title: "Back to target", copy: "Compare observed recovery with the prediction." },
   { path: "/batch", anchor: "batch-kpis", title: "Portfolio valuation", copy: "See the valuation range and which bonds were left out." },
 ] as const;

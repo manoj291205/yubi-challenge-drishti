@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
@@ -10,10 +10,13 @@ import { Home } from "./Home";
 import { act } from "@testing-library/react";
 import { setAlpha } from "../state/store";
 
-const { requests, queryPaths } = vi.hoisted(() => ({ requests: new Map<string, unknown>(), queryPaths: [] as (string | null)[] }));
+const { requests, queryPaths, checkQuote, setOption } = vi.hoisted(() => ({
+  requests: new Map<string, unknown>(), queryPaths: [] as (string | null)[], checkQuote: vi.fn(), setOption: vi.fn(),
+}));
+vi.mock("../components/chartRuntime", () => ({ init: () => ({ setOption, resize: vi.fn(), dispose: vi.fn() }) }));
 vi.mock("../api/hooks", () => ({
   useBondCatalog: () => ({ data: undefined, isPending: true, error: null, refetch: vi.fn() }),
-  useQuoteCheck: () => ({ mutateAsync: vi.fn() }),
+  useQuoteCheck: () => ({ mutateAsync: checkQuote }),
   useQuoteExamples: () => ({ data: [] }),
   useFixture: (path: string | null) => {
     queryPaths.push(path);
@@ -23,8 +26,8 @@ vi.mock("../api/hooks", () => ({
   },
 }));
 
-beforeEach(() => { requests.clear(); queryPaths.length = 0; setAlpha(null); });
-afterEach(cleanup);
+beforeEach(() => { requests.clear(); queryPaths.length = 0; checkQuote.mockReset(); setOption.mockClear(); setAlpha(null); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 const completed = (fixtureValue: unknown) => ({ data: fixtureValue, isPending: false, error: null, refetch: vi.fn() });
 const noop = vi.fn();
 
@@ -55,6 +58,34 @@ describe("Home state isolation", () => {
 describe("Bond page states", () => {
   const valuationPath = "/bonds/INE9Z3Z07001/valuation";
   const renderBond = (openSearch = noop) => render(<Bond isin="INE9Z3Z07001" asOf="2019-06-28" openSearch={openSearch} />);
+
+  it("checks a price just above the live upper band edge in the tour", async () => {
+    vi.stubEnv("VITE_API_MODE", "live");
+    const valuation = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    requests.set(valuationPath, completed({ ...valuation, band: { ...valuation.band!, clean_price: ["94.81", "99.42"] } }));
+    checkQuote.mockResolvedValue(await fixture<Schema["QuoteCheck"]>("quote_check_rich"));
+    render(<Bond isin="INE9Z3Z07001" asOf="2019-06-28" openSearch={noop} demoQuote />);
+    await userEvent.click(screen.getByRole("button", { name: "Check a rich quote" }));
+    expect(checkQuote).toHaveBeenCalledWith(expect.objectContaining({ clean_price: "99.52" }));
+    expect(await screen.findByText(/38 bp rich/)).toBeTruthy();
+  });
+
+  it("identifies a missing forecast band without hiding the other horizons", async () => {
+    const valuation = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    const fan = valuation.fan.map((horizon) => horizon.horizon_days === 20 ? { ...horizon, band: null } : horizon);
+    requests.set(valuationPath, completed({ ...valuation, fan }));
+    renderBond();
+    expect(screen.getByText("+20 d: no band")).toBeTruthy();
+    expect(screen.getByRole("img", { name: /clean-price bounds/ })).toBeTruthy();
+    await waitFor(() => expect(setOption).toHaveBeenCalledWith(expect.objectContaining({
+      animation: true,
+      xAxis: expect.objectContaining({ data: ["Today", "+5 d", "+20 d", "+60 d"] }),
+      series: expect.arrayContaining([expect.objectContaining({
+        name: "Lower bound",
+        data: [expect.any(Number), expect.any(Number), null, expect.any(Number)],
+      })]),
+    }), expect.anything()));
+  });
 
   it("requests a new valuation when config changes the miss rate", () => {
     renderBond();

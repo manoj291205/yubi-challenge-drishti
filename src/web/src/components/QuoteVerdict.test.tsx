@@ -6,6 +6,17 @@ import { QuoteVerdict } from "./QuoteVerdict";
 import { PricedLikeBadge } from "./Valuation";
 
 describe("fixture-backed quote verdicts", () => {
+  it.each([["AA", "an"], ["A", "an"], ["A+", "an"], ["BBB", "a"]])("uses the spoken article for %s", async (grade, article) => {
+    const recorded = await fixture<Schema["QuoteCheck"]>("quote_check_rich");
+    const quote: Schema["QuoteCheck"] = { ...recorded, priced_like: {
+      actual_grade: grade as NonNullable<Schema["QuoteCheck"]["priced_like"]>["actual_grade"],
+      implied_grade: "BB", gap_grades: 2, flag: true,
+    } };
+    expect(renderToStaticMarkup(<QuoteVerdict quote={quote} />)).toContain(
+      `This quote prices ${article} ${grade} bond like BB.`,
+    );
+  });
+
   it("labels the rich quote's recorded false priced-like flag independently of the bond badge", async () => {
     const recorded = await fixture<Schema["QuoteCheck"]>("quote_check_rich");
     expect(recorded.priced_like?.flag).toBe(false);

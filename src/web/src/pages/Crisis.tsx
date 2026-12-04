@@ -10,18 +10,19 @@ import { count, date, decimal, pct } from "../lib/format";
 
 const speeds = [1, 2, 4] as const;
 const frameMs = 85;
+const recoveryTolerance = 0.02;
 type CoverageSeries = "tracker_coverage" | "split_coverage";
 
-function coverageAfterShock(series: Schema["CrisisPoint"][], key: CoverageSeries, target: number, shock: number) {
+function coverageAfterShock(series: Schema["CrisisPoint"][], key: CoverageSeries, floor: number, shock: number) {
   const firstObservation = series.findIndex((point, index) => index >= shock && point[key] !== null);
-  const dip = series.findIndex((point, index) => index >= shock && point[key] !== null && point[key] < target);
-  const recovery = dip === -1 ? -1 : series.findIndex((point, index) => index > dip && point[key] !== null && point[key] >= target);
+  const dip = series.findIndex((point, index) => index >= shock && point[key] !== null && point[key] < floor);
+  const recovery = dip === -1 ? -1 : series.findIndex((point, index) => index > dip && point[key] !== null && point[key] >= floor);
   return { firstObservation, dip, recovery };
 }
 
 function recoveredTrades(observed: number | null, coverage: ReturnType<typeof coverageAfterShock>, frame: number, last: number) {
-  if (coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1) {
-    return "Did not drop below target";
+  if (observed === null && coverage.firstObservation !== -1 && frame >= coverage.firstObservation && coverage.dip === -1) {
+    return "Stayed within 2 pp of target";
   }
   if (frame < last && (coverage.recovery === -1 || frame < coverage.recovery)) return "counting…";
   return observed === null ? "No recovery recorded" : `${count(observed)} trades`;
@@ -39,19 +40,19 @@ function CrisisReplay({ replay, demo }: { replay: Schema["CrisisReplay"]; demo?:
   const playbackFrame = useRef(frame);
   const displayedFrame = reduceMotion && !demo && seekCount === 0 ? last : Math.min(frame, last);
   const current = series[displayedFrame];
-  const tracker = coverageAfterShock(series, "tracker_coverage", target, shock);
-  const fixed = coverageAfterShock(series, "split_coverage", target, shock);
+  const tracker = coverageAfterShock(series, "tracker_coverage", target - recoveryTolerance, shock);
+  const fixed = coverageAfterShock(series, "split_coverage", target - recoveryTolerance, shock);
   const trackerLow = series.findIndex(({ tracker_coverage }, index) => index >= shock && tracker_coverage === summary.tracker_min_coverage);
   const splitLow = series.findIndex(({ split_coverage }, index) => index >= shock && split_coverage === summary.split_min_coverage);
   const phase = displayedFrame < shock ? "before" : tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? "recovery" : "shock";
   const promised = pct(target);
   const replayTitle = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
-    ? "Drishti returns to the promised coverage."
+    ? "Drishti recovers to within 2 percentage points of the target."
     : fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
   const title = demo === "recovery" ? "How quickly coverage recovered after the shock." : replayTitle;
   const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
-    ? (summary.recovery_trades_observed === null ? "Drishti returned to the target in the replay."
-      : `Drishti is back near target after ${count(summary.recovery_trades_observed)} trades.`)
+    ? (summary.recovery_trades_observed === null ? "Drishti returned to within 2 percentage points of the target in the replay."
+      : `Drishti recovered to within 2 percentage points of the target after ${count(summary.recovery_trades_observed)} trades.`)
     : displayedFrame >= splitLow && splitLow !== -1
       ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
       : "The IL&FS shock hits NBFC spreads.";
@@ -131,7 +132,7 @@ function CrisisReplay({ replay, demo }: { replay: Schema["CrisisReplay"]; demo?:
           <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
           <p>Split conformal</p></div>
         <section className="back-to" data-tour="recovery">
-          <h2 className="eyebrow">Back to {promised} after</h2>
+          <h2 className="eyebrow">Within 2 pp of {promised} after</h2>
           <p>Drishti <span>{recoveredTrades(summary.recovery_trades_observed, tracker, displayedFrame, last)}</span></p>
           <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
           <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last)}</span></p>
