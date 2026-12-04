@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "isin": "INE9Q1A07NN2",
+  "status": "ok",
+  "quote": {
+    "input": "clean_price",
+    "clean_price": "94.2151",
+    "yield_pct": 13.1,
+    "spread_bp": 620.0
+  },
+  "point": {
+    "clean_price": "94.9370",
+    "yield_pct": 12.75,
+    "spread_bp": 585
+  },
+  "band": {
+    "level": 0.9,
+    "spread_bp": [
+      470,
+      735
+    ],
+    "yield_pct": [
+      11.6,
+      14.25
+    ],
+    "clean_price": [
+      "91.8431",
+      "97.4112"
+    ]
+  },
+  "verdict": "inside",
+  "gap_bp": 0.0,
+  "band_position": 0.566,
+  "priced_like": {
+    "actual_grade": "BBB",
+    "implied_grade": "BB",
+    "gap_grades": 1,
+    "flag": true
+  },
+  "tier": "challenge",
+  "tier_reason": "Range \u00b1293 bp of price is too wide. Rated BBB, priced like BB."
+}
