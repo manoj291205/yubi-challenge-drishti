@@ -10,12 +10,14 @@ import time
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import uvicorn
 
 from valuation import log
 from valuation.config import Settings, config_hash, settings_from_env
 from valuation.market.generator import generate
 from valuation.market.schema import MarketData, load_dir
+from valuation.store import daily, eligible, fit_curves, trade_spreads
 
 logger = logging.getLogger("valuation.pipeline")
 
@@ -45,17 +47,32 @@ def load_market(settings: Settings) -> MarketData:
     return load_dir(directory, settings.data)
 
 
+def _stage(name: str, started: float, **fields: int | float) -> float:
+    now = time.perf_counter()
+    log.event(logger, "stage", logging.INFO, name=name, seconds=round(now - started, 3), **fields)
+    return now
+
+
 def run(settings: Settings, out_dir: Path) -> float:
     started = time.perf_counter()
     log.event(logger, "pipeline_start", seed=settings.seed, data_source=settings.data.source)
+    mark = started
     market = load_market(settings)
-    log.event(
-        logger,
-        "stage",
-        name="load_data",
-        seconds=round(time.perf_counter() - started, 3),
-        bonds=len(market.bonds),
-        trades=len(market.trades),
+    mark = _stage("load_data", mark, bonds=len(market.bonds), trades=len(market.trades))
+    cal = market.calendar()
+    curves = fit_curves(market, cal, settings)
+    rmse = np.array([fit.rmse_bp for fit in curves.values()])
+    mark = _stage("curves", mark, days=len(curves), median_rmse_bp=round(float(np.median(rmse)), 3))
+    priced = trade_spreads(market, curves, cal, settings)
+    mask = eligible(priced.spreads, cal, settings)
+    daily_spreads = daily(priced.spreads, mask)
+    mark = _stage(
+        "trade_spreads",
+        mark,
+        trades=len(priced.spreads),
+        rejected=len(priced.rejected),
+        eligible=int(mask.sum()),
+        bond_days=len(daily_spreads),
     )
     seconds = time.perf_counter() - started
     write_manifest(settings, seconds, out_dir)

@@ -68,11 +68,6 @@ def read_holidays(path: Path) -> pd.DataFrame:
     return frame.sort_values("date").reset_index(drop=True)
 
 
-def working_days(start: date, end: date, cal: Calendar) -> list[date]:
-    days = [start + timedelta(days=k) for k in range((end - start).days + 1)]
-    return [d for d in days if cal.is_working(d)]
-
-
 def _base36(value: int, width: int) -> str:
     digits = []
     for _ in range(width):
@@ -238,7 +233,7 @@ def simulate(s: Settings) -> Simulation:
     streams = {name: np.random.default_rng(seq) for name, seq in zip(STREAMS, seeds, strict=True)}
     holidays = read_holidays(mk.holidays_file)
     cal = Calendar(frozenset(date.fromisoformat(d) for d in holidays["date"]))
-    days = working_days(mk.start, mk.end, cal)
+    days = cal.working_days(mk.start, mk.end)
     n_days = len(days)
     day_index = {d: i for i, d in enumerate(days)}
     pay_dates = [use_payment_dates(d, s.pricing) for d in days]

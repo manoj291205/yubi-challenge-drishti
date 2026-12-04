@@ -51,6 +51,10 @@ def _hot() -> dict[str, Any]:
     return {"reload": "hot"}
 
 
+def _warm() -> dict[str, Any]:
+    return {"reload": "warm"}
+
+
 def _cold() -> dict[str, Any]:
     return {"reload": "cold"}
 
@@ -267,6 +271,31 @@ class NoiseCfg(Section):
     outlier_mult: float = Field(ge=1, json_schema_extra=_cold())
 
 
+class CurveCfg(Section):
+    tau_min: float = Field(gt=0, json_schema_extra=_cold())
+    tau_max: float = Field(gt=0, json_schema_extra=_cold())
+    tau_points: int = Field(ge=2, json_schema_extra=_cold())
+    gn_iters: int = Field(ge=1, le=50, json_schema_extra=_cold())
+    ridge: float = Field(ge=0, json_schema_extra=_cold())
+    cond_penalty: float = Field(ge=0, json_schema_extra=_cold())
+    weighting: Literal["inverse_duration"] = Field(json_schema_extra=_cold())
+    min_quotes: int = Field(ge=3, json_schema_extra=_cold())
+    gsec_lookback_days: int = Field(ge=366, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _grid_is_ordered(self) -> CurveCfg:
+        if not self.tau_min < self.tau_max:
+            raise ValueError("curve.tau_min must be below curve.tau_max")
+        return self
+
+
+class EligibilityCfg(Section):
+    min_lot_cr: float = Field(gt=0, json_schema_extra=_warm())
+    outlier_sd: float = Field(gt=0, json_schema_extra=_warm())
+    outlier_window_days: int = Field(ge=1, json_schema_extra=_warm())
+    outlier_min_points: int = Field(ge=2, json_schema_extra=_warm())
+
+
 class StylizedCfg(Section):
     traded_fraction_tol: float = Field(gt=0, json_schema_extra=_cold())
     rho_tol: float = Field(gt=0, json_schema_extra=_cold())
@@ -293,6 +322,8 @@ class Settings(BaseSettings):
     ratings: RatingsCfg
     arrivals: ArrivalsCfg
     noise: NoiseCfg
+    curve: CurveCfg
+    eligibility: EligibilityCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")

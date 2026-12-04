@@ -14,7 +14,6 @@ from numpy.typing import NDArray
 from scipy.stats import chi2
 
 from valuation.config import DEFAULT_RATING, RATING_SCALE, SECTORS, Settings
-from valuation.market.generator import working_days
 from valuation.market.schema import MarketData
 
 
@@ -34,7 +33,7 @@ def _within(name: str, value: float, low: float, high: float) -> Check:
 def _day_grid(md: MarketData) -> NDArray[np.datetime64]:
     """Working days spanned by the G-sec quotes, i.e. the data's own market window."""
     quoted = md.gsec_quotes["date"]
-    days = working_days(quoted.min().date(), quoted.max().date(), md.calendar())
+    days = md.calendar().working_days(quoted.min().date(), quoted.max().date())
     if not days:
         raise ValueError("the G-sec quotes span no working day")
     return np.array(days, dtype="datetime64[D]")

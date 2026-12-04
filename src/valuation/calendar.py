@@ -35,3 +35,12 @@ class Calendar:
         for _ in range(n):
             day = self.next_working(day + timedelta(days=1))
         return day
+
+    def working_days(self, start: date, end: date) -> list[date]:
+        """Every working day in [start, end], oldest first."""
+        span = (end - start).days + 1
+        return [d for d in (start + timedelta(days=k) for k in range(span)) if self.is_working(d)]
+
+    def working_days_between(self, earlier: date, later: date) -> int:
+        """Working days after `earlier` up to and including `later`; 0 when later <= earlier."""
+        return len(self.working_days(earlier + timedelta(days=1), later))

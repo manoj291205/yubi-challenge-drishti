@@ -10,7 +10,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [x] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
 - [x] M2 contract freeze · Fri 08:00–10:00 · `m2-contract` · **I1 10:00**
 - [x] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
-- [ ] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
+- [x] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
 - [ ] CP1 Opus checkpoint · Fri 16:30–17:30
 - [ ] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
 - [ ] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
@@ -62,6 +62,8 @@ I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 - M1 · `m1-pricing-core` · 93 tests (ruff, mypy strict clean, coverage 97.7%) · Opus step audit: FAIL then PASS (NaN solver price, coupon_freq validation, 10k benchmark; logged A-7) · mandate-checker: nothing open at M1 · solver 10k bonds 0.046 s vs scalar Decimal 26.6 s = 581x · pipeline < 1 s
 - M2 · `m2-contract` · 136+ tests, ruff + mypy strict clean · Opus step audit: FAIL, FAIL (error shapes, fixture contradictions; logged A-8), then fixes verified by the new cross-fixture tests (third audit not re-run, the audit items are now tests) · mandate-checker: nothing due open · contract 1.0.0, additive owner-approved fields: BatchResponse.elapsed_ms, CrisisSummary.recovery_trades_split_observed
 - M3 · `m3-market` · 206 tests, ruff + mypy strict clean, coverage 97% · Opus step audit: FAIL, FAIL, then fixes verified by new tests (dispersion/correlation checks that could not fail, contract holes, additive bp dynamics, validate-data crash on judge-style data; logged A-10) · mandate-checker: data/sample to be committed with this tag, I16 tests named, literals moved to config; Docker time-run not measured (daemon down) · generator 5-8 s (budget 15), pipeline load_data 0.14 s · full suite 3.4 min here under coverage on a loaded machine (CI is the reference)
+- M4 · `m4-curve-pit` · 237 tests, ruff + mypy strict clean · CP1 Opus checkpoint covers the audit (no step-auditor for M4) · I4 (on-grid recovery < 0.5 bp price error, DF in (0,1], deterministic) and I5 (strict ASOF equals merge_asof oracle, example and Hypothesis property, shuffle-invariant) pass · curves for 735 days 7.8 s, median fit RMSE 1.18 bp (max 2.43), 15,882 trade spreads 0 rejected, 8,503 eligible · pipeline about 11 s
+
 
 ## Gate reports
 (append each §7 gate report summary)

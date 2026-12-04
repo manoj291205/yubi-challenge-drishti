@@ -166,6 +166,23 @@ noise:
   outlier_share: 0.01
   outlier_mult: 6
 
+curve:
+  tau_min: 0.25
+  tau_max: 15
+  tau_points: 60
+  gn_iters: 3
+  ridge: 0
+  cond_penalty: 0
+  weighting: inverse_duration
+  min_quotes: 4
+  gsec_lookback_days: 400
+
+eligibility:
+  min_lot_cr: 5
+  outlier_sd: 2
+  outlier_window_days: 60
+  outlier_min_points: 3
+
 stylized:
   traded_fraction_tol: 0.003
   rho_tol: 0.05
