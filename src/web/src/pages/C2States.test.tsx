@@ -1,65 +1,91 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { fixture } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
 import { Bond } from "./Bond";
 import { Home } from "./Home";
+import { act } from "@testing-library/react";
+import { setAlpha } from "../state/store";
 
-const { requests } = vi.hoisted(() => ({ requests: new Map<string, unknown>() }));
+const { requests, queryPaths } = vi.hoisted(() => ({ requests: new Map<string, unknown>(), queryPaths: [] as (string | null)[] }));
 vi.mock("../api/hooks", () => ({
   useQuoteCheck: () => ({ mutateAsync: vi.fn() }),
-  useFixture: (path: string | null) => requests.get(path?.split("?")[0] ?? "") ?? {
-    data: undefined, isPending: true, error: null, refetch: vi.fn(),
+  useQuoteExamples: () => ({ data: [] }),
+  useFixture: (path: string | null) => {
+    queryPaths.push(path);
+    return requests.get(path?.split("?")[0] ?? "") ?? {
+      data: undefined, isPending: true, error: null, refetch: vi.fn(),
+    };
   },
 }));
 
-beforeEach(() => requests.clear());
+beforeEach(() => { requests.clear(); queryPaths.length = 0; setAlpha(null); });
+afterEach(cleanup);
 const completed = (fixtureValue: unknown) => ({ data: fixtureValue, isPending: false, error: null, refetch: vi.fn() });
 const noop = vi.fn();
 
 describe("Home state isolation", () => {
-  it("keeps proof loading independent of a failed market query", () => {
-    requests.set("/market/overview", { ...completed(undefined), error: new ApiError("market_failed", "Please retry.", 500) });
-    const markup = renderToStaticMarkup(<Home asOf="" navigate={noop} startTour={noop} />);
-    expect(markup).toContain("Loading coverage");
-    expect(markup).toContain("market_failed · Please retry.");
-    expect(markup).not.toContain("Traded today");
+  it("keeps proof loading independent and retries only the failed market query", async () => {
+    const retryMarket = vi.fn();
+    requests.set("/market/overview", { ...completed(undefined), refetch: retryMarket, error: new ApiError("market_failed", "Please retry.", 500) });
+    render(<Home asOf="" navigate={noop} startTour={noop} />);
+    expect(screen.getByText("Loading coverage")).toBeTruthy();
+    expect(screen.getByText("market_failed · Please retry.")).toBeTruthy();
+    expect(screen.queryByText("Traded today")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retryMarket).toHaveBeenCalledOnce();
   });
   it("offers a sample bond instead of showing a blank market grid", async () => {
     const overview = await fixture<Schema["MarketOverview"]>("market_overview");
     requests.set("/market/overview", completed({ ...overview, spread_heatmap: [] }));
-    const markup = renderToStaticMarkup(<Home asOf="" navigate={noop} startTour={noop} />);
-    expect(markup).toContain("No spreads for this date");
-    expect(markup).not.toContain("G-sec curve today");
+    const navigate = vi.fn();
+    render(<Home asOf="" navigate={navigate} startTour={noop} />);
+    expect(screen.getByText("No spreads for this date")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /G-sec curve today/ })).toBeNull();
+    const sampleActions = screen.getAllByRole("button", { name: "Open a sample bond" });
+    await userEvent.click(sampleActions.at(-1)!);
+    expect(navigate).toHaveBeenCalledWith(`/bond/${overview.top_movers[0]?.isin}`);
   });
 });
 
 describe("Bond page states", () => {
   const valuationPath = "/bonds/INE9Z3Z07001/valuation";
-  const renderBond = () => renderToStaticMarkup(<Bond isin="INE9Z3Z07001" asOf="" openSearch={noop} />);
+  const renderBond = (openSearch = noop) => render(<Bond isin="INE9Z3Z07001" asOf="2019-06-28" openSearch={openSearch} />);
+
+  it("requests a new valuation when config changes the miss rate", () => {
+    renderBond();
+    act(() => setAlpha(0.05));
+    expect(queryPaths).toContain(`${valuationPath}?date=2019-06-28&alpha=0.05`);
+  });
 
   it("shows panel skeletons before the valuation arrives", () => {
-    expect(renderBond()).toContain("Loading fair price today");
-    expect(renderBond()).toContain("Loading why this price");
+    renderBond();
+    expect(screen.getByText("Loading fair price today")).toBeTruthy();
+    expect(screen.getByText("Loading why this price")).toBeTruthy();
   });
   it("shows an error with its code and retry action", () => {
     requests.set(valuationPath, { ...completed(undefined), error: new ApiError("valuation_failed", "Please retry.", 500) });
-    const markup = renderBond();
-    expect(markup).toContain("valuation_failed · Please retry.");
-    expect(markup).toContain("Retry");
+    renderBond();
+    expect(screen.getAllByText("valuation_failed · Please retry.")).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(3);
   });
-  it("distinguishes a missing sample from an endpoint error", () => {
+  it("opens search for a missing sample instead of prompting a retry", async () => {
     requests.set(valuationPath, { ...completed(undefined), error: new ApiError("not_found", "No recorded valuation.", 404) });
-    expect(renderBond()).toContain("Check another bond");
-    expect(renderBond()).not.toContain(">Retry");
+    const openSearch = vi.fn();
+    renderBond(openSearch);
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Check another bond" }));
+    expect(openSearch).toHaveBeenCalledOnce();
   });
   it("shows the known estimate without drawing an interval for insufficient data", async () => {
     requests.set(valuationPath, completed(await fixture<Schema["Valuation"]>("valuation_insufficient")));
-    const markup = renderBond();
-    expect(markup).toContain("No interval: not enough comparable trades.");
-    expect(markup).toContain("No range to show yet");
-    expect(markup).toContain("Challenge");
-    expect(markup).not.toContain("Lower and upper clean-price bounds");
+    renderBond();
+    expect(screen.getByText("No interval: not enough comparable trades.")).toBeTruthy();
+    expect(screen.getByText("No range to show yet")).toBeTruthy();
+    expect(screen.getByText("Challenge")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /clean-price bounds/ })).toBeNull();
   });
 });

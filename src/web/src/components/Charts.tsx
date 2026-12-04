@@ -1,6 +1,37 @@
 import { useEffect, useRef } from "react";
 import type { EChartsOption } from "echarts";
 import { chartColors as colors } from "../theme/echarts";
+import type { Schema } from "../api/hooks";
+import { basisPoints, bp, horizonDays } from "../lib/format";
+
+export function CurveMini({ curve, curve_prev }: Pick<Schema["MarketOverview"], "curve" | "curve_prev">) {
+  if (!curve.points.length && !curve_prev.points.length) return <p>No curve observations are available.</p>;
+  return <Chart label="G-sec curve today and previous observation" option={{
+            grid: { left: 6, right: 42, top: 30, bottom: 22 }, legend: { top: 0 },
+            xAxis: { type: "value", axisLabel: { formatter: "{value}y" }, splitLine: { show: false } },
+            yAxis: { type: "value", position: "right", scale: true, axisLabel: { formatter: "{value}%" } },
+            series: [{ name: "Today", type: "line", showSymbol: false, data: curve.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) },
+              { name: "20 days ago", type: "line", showSymbol: false, color: colors.muted, lineStyle: { type: "dashed" }, data: curve_prev.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) }],
+          }} />;
+}
+
+export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] }) {
+  const series = history;
+  return series?.trades.length ? <Chart label="Historical trades and spread intervals" option={{
+        grid: { left: 6, right: 40, top: 8, bottom: 25 },
+        xAxis: { type: "time", splitLine: { show: false } },
+        yAxis: { type: "value", position: "right", scale: true },
+        series: [
+          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: series.bands.map((band) => [band.date, band.lower_bp]) },
+          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: colors.band }, data: series.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
+          { type: "line", symbol: "none", lineStyle: { color: colors.model }, data: series.bands.map((band) => [band.date, band.median_bp]) },
+          { type: "scatter", data: series.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp], itemStyle: {
+            color: index === series.trades.length - 1 ? colors.coral : trade.eligible ? colors.neutral : colors.panel,
+            borderColor: colors.neutral, borderWidth: trade.eligible ? 0 : 1,
+          } })) },
+        ],
+      }} /> : <p>No recorded trade history for this sample bond.</p>;
+}
 
 export function Chart({ label, option }: { label: string; option: EChartsOption }) {
   const container = useRef<HTMLDivElement>(null);
@@ -31,7 +62,7 @@ export function FanChart({ points, point }: { points: readonly { day: number; lo
   return <Chart label="Lower and upper clean-price bounds by horizon" option={{
     grid: { left: 4, right: 34, top: 12, bottom: 23 },
     tooltip: { trigger: "axis" },
-    xAxis: { type: "category", boundaryGap: false, data: points.map(({ day }) => day === 0 ? "Today" : `+${day} d`), axisTick: { show: false } },
+    xAxis: { type: "category", boundaryGap: false, data: points.map(({ day }) => horizonDays(day)), axisTick: { show: false } },
     yAxis: { type: "value", position: "right", scale: true },
     series: [
       { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ low }) => low) },
@@ -52,7 +83,7 @@ export function WaterfallBar({ steps }: { steps: readonly { label: string; start
     tooltip: { formatter: (params) => {
       const index = Array.isArray(params) ? params[0]?.dataIndex : params.dataIndex;
       const step = index === undefined ? undefined : steps[index];
-      return step ? `${step.start} → ${step.end} bp` : "";
+      return step ? `${bp(step.start)} → ${bp(step.end)}` : "";
     } },
     series: [
       { type: "bar", stack: "spread", stackStrategy: "all", silent: true, itemStyle: { opacity: 0 }, data: steps.map(({ start, end }) => start === 0 ? floor : Math.min(start, end)) },
@@ -80,8 +111,10 @@ export function Heatmap({ cells, onCell }: {
         <thead><tr><th scope="col">Sector</th>{ratings.map((rating) => <th key={rating} scope="col">{rating}</th>)}</tr></thead>
         <tbody>{sectors.map((sector) => <tr key={sector}><th scope="row">{sector}</th>{ratings.map((rating) => {
           const cell = cells.find((entry) => entry.sector === sector && entry.rating === rating);
+          const change = cell?.change === undefined ? "" : basisPoints(cell.change, true);
           return <td key={rating}>{cell ? <button className={cell.spread === max ? "heat-cell heat-cell--widest" : "heat-cell"} style={{ background: `color-mix(in srgb, var(--color-chart-ours) ${8 + (cell.spread - min) / (max - min || 1) * 36}%, var(--color-panel))` }}
-            aria-label={`${sector} ${rating}, ${cell.spread} bp`} onClick={() => onCell(sector, rating)}>{cell.spread}{cell.change !== undefined && <small>{cell.change > 0 ? "+" : ""}{cell.change}</small>}</button> : "—"}</td>;
+            aria-label={`${basisPoints(cell.spread)}${change ? ` ${change}` : ""} (${sector} ${rating}, spread and change in basis points)`}
+            onClick={() => onCell(sector, rating)}>{basisPoints(cell.spread)}{change && <> <small>{change}</small></>}</button> : "—"}</td>;
         })}</tr>)}</tbody>
       </table>
     </div>

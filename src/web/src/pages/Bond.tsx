@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { useFixture, useQuoteCheck, type Schema } from "../api/hooks";
-import { fixture } from "../api/fixtures";
+import { useFixture, useQuoteCheck, useQuoteExamples, type Schema } from "../api/hooks";
 import { Button } from "../components/Button";
-import { Chart, FanChart, WaterfallBar } from "../components/Charts";
+import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
-import { EmptyState, EvidenceList, PricedLikeBadge, TierBadge } from "../components/Valuation";
+import { ContributionList, EmptyState, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
 import { QuoteVerdict } from "../components/QuoteVerdict";
-import { bp, days, intervalLabel, price, range, yieldPct } from "../lib/format";
-import { chartColors } from "../theme/echarts";
+import { bp, days, range, yieldPct } from "../lib/format";
+import { useAppState } from "../state/store";
 
-const featuredBond = "INE9Q1A07NN2";
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
 
 function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
   const quoteCheck = useQuoteCheck();
+  const examples = useQuoteExamples(valuation.bond.isin).data ?? [];
+  const { alpha } = useAppState();
   const [mode, setMode] = useState<"price" | "yield">("yield");
   const [input, setInput] = useState("");
   const [result, setResult] = useState<Schema["QuoteCheck"]>();
@@ -27,7 +27,7 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
     try {
       setResult(await quoteCheck.mutateAsync({
         isin: valuation.bond.isin, date: valuation.meta.as_of,
-        alpha: valuation.band ? 1 - valuation.band.level : undefined,
+        alpha: alpha ?? undefined,
         ...(inputMode === "price" ? { clean_price: String(value) } : { yield_pct: value }),
       }));
     }
@@ -44,14 +44,16 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
       <input aria-label={mode === "price" ? "Quoted price" : "Quoted yield (%)"} inputMode="decimal" disabled={pending} value={input} onChange={(event) => { setInput(event.target.value); setResult(undefined); setError(""); }} />
       <Button variant="primary" type="submit" disabled={pending}>Check</Button>
     </form>
-    {valuation.bond.isin === featuredBond && <div className="quote-examples" aria-label="Sample quotes">
-      {(["rich", "inside", "cheap"] as const).map((verdict) => <Button key={verdict} disabled={pending} onClick={() => {
-        void fixture<Schema["QuoteCheck"]>(`quote_check_${verdict}`).then(({ quote }) => {
-          const inputMode = quote.input === "clean_price" ? "price" : "yield";
-          const amount = inputMode === "price" ? quote.clean_price : String(quote.yield_pct);
-          setMode(inputMode); setInput(amount); void check(Number(amount), inputMode);
-        }).catch(() => setError(unavailable));
-      }}>{verdict[0].toUpperCase() + verdict.slice(1)} example</Button>)}
+    {examples.some(({ verdict }) => verdict !== "no_band") && <div className="quote-examples" aria-label="Sample quotes">
+      {examples.filter(({ verdict }) => verdict !== "no_band").map(({ verdict, quote }) => {
+        const inputMode = quote.input === "clean_price" ? "price" : "yield";
+        const amount = inputMode === "price" ? quote.clean_price : String(quote.yield_pct);
+        return <Button key={verdict} disabled={pending} onClick={() => {
+          setMode(inputMode);
+          setInput(amount);
+          void check(Number(amount), inputMode);
+        }}>{verdict[0].toUpperCase() + verdict.slice(1)} example</Button>;
+      })}
     </div>}
     {error && <p role="alert">{error}</p>}
     {!result && !valuation.band && <p className="quote-result quote-result--no_band">— No band · No range to check against. Get a second quote.</p>}
@@ -65,28 +67,18 @@ function TradeHistory({ isin }: { isin: string }) {
   const fixtureMissing = history.error && "status" in history.error && history.error.status === 404;
   return <section>
     <FixturePanel title="Trades vs past intervals" pending={history.isPending} error={fixtureMissing ? null : history.error} retry={() => void history.refetch()}>
-      {series?.trades.length ? <Chart label="Historical trades and spread intervals" option={{
-        grid: { left: 6, right: 40, top: 8, bottom: 25 },
-        xAxis: { type: "time", splitLine: { show: false } },
-        yAxis: { type: "value", position: "right", scale: true },
-        series: [
-          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: series.bands.map((band) => [band.date, band.lower_bp]) },
-          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: chartColors.band }, data: series.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
-          { type: "line", symbol: "none", lineStyle: { color: chartColors.model }, data: series.bands.map((band) => [band.date, band.median_bp]) },
-          { type: "scatter", data: series.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp], itemStyle: {
-            color: index === series.trades.length - 1 ? chartColors.coral : trade.eligible ? chartColors.neutral : chartColors.panel,
-            borderColor: chartColors.neutral, borderWidth: trade.eligible ? 0 : 1,
-          } })) },
-        ],
-      }} /> : <p>No recorded trade history for this sample bond.</p>}
+      {series ? <TradeHistoryChart history={series} /> : <p>No recorded trade history for this sample bond.</p>}
     </FixturePanel>
   </section>;
 }
 
 export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: string; openSearch: () => void }) {
-  const market = useFixture<"MarketOverview">(isin ? null : `/market/overview?date=${asOf}`);
-  const chosen = isin ?? market.data?.top_movers.find((mover) => mover.isin === featuredBond)?.isin ?? market.data?.top_movers[0]?.isin;
-  const valuation = useFixture<"Valuation">(chosen ? `/bonds/${chosen}/valuation?date=${asOf}` : null, false);
+  const { alpha } = useAppState();
+  const market = useFixture<"MarketOverview">(isin || !asOf ? null : `/market/overview?date=${asOf}`);
+  const chosen = isin ?? market.data?.top_movers[0]?.isin;
+  const valuationParams = new URLSearchParams({ date: asOf });
+  if (alpha !== null) valuationParams.set("alpha", String(alpha));
+  const valuation = useFixture<"Valuation">(chosen && asOf ? `/bonds/${chosen}/valuation?${valuationParams}` : null, false);
   const bondValuation = valuation.data;
   if (!bondValuation) {
     const error = valuation.error ?? market.error;
@@ -115,19 +107,13 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
       <div><Button onClick={openSearch}>Check another bond</Button><span className="sample-tag">Sample data</span></div>
     </header>
     <div className="bond-card card-row">
-      <section className="bond-price" data-tour="price-hero">
-        <h2 className="eyebrow">Fair price today</h2>
-        <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span>{price(point.clean_price)}</div>
-        {band ? <p>{intervalLabel(band.level)} <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
-        <div className="metric-pair"><span>Yield <code>{yieldPct(point.yield_pct)}</code></span><span>Spread <code>{bp(point.spread_bp)}</code></span></div>
-        <TierBadge tier={tier} /><p className="reason">{tier_reason}</p>
-      </section>
+      <PriceHero point={point} band={band} tier={tier} reason={tier_reason} />
       <section className="waterfall-panel" data-tour="waterfall">
         <div className="eyebrow">Why this price</div>
         <h2>{explanation.has_anchor ? "From last trade to fair spread today" : "From comparable bonds to fair spread today"}</h2>
         <WaterfallBar steps={steps} />
         <div className="waterfall-steps">{steps.map((step, index) => <div key={step.label}><strong>{step.label}</strong><code>{bp(step.end - step.start, index === 1 || index === 2)}</code></div>)}</div>
-        <p className="caption">{explanation.contributions.slice(0, 3).map((factor) => `${factor.feature.replaceAll("_", " ")} ${bp(factor.value_bp, true)}`).join(" · ")}</p>
+        <ContributionList contributions={explanation.contributions} />
       </section>
       <section className="evidence-panel" data-tour="evidence">
         <h2 className="eyebrow">What this is based on</h2>

@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const browserPath = process.argv[2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const appUrl = process.argv[3] ?? "http://127.0.0.1:5199";
+const axeSource = await readFile(new URL("../src/web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
 const profile = await mkdtemp(join(tmpdir(), "drishti-browser-"));
 const browser = spawn(browserPath, ["--headless", "--disable-gpu", "--remote-debugging-port=0",
   `--user-data-dir=${profile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
@@ -53,7 +54,7 @@ try {
     return execution.result.value;
   }
   async function visible(copy) {
-    return waitFor(() => evaluate(`document.body.innerText.toLowerCase().includes(${JSON.stringify(copy.toLowerCase())})`), copy);
+    return waitFor(() => evaluate(`document.body?.innerText.toLowerCase().includes(${JSON.stringify(copy.toLowerCase())})`), copy);
   }
   async function press(key, code, windowsVirtualKeyCode, modifiers = 0) {
     for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode, modifiers });
@@ -79,6 +80,15 @@ try {
   }
 
   await send("Page.enable");
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: axeSource });
+  async function auditAccessibility(page) {
+    const audit = await send("Runtime.evaluate", {
+      expression: "axe.run().then(run => run.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))",
+      awaitPromise: true, returnByValue: true,
+    });
+    if (audit.exceptionDetails) throw new Error(audit.exceptionDetails.exception.description);
+    assert.deepEqual(audit.result.value, [], page);
+  }
   await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
   await visible("Fair price today");
   await visible("Priced like BB");
@@ -104,13 +114,22 @@ try {
     await click(button);
     await visible(copy);
     assert.equal(await evaluate(`Boolean(document.querySelector(".interval-strip__marker--${side}"))`), true);
-    if (side === "right") await capture("bond-rich");
+    if (side === "right") {
+      await auditAccessibility("Bond valuation");
+      await capture("bond-rich");
+    }
   }
   await send("Page.navigate", { url: `${appUrl}/bond/INE9Z3Z07001` });
   await visible("No interval: not enough comparable trades.");
   await visible("Priced like: n/a");
   await visible("No band");
+  await click("Price");
+  await evaluate("document.querySelector('[aria-label=\"Quoted price\"]').focus()");
+  await send("Input.insertText", { text: "96.25" });
+  await click("Check");
+  await visible("Not enough comparable trades to judge this quote.");
   assert.equal(await evaluate('Boolean(document.querySelector(".interval-strip__marker"))'), false);
+  await auditAccessibility("Insufficient evidence");
   await capture("insufficient");
   await send("Page.navigate", { url: `${appUrl}/bond/INE9P2E07OB3` });
   await visible("Northgrid Power Corporation");
@@ -119,6 +138,7 @@ try {
   await visible("No sample valuation for INE000X00000");
   await send("Page.navigate", { url: `${appUrl}/` });
   await visible("Traded today");
+  await auditAccessibility("Home");
   await capture("home");
   process.stdout.write("C2 browser checks passed\n");
 } finally {

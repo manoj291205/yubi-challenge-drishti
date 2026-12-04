@@ -1,5 +1,8 @@
 import { Check, Eye, Flag, Info, TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import type { Schema } from "../api/hooks";
+import { bp, count, days, intervalLabel, price, range, yieldPct } from "../lib/format";
+import { Button } from "./Button";
 
 type Tier = "auto" | "review" | "challenge";
 const tiers = {
@@ -38,20 +41,23 @@ export function IntervalStrip({ low, high, point, marker }: {
   </div>;
 }
 
-export function PriceHero({ price, band, yieldPct, tier, reason }: {
-  price: string;
-  band: { low: string; high: string; level: number } | null;
-  yieldPct: string;
+export function PriceHero({ point, band, tier, reason }: {
+  point: Schema["Valuation"]["point"];
+  band: Schema["Band"] | null;
   tier: Tier;
   reason: string;
 }) {
   return (
-    <section className="panel card">
-      <h2>Estimated clean price</h2>
-      <p className="price-value">{price}</p>
-      <p>{band ? <><strong>{band.level}% interval</strong> <code>{band.low} – {band.high}</code></> : "No interval: not enough comparable trades."}</p>
-      <p>Yield <code>{yieldPct}</code></p>
-      <div className="tier-reason"><TierBadge tier={tier} /><span>{reason}</span></div>
+    <section className="bond-price" data-tour="price-hero">
+      <h2 className="eyebrow">Fair price today</h2>
+      <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span>{price(point.clean_price)}</div>
+      {band ? <p>{intervalLabel(band.level)} <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
+      <div className="metric-pair">
+        <span>Yield <code>{yieldPct(point.yield_pct)}</code></span>
+        <span>Spread <code>{bp(point.spread_bp)}</code></span>
+      </div>
+      <TierBadge tier={tier} />
+      <p className="reason">{reason}</p>
     </section>
   );
 }
@@ -63,10 +69,10 @@ export function EvidenceList({ ownTrades, daysSinceTrade, issuerTrades, cellSize
   cellSize: number;
 }) {
   const facts = [
-    ["Own trades", ownTrades],
-    ["Days since trade", daysSinceTrade ?? "Never traded"],
-    ["Issuer trades", issuerTrades],
-    ["Calibration sample", cellSize],
+    ["Own trades", count(ownTrades)],
+    ["Days since trade", daysSinceTrade === null ? "Never traded" : days(daysSinceTrade)],
+    ["Issuer trades", count(issuerTrades)],
+    ["Calibration sample", count(cellSize)],
   ] as const;
   return <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><code>{value}</code></dd></div>)}</dl>;
 }
@@ -75,12 +81,23 @@ export function KpiTile({ label, value, detail }: { label: string; value: string
   return <section className="panel card"><h2>{label}</h2><p className="price-value">{value}</p>{detail && <p>{detail}</p>}</section>;
 }
 
+export function ContributionList({ contributions }: Pick<Schema["Valuation"]["explanation"], "contributions">) {
+  if (!contributions.length) return <p className="caption">No feature contributions recorded.</p>;
+  return <p className="caption">{contributions.slice(0, 3)
+    .map(({ feature, value_bp }) => `${feature.replaceAll("_", " ")} ${bp(value_bp, true)}`)
+    .join(" · ")}</p>;
+}
+
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return <section className="panel empty-state"><h2>{title}</h2><p>{body}</p>{action}</section>;
 }
 
-export function ErrorPanel({ code, message, onRetry }: { code: string; message: string; onRetry?: () => void }) {
-  return <section className="panel error-panel" role="alert"><strong>{code}</strong><p>{message}</p>{onRetry && <button type="button" onClick={onRetry}>Retry</button>}</section>;
+export function ErrorPanel({ title, code, message, onRetry }: { title?: string; code: string; message: string; onRetry?: () => void }) {
+  return <div className="fixture-error" role="alert">
+    {title && <strong>{title}</strong>}
+    <code>{code} · {message}</code>
+    {onRetry && <Button onClick={onRetry}>Retry</Button>}
+  </div>;
 }
 
 export function ProofTile({ title, children, href, onClick }: {

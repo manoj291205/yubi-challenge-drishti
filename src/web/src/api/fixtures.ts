@@ -17,7 +17,7 @@ export async function quoteExamples(isin: string) {
 
 export async function recordedQuote(isin: string, mode: "price" | "yield", amount: number) {
   const examples = await quoteExamples(isin);
-  const result = examples.find(({ quote, verdict }) => verdict === "no_band" ||
+  const result = examples.find(({ quote }) =>
     (mode === "price" && quote.input === "clean_price" && Number(quote.clean_price) === amount) ||
     (mode === "yield" && quote.input === "yield_pct" && quote.yield_pct === amount));
   if (!result) throw new Error("There is no recorded fixture for this quote. Try a sample quote.");

@@ -1,5 +1,36 @@
 # Drishti frontend progress
 
+## Web C2 — Home and Bond Valuation: audit fixes
+
+Published `web-c2` still points to the provisional snapshot `b0138d3`. The results below apply to the follow-up commit.
+
+Built: frozen Home and Bond responses, contract-shaped PriceHero, typed curve/history/contribution components, shared loading/error/empty panels, quote mutation with the current date and alpha, and fixture-only sample controls keyed by ISIN.
+
+Checks: `npm ci`, lint, typecheck, 54 Vitest tests, build, and Chromium interaction and axe checks. Initial JavaScript is about 147 KB gzip. The lazy ECharts chunk is 191 KB gzip.
+
+Contract requests: see `CONTRACT_REQUESTS.md` for missing valuation/history variants and approved mockup gaps.
+
+AI bugs logged: W-2 through W-7.
+
+Rules checklist: ✓ scope under `src/web/` and `.codex/` · ✓ no suppressions or explicit any · ✓ owner-approved exact Testing Library, jsdom and axe dev pins in `package.json` and `package-lock.json` · ✓ ready/loading/error/empty/insufficient states in `pages/` · ✓ status colours and CSS tokens in `styles.css` and `theme/echarts.ts` · ✓ fixture-backed metrics · ✓ behavior tests · ✓ ready and insufficient layouts compared at both viewport sizes.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Frontend diff is restricted to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, Chromium and axe. |
+| C3 Pins | ✓ | Exact test-only pins approved by owner and required by W2.7. |
+| C4 Strictness | ✓ | Strict compiler and lint rules retained. |
+| C5 W/W2 | ✓ | Shared number formatters, current date and alpha in quote requests, hash-keyed refetch test, correct quote marker direction. Later config and tour actions remain in C5/C7. |
+| C6 Contract | ✓ | Generated contract types and frozen fixtures, with absent cases logged. |
+| C7 States | ✓ | Home and Bond state tests, live-mode POST contract test, all four quote verdicts and three Priced-like variants in Chromium, shortcut and Escape checks. |
+| C8 Design | ✓ | Ready and insufficient screenshots in `screenshots/`. Fixture values and spread-bp history differ from the artwork. The quote panel starts with input rather than a precomputed verdict. |
+| C9 Maintainability | ✓ | Reused PriceHero and ErrorPanel, extracted typed local kit, deleted the old checker, hook and preview page, reformatted stylesheet. |
+| C10 Reporting | ✓ | Scope, tests, known visual differences and tag state recorded here. |
+
+Audit fixes done: C2 items 1–8 and C1 items 1–3 for the C2 surface. The remaining C1 kit items (CoverageTable, TestCard and Toast) are assigned to C3.
+
+Next: C3 — Calibration Lab and Batch Valuation.
+
 ## Web C2 — Part C re-audit in progress after `32a5c28`
 
 Published `web-c2` points to `b0138d3`, the pre-audit snapshot. Treat that tag as provisional. The table below applies to the follow-up, with no replacement tag published.

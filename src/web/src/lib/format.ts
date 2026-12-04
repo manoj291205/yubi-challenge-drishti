@@ -15,9 +15,24 @@ export function yieldPct(value: number): string {
 }
 
 export function bp(value: number, signed = false): string {
+  return `${basisPoints(value, signed)} bp`;
+}
+
+export function basisPoints(value: number, signed = false): string {
   const rounded = Math.round(value);
-  if (!signed) return `${rounded} bp`;
-  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)} bp`;
+  return `${rounded > 0 && signed ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}`;
+}
+
+export function count(value: number): string {
+  return value.toLocaleString("en-IN");
+}
+
+export function horizonDays(value: number): string {
+  return value === 0 ? "Today" : `+${count(value)} d`;
+}
+
+export function seconds(value: number | null): string {
+  return value === null ? "—" : `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })} s`;
 }
 
 export function pct(value: number): string {
@@ -31,7 +46,7 @@ export function intervalLabel(level: number): string {
 export function days(value: number | null): string {
   if (value === null) return "never traded";
   if (value === 0) return "today";
-  return `${value} days`;
+  return `${count(value)} ${value === 1 ? "day" : "days"}`;
 }
 
 export function date(value: string): string {

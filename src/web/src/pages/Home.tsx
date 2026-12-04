@@ -2,11 +2,10 @@ import { useState } from "react";
 import { ArrowRight, Play } from "lucide-react";
 import { useFixture } from "../api/hooks";
 import { Button } from "../components/Button";
-import { Chart, Heatmap } from "../components/Charts";
+import { CurveMini, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
-import { bp, date, pct } from "../lib/format";
-import { chartColors } from "../theme/echarts";
+import { bp, count, date, pct } from "../lib/format";
 
 const method = [
   ["Last trade", "Start from the bond’s own last eligible trade."],
@@ -27,7 +26,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   const widest = overview?.spread_heatmap.reduce<NonNullable<typeof overview>["spread_heatmap"][number] | undefined>(
     (current, cell) => current === undefined || cell.spread_bp > current.spread_bp ? cell : current, undefined);
   const dmTests = summary?.tests.filter((test) => /^dm_vs_b[012]$/i.test(test.name)) ?? [];
-  const sample = overview?.top_movers.find((mover) => mover.isin === "INE9Q1A07NN2")?.isin ?? "INE9Q1A07NN2";
+  const sample = overview?.top_movers[0]?.isin;
 
   return <div className="page-grid home-grid">
     <div className="home-left">
@@ -37,7 +36,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
         <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
         <div className="hero-actions">
           <Button variant="primary" onClick={startTour}><Play size={15} /> Start the tour</Button>
-          <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>Open a sample bond <ArrowRight size={15} /></button>
+          {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>Open a sample bond <ArrowRight size={15} /></button>}
         </div>
       </section>
       <section>
@@ -70,16 +69,10 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
             </FixturePanel>
           </div>}
           <div className="hairline" /><h2 className="eyebrow">G-sec curve</h2>
-          <Chart label="G-sec curve today and previous observation" option={{
-            grid: { left: 6, right: 42, top: 30, bottom: 22 }, legend: { top: 0 },
-            xAxis: { type: "value", axisLabel: { formatter: "{value}y" }, splitLine: { show: false } },
-            yAxis: { type: "value", position: "right", scale: true, axisLabel: { formatter: "{value}%" } },
-            series: [{ name: "Today", type: "line", showSymbol: false, data: overview.curve.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) },
-              { name: "20 days ago", type: "line", showSymbol: false, lineStyle: { type: "dashed", color: chartColors.muted }, data: overview.curve_prev.points.map(({ tenor_years, zero_pct }) => [tenor_years, zero_pct]) }],
-          }} />
+          <CurveMini curve={overview.curve} curve_prev={overview.curve_prev} />
           <p className="caption">Curve fit RMSE · {bp(overview.curve.rmse_bp)}</p>
-          <div className="hairline" /><p className="traded"><span className="eyebrow">Traded today</span><strong>{overview.traded_today.toLocaleString("en-IN")}</strong> of {overview.universe_size.toLocaleString("en-IN")} bonds</p>
-        </> : <EmptyState title="No spreads for this date" body="There are no comparable spreads in this market snapshot." action={<Button onClick={() => navigate(`/bond/${sample}`)}>Open a sample bond</Button>} />)}
+          <div className="hairline" /><p className="traded"><span className="eyebrow">Traded today</span><strong>{count(overview.traded_today)}</strong> of {count(overview.universe_size)} bonds</p>
+        </> : <EmptyState title="No spreads for this date" body="There are no comparable spreads in this market snapshot." action={<Button onClick={() => navigate(sample ? `/bond/${sample}` : "/bond")}>{sample ? "Open a sample bond" : "Find a bond"}</Button>} />)}
       </FixturePanel>
     </section>
   </div>;

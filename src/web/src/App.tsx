@@ -6,7 +6,8 @@ import { CrisisWorkspace } from "./components/CrisisWorkspace";
 import { ConfigPanel } from "./components/ConfigPanel";
 import { EmptyState, TierBadge } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
-import { useAppState } from "./state/store";
+import { setAlpha, useAppState } from "./state/store";
+import { date, seconds } from "./lib/format";
 import { useFixture } from "./api/hooks";
 import { Home } from "./pages/Home";
 import { Bond } from "./pages/Bond";
@@ -22,9 +23,12 @@ function StatusBar() {
   const { meta } = useAppState();
   return <footer className="statusbar">
     <span><i className="status-dot" />API <code>{meta.api_mode}</code></span>
-    <span>Config <code>{meta.config_hash}</code></span>
+    <span>Config <button className="tertiary" disabled={meta.config_hash === "—"}
+      aria-label={`Copy config hash ${meta.config_hash}`}
+      onClick={() => void navigator.clipboard.writeText(meta.config_hash)}
+    ><code>{meta.config_hash}</code></button></span>
     <span>As of <code>{meta.as_of}</code></span>
-    <span>Pipeline <code>{meta.pipeline_seconds === null ? "—" : `${meta.pipeline_seconds} s`}</code></span>
+    <span>Pipeline <code>{seconds(meta.pipeline_seconds)}</code></span>
   </footer>;
 }
 
@@ -44,10 +48,15 @@ export function App() {
 
   useFixture<"Health">("/health");
   const { data: model } = useFixture<"ModelInfo">("/model/info");
+  const { data: config } = useFixture<"ConfigView">("/config");
+  const configuredAlpha = config?.fields.find(({ key }) => key === "conformal.alpha")?.value;
   const asOf = url.searchParams.get("asof") ?? model?.meta.as_of ?? "";
   const searchPath = modal === "search" ? `/bonds?${new URLSearchParams({ q: searchTerm, limit: "8" })}` : null;
   const listing = useFixture<"BondList">(searchPath, false);
 
+  useEffect(() => {
+    if (typeof configuredAlpha === "number") setAlpha(configuredAlpha);
+  }, [configuredAlpha]);
   useEffect(() => {
     const pop = () => setUrl(new URL(window.location.href));
     window.addEventListener("popstate", pop);
@@ -154,7 +163,15 @@ export function App() {
         </button>
         <label className="date-picker">
           <CalendarDays size={14} aria-hidden="true" />
-          <input type="date" aria-label="As-of date" value={asOf} max={model?.meta.as_of} onChange={(event) => {
+          <code aria-hidden="true">{asOf ? date(asOf) : "As-of date"}</code>
+          <input type="date" aria-label={asOf ? `As-of date ${date(asOf)}` : "As-of date"} value={asOf} max={model?.meta.as_of}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.currentTarget.showPicker?.();
+              }
+            }}
+            onChange={(event) => {
             const next = new URL(url);
             if (event.target.value) next.searchParams.set("asof", event.target.value);
             else next.searchParams.delete("asof");

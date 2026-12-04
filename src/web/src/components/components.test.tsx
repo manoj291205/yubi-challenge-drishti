@@ -1,13 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CoverageRace, FanChart, Heatmap, ReliabilityChart, WaterfallBar } from "./Charts";
+import { CoverageRace, CurveMini, FanChart, Heatmap, ReliabilityChart, TradeHistoryChart, WaterfallBar } from "./Charts";
+import { fixture } from "../api/fixtures";
+import type { Schema } from "../api/hooks";
 import { BatchWorkspace } from "./BatchWorkspace";
 import { TourStep } from "./TourStep";
-import { DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
+import { ContributionList, DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
 
 describe("valuation components", () => {
   it.each(["auto", "review", "challenge"] as const)("labels the %s tier", (tier) => {
-    expect(renderToStaticMarkup(<TierBadge tier={tier} />)).toContain(`tier--${tier}`);
+    const markup = renderToStaticMarkup(<TierBadge tier={tier} />);
+    expect(markup).toContain(`tier--${tier}`);
+    expect(markup).toContain(`</svg>${tier[0].toUpperCase() + tier.slice(1)}`);
   });
   it("renders priced-like states and quote markers without changing the interval", () => {
     expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={null} />)).toContain("n/a");
@@ -19,15 +23,28 @@ describe("valuation components", () => {
     expect(view).toContain("No bond");
     expect(view).toContain("OFFLINE");
   });
-  it("reports insufficient evidence without inventing an interval", () => {
-    const view = renderToStaticMarkup(<PriceHero price="98.12" band={null} yieldPct="9%" tier="challenge" reason="Sparse trading" />);
+  it("reports insufficient evidence without inventing an interval", async () => {
+    const { point, band } = await fixture<Schema["Valuation"]>("valuation_insufficient");
+    const view = renderToStaticMarkup(<PriceHero point={point} band={band} tier="challenge" reason="Sparse trading" />);
     expect(view).toContain("No interval: not enough comparable trades.");
     expect(view).toContain("Sparse trading");
   });
-  it("displays a supplied interval and its coverage level", () => {
-    const view = renderToStaticMarkup(<PriceHero price="98.12" band={{ low: "97.30", high: "99.20", level: 95 }} yieldPct="9%" tier="review" reason="Manual review" />);
+  it("displays a supplied interval and its coverage level", async () => {
+    const { point, band } = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    if (!band) throw new Error("Expected a recorded interval");
+    const view = renderToStaticMarkup(<PriceHero point={point} band={{ ...band, clean_price: ["97.30", "99.20"], level: 0.95 }} tier="review" reason="Manual review" />);
     expect(view).toContain("95% interval");
     expect(view).toContain("97.30 – 99.20");
+  });
+  it("uses frozen chart points and distinguishes empty chart and contribution responses", async () => {
+    const { curve, curve_prev } = await fixture<Schema["MarketOverview"]>("market_overview");
+    const history = await fixture<Schema["BondHistory"]>("bond_history");
+    expect(renderToStaticMarkup(<CurveMini curve={curve} curve_prev={curve_prev} />)).toContain("G-sec curve today");
+    expect(renderToStaticMarkup(<CurveMini curve={{ ...curve, points: [] }} curve_prev={{ ...curve_prev, points: [] }} />)).toContain("No curve observations");
+    expect(renderToStaticMarkup(<TradeHistoryChart history={history} />)).toContain("Historical trades and spread intervals");
+    expect(renderToStaticMarkup(<TradeHistoryChart history={{ ...history, trades: [] }} />)).toContain("No recorded trade history");
+    expect(renderToStaticMarkup(<ContributionList contributions={[]} />)).toContain("No feature contributions");
+    expect(renderToStaticMarkup(<ContributionList contributions={[{ feature: "rating_gap", value_bp: -12 }]} />)).toContain("rating gap −12 bp");
   });
   it("shows a null trade age as never traded", () => {
     expect(renderToStaticMarkup(<EvidenceList ownTrades={0} daysSinceTrade={null} issuerTrades={5} cellSize={10} />)).toContain("Never traded");

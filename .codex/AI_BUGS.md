@@ -1,5 +1,29 @@
 # Frontend AI audit log
 
+## W-7 · Price hero treated the contract coverage fraction as a percentage
+
+- Date: 4 Dec 2026 IST.
+- The external C1 audit identified that the kit would render a coverage fraction of 0.9 as 0.9%.
+- The Bond page now uses the kit hero with its generated Band type and the shared interval formatter. Kit tests assert the percentage label and absence of an interval for the insufficient fixture.
+
+## W-6 · Unused quote checker mislabeled a price change as basis points
+
+- Date: 4 Dec 2026 IST.
+- The external C2 audit found that the retired checker displayed a difference in clean price as a spread change.
+- Removed the unused checker. C2 page and quote tests use the recorded verdict and gap in basis points for the displayed quote.
+
+## W-5 · Market heatmap labels omitted visible spread changes
+
+- Date: 4 Dec 2026 IST.
+- Axe identified a mismatch between the visible numbers and accessible names. It also identified low contrast on the darkest cell.
+- Each cell now includes the visible numbers in its accessible name and uses the ink token on the color scale. Home's browser audit guards both rules.
+
+## W-4 · Status tints reduced small-text contrast
+
+- Date: 4 Dec 2026 IST.
+- Chromium axe flagged the amber badge and rich verdict at 4.48:1 on the review tint.
+- The labels retain their semantic colours and outlines over the approved panel surface. Chromium axe checks the ready and insufficient evidence scenes.
+
 ## W-3 · Closing search could leave focus in the dialog
 
 - Date: 4 Dec 2026 IST.

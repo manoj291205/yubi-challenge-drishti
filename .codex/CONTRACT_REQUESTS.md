@@ -12,3 +12,4 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 
 - Resolved in `5d0446c`: `POST /quotes/check` has recorded `inside`, `cheap`, `rich`, and `no_band` cases. An unmatched input explains that a recorded response is unavailable.
 - Bond history, `GET /bonds/{isin}/history`: the recorded history belongs to the stale BBB sample. Other known fixtures show the empty history state.
+- Bond Valuation, `GET /bonds/{isin}/valuation`: the first mover in `market_overview.json` has no matching frozen valuation. The default follows the selected or most recently viewed bond, then the first mover. The unavailable mover shows the empty state with bond search.

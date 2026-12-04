@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bp, date, days, pct, price, range, yieldPct } from "./format";
+import { basisPoints, bp, count, date, days, horizonDays, pct, price, range, seconds, yieldPct } from "./format";
 
 describe("display formatting", () => {
   it("keeps decimal display string-safe", () => {
@@ -14,6 +14,13 @@ describe("display formatting", () => {
     expect(bp(-38, true)).toBe("−38 bp");
     expect(days(null)).toBe("never traded");
     expect(days(0)).toBe("today");
+    expect(days(1)).toBe("1 day");
+    expect(basisPoints(-38.1)).toBe("−38");
+    expect(basisPoints(21.8, true)).toBe("+22");
+    expect(horizonDays(20)).toBe("+20 d");
+    expect(count(123456)).toBe("1,23,456");
+    expect(seconds(12.345)).toBe("12.35 s");
+    expect(seconds(null)).toBe("—");
   });
   it("formats ISO dates in the product locale", () => {
     expect(date("2019-06-28")).toBe("28 Jun 2019");
