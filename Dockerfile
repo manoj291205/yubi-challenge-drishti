@@ -16,6 +16,7 @@ COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
 COPY config ./config
+COPY data/sample ./data/sample
 RUN mkdir -p artifacts && chown -R drishti:drishti /app/artifacts
 
 USER drishti

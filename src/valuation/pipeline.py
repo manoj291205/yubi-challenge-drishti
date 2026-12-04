@@ -14,10 +14,13 @@ import uvicorn
 
 from valuation import log
 from valuation.config import Settings, config_hash, settings_from_env
+from valuation.market.generator import generate
+from valuation.market.schema import MarketData, load_dir
 
 logger = logging.getLogger("valuation.pipeline")
 
 ARTIFACTS_DIR = Path("artifacts")
+GENERATED_DIR = Path("data/generated")
 
 
 def write_manifest(settings: Settings, pipeline_seconds: float, out_dir: Path) -> Path:
@@ -33,9 +36,27 @@ def write_manifest(settings: Settings, pipeline_seconds: float, out_dir: Path) -
     return path
 
 
+def load_market(settings: Settings) -> MarketData:
+    """Read data.dir, or generate the synthetic market first when data.source is synthetic."""
+    directory = settings.data.dir
+    if settings.data.source == "synthetic":
+        generate(settings, GENERATED_DIR)
+        directory = GENERATED_DIR
+    return load_dir(directory, settings.data)
+
+
 def run(settings: Settings, out_dir: Path) -> float:
     started = time.perf_counter()
     log.event(logger, "pipeline_start", seed=settings.seed, data_source=settings.data.source)
+    market = load_market(settings)
+    log.event(
+        logger,
+        "stage",
+        name="load_data",
+        seconds=round(time.perf_counter() - started, 3),
+        bonds=len(market.bonds),
+        trades=len(market.trades),
+    )
     seconds = time.perf_counter() - started
     write_manifest(settings, seconds, out_dir)
     log.event(logger, "pipeline_done", seconds=round(seconds, 3))

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -18,6 +20,27 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_CONFIG = Path("config/default.yaml")
 ENV_PREFIX = "YUBI__"
+
+RATING_SCALE = (
+    "AAA",
+    "AA+",
+    "AA",
+    "AA-",
+    "A+",
+    "A",
+    "A-",
+    "BBB+",
+    "BBB",
+    "BBB-",
+    "BB",
+    "B",
+    "C",
+    "D",
+)
+DEFAULT_RATING = RATING_SCALE[-1]
+LIVE_RATINGS = RATING_SCALE[:-1]
+SECTORS = ("PSU", "NBFC", "HFC", "CORP")
+SHARE_SUM_TOL = 1e-9
 
 
 class ConfigError(ValueError):
@@ -45,6 +68,9 @@ class RuntimeCfg(Section):
 class DataCfg(Section):
     source: Literal["dir", "synthetic"] = Field(json_schema_extra=_cold())
     dir: Path = Field(json_schema_extra=_cold())
+    max_coupon_rate: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    max_price: float = Field(gt=0, json_schema_extra=_cold())
+    max_notional_cr: float = Field(gt=0, json_schema_extra=_cold())
 
     @field_serializer("dir")
     def _posix_dir(self, value: Path) -> str:
@@ -77,6 +103,179 @@ class SolverCfg(Section):
         return self
 
 
+def _check_shares(name: str, shares: Mapping[str, float], keys: tuple[str, ...]) -> None:
+    if set(shares) != set(keys):
+        raise ValueError(f"{name} must have exactly the keys {list(keys)}")
+    if any(value < 0 for value in shares.values()) or not math.isclose(
+        sum(shares.values()), 1.0, abs_tol=SHARE_SUM_TOL
+    ):
+        raise ValueError(f"{name} must be non-negative and sum to 1")
+
+
+class MarketCfg(Section):
+    n_issuers: int = Field(ge=1, le=40000, json_schema_extra=_cold())
+    bonds_per_issuer_mean: float = Field(gt=0, json_schema_extra=_cold())
+    start: date = Field(json_schema_extra=_cold())
+    end: date = Field(json_schema_extra=_cold())
+    holidays_file: Path = Field(json_schema_extra=_cold())
+    sector_shares: dict[str, float] = Field(json_schema_extra=_cold())
+    rating_shares: dict[str, float] = Field(json_schema_extra=_cold())
+    tenor_min_years: int = Field(ge=1, json_schema_extra=_cold())
+    tenor_max_years: int = Field(ge=1, json_schema_extra=_cold())
+    semiannual_share: float = Field(ge=0, le=1, json_schema_extra=_cold())
+    coupon_noise_bp: float = Field(ge=0, json_schema_extra=_cold())
+    coupon_step: float = Field(gt=0, json_schema_extra=_cold())
+    issue_lookback_days: int = Field(ge=0, json_schema_extra=_cold())
+    min_residual_days: int = Field(ge=1, json_schema_extra=_cold())
+    min_life_days: int = Field(ge=1, json_schema_extra=_cold())
+    gsec_maturities: list[date] = Field(min_length=3, json_schema_extra=_cold())
+    gsec_coupon_rate: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    session_open_minute: int = Field(ge=0, le=1439, json_schema_extra=_cold())
+    session_close_minute: int = Field(ge=1, le=1440, json_schema_extra=_cold())
+
+    @field_serializer("holidays_file")
+    def _posix_holidays(self, value: Path) -> str:
+        return value.as_posix()
+
+    @model_validator(mode="after")
+    def _consistent(self) -> MarketCfg:
+        if not self.start < self.end:
+            raise ValueError("market.start must be before market.end")
+        if self.tenor_min_years > self.tenor_max_years:
+            raise ValueError("market.tenor_min_years must not exceed tenor_max_years")
+        if not self.session_open_minute < self.session_close_minute:
+            raise ValueError("market session must open before it closes")
+        _check_shares("market.sector_shares", self.sector_shares, SECTORS)
+        _check_shares("market.rating_shares", self.rating_shares, LIVE_RATINGS)
+        return self
+
+
+class RatesCfg(Section):
+    tau_years: float = Field(gt=0, json_schema_extra=_cold())
+    beta_mean: list[float] = Field(min_length=3, max_length=3, json_schema_extra=_cold())
+    ar_phi: list[float] = Field(min_length=3, max_length=3, json_schema_extra=_cold())
+    sigma_bp: list[float] = Field(min_length=3, max_length=3, json_schema_extra=_cold())
+    hump_bp: float = Field(json_schema_extra=_cold())
+    hump_tau_years: float = Field(gt=0, json_schema_extra=_cold())
+    gsec_noise_bp: float = Field(ge=0, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _stationary(self) -> RatesCfg:
+        if any(abs(phi) >= 1 for phi in self.ar_phi):
+            raise ValueError("rates.ar_phi needs |phi| < 1")
+        if any(sigma < 0 for sigma in self.sigma_bp):
+            raise ValueError("rates.sigma_bp must be non-negative")
+        return self
+
+
+class SpreadsCfg(Section):
+    base_bp: dict[str, float] = Field(json_schema_extra=_cold())
+    ou_kappa: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    ou_sigma_bp: float = Field(ge=0, json_schema_extra=_cold())
+    issuer_re_bp: float = Field(ge=0, json_schema_extra=_cold())
+    bond_sd_bp: float = Field(ge=0, json_schema_extra=_cold())
+    tenor_slope_bp: float = Field(json_schema_extra=_cold())
+    tenor_ref_years: float = Field(ge=0, json_schema_extra=_cold())
+    sector_rho: float = Field(ge=0, lt=1, json_schema_extra=_cold())
+    floor_bp: float = Field(gt=0, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _levels_cover_every_live_rating(self) -> SpreadsCfg:
+        if set(self.base_bp) != set(LIVE_RATINGS):
+            raise ValueError(f"spreads.base_bp must have exactly the keys {list(LIVE_RATINGS)}")
+        if any(level <= 0 for level in self.base_bp.values()):
+            raise ValueError("spreads.base_bp must be positive")
+        return self
+
+
+class RegimeCfg(Section):
+    p_enter: float = Field(ge=0, le=1, json_schema_extra=_cold())
+    p_exit: float = Field(gt=0, le=1, json_schema_extra=_cold())
+    spread_mult: float = Field(ge=1, json_schema_extra=_cold())
+    arrival_mult: float = Field(ge=1, json_schema_extra=_cold())
+
+
+class IlfsCfg(Section):
+    start_date: date = Field(json_schema_extra=_cold())
+    ramp_days: int = Field(ge=1, json_schema_extra=_cold())
+    persist_days: int = Field(ge=1, json_schema_extra=_cold())
+    decay_days: int = Field(ge=1, json_schema_extra=_cold())
+    nbfc_mult: float = Field(ge=1, json_schema_extra=_cold())
+    psu_mult: float = Field(ge=1, json_schema_extra=_cold())
+    corp_mult: float = Field(ge=1, json_schema_extra=_cold())
+    gsec_shift_bp: float = Field(json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _ramp_fits_in_plateau(self) -> IlfsCfg:
+        if self.ramp_days > self.persist_days:
+            raise ValueError("scenarios.ilfs.ramp_days must not exceed persist_days")
+        return self
+
+
+class ScenariosCfg(Section):
+    ilfs: IlfsCfg
+
+
+class RatingsCfg(Section):
+    transition_matrix: list[list[float]] = Field(json_schema_extra=_cold())
+    working_days_per_year: int = Field(ge=1, json_schema_extra=_cold())
+    publication_lag_days: int = Field(ge=0, json_schema_extra=_cold())
+    publication_minute: int = Field(ge=0, le=1439, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _is_a_stochastic_matrix_with_absorbing_default(self) -> RatingsCfg:
+        size = len(RATING_SCALE)
+        rows = self.transition_matrix
+        if len(rows) != size or any(len(row) != size for row in rows):
+            raise ValueError(f"ratings.transition_matrix must be {size} x {size}")
+        for row in rows:
+            if any(p < 0 for p in row) or not math.isclose(sum(row), 1.0, abs_tol=SHARE_SUM_TOL):
+                raise ValueError("every transition_matrix row must be >= 0 and sum to 1")
+        if rows[-1][-1] != 1.0:
+            raise ValueError("default (D) must be absorbing")
+        return self
+
+
+class ArrivalsCfg(Section):
+    alpha: float = Field(ge=0, lt=1, json_schema_extra=_cold())
+    beta: float = Field(ge=0, lt=1, json_schema_extra=_cold())
+    traded_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    mu_sigma: float = Field(ge=0, json_schema_extra=_cold())
+    notch_decay: float = Field(ge=0, json_schema_extra=_cold())
+    scale_low: float = Field(gt=0, json_schema_extra=_cold())
+    scale_high: float = Field(gt=0, json_schema_extra=_cold())
+    bisect_iters: int = Field(ge=1, le=200, json_schema_extra=_cold())
+
+    @model_validator(mode="after")
+    def _stationary(self) -> ArrivalsCfg:
+        if self.alpha + self.beta >= 1:
+            raise ValueError("arrivals.alpha + arrivals.beta must be below 1")
+        if self.scale_low >= self.scale_high:
+            raise ValueError("arrivals.scale_low must be below scale_high")
+        return self
+
+
+class NoiseCfg(Section):
+    sigma_bp_at_5cr: float = Field(ge=0, json_schema_extra=_cold())
+    size_exponent: float = Field(ge=0, json_schema_extra=_cold())
+    reference_lot_cr: float = Field(gt=0, json_schema_extra=_cold())
+    size_sigma: float = Field(ge=0, json_schema_extra=_cold())
+    small_lot_share: float = Field(ge=0, le=1, json_schema_extra=_cold())
+    small_lot_min_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    inter_scheme_share: float = Field(ge=0, le=1, json_schema_extra=_cold())
+    outlier_share: float = Field(ge=0, le=1, json_schema_extra=_cold())
+    outlier_mult: float = Field(ge=1, json_schema_extra=_cold())
+
+
+class StylizedCfg(Section):
+    traded_fraction_tol: float = Field(gt=0, json_schema_extra=_cold())
+    rho_tol: float = Field(gt=0, json_schema_extra=_cold())
+    crisis_ratio_rel_tol: float = Field(gt=0, json_schema_extra=_cold())
+    dispersion_min: float = Field(ge=1, json_schema_extra=_cold())
+    chi2_level: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    chi2_min_expected: float = Field(gt=0, json_schema_extra=_cold())
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(frozen=True, extra="forbid")
 
@@ -86,6 +285,15 @@ class Settings(BaseSettings):
     logging: LoggingCfg
     pricing: PricingCfg
     solver: SolverCfg
+    market: MarketCfg
+    rates: RatesCfg
+    spreads: SpreadsCfg
+    regime: RegimeCfg
+    scenarios: ScenariosCfg
+    ratings: RatingsCfg
+    arrivals: ArrivalsCfg
+    noise: NoiseCfg
+    stylized: StylizedCfg
 
     @model_validator(mode="after")
     def _bracket_keeps_prices_defined(self) -> Settings:

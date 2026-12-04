@@ -67,3 +67,20 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus step audit of M2 (two rounds), which cross-read fixtures against each other and probed the live error bodies.
 - **Fix:** the fixture generator derives half-widths, recovery counts and cell labels from the same numbers; error handlers return the contract `Error`.
 - **Guard:** the cross-fixture tests in `tests/integration/test_contract.py` (fan h0, tier thresholds, history vs evidence, covered flag, crisis recovery from the series, insufficient-cell merge, error shapes).
+
+## A-9 · Generator draft: G-secs issued after their own quotes, wrong ramp index, invalid log JSON, naive timestamps accepted
+- **Date:** 4 Dec 2026, M3
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) the first generator run crashed with "settlement before the issue date": G-secs were issued `maturity - 10y`, so the 2035 bond did not exist yet in 2017; (2) the stylized crisis check indexed the end of the ramp as `first + argmax(profile >= 1)` on an array that already started at day 0, so it read past the end; (3) `make validate-data` logged `Infinity` for an unbounded band, which is not valid JSON; (4) the data contract accepted `2019-03-04 11:30` as an IST timestamp although the contract requires an explicit offset.
+- **Caught by:** running the generator and the checks end to end before writing tests (1, 2, 3) and by the I16 parametrised test for a timestamp without an offset (4).
+- **Fix:** G-secs are issued before the market starts; the ramp end is `first + ramp_days`; unbounded bands log as null; timestamps need an offset.
+- **Guard:** `tests/integration/test_sample_data.py` (stylized facts, sample byte-identity), `tests/unit/test_market_schema.py::test_bad_values_raise_with_the_offending_column`.
+
+## A-10 · Stylized-fact checks that could not fail, and a contract with holes
+- **Date:** 4 Dec 2026, M3
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the first dispersion check pooled variance over all bonds, so the spread in intensity between bonds alone gave an index above 1 and a plain Poisson market (alpha = beta = 0) passed. The sector-correlation check rebuilt the generator's own innovations from its OU series and returned rho by construction (rho = 0.2 gave 0.19 against 0.2). The data contract accepted a percent coupon ("8.00"), a price of 9999, one issuer in two sectors, two ratings at one timestamp, an unrated issuer and empty tables, and an empty bonds table crashed with a raw `TypeError`. The first generator also used multiplicative log-spread dynamics where §3.5 specifies additive bp.
+- **Caught by:** the Opus step audit of M3, which re-ran the checks with a plain Poisson market and with other rho values and probed `load_dir` with malformed folders.
+- **Fix:** dispersion is measured around each bond's own mean; the correlation is taken on daily fair-spread changes outside the shock window, rating changes and regime flips; the contract rejects each case above with file, row and column; spreads are additive in bp.
+- **Also found by the re-audit:** `make validate-data` crashed with a raw `TypeError` on a folder with no defaulted issuer, and with an `IndexError` on trades outside the configured market window, because the first rewrite ran the file checks on `data.dir` against a grid from the config instead of the data.
+- **Guard:** `tests/integration/test_sample_data.py::test_a_plain_poisson_market_fails_the_dispersion_check`, `::test_a_wrong_rho_fails_the_sector_correlation_check`, `tests/unit/test_market_schema.py::test_I16_*`, `::test_stylized_checks_run_on_a_hand_made_folder_without_raising`.

@@ -8,6 +8,9 @@ runtime:
 data:
   source: dir
   dir: data/sample
+  max_coupon_rate: 0.5
+  max_price: 500
+  max_notional_cr: 100000
 
 logging:
   format: json
@@ -25,3 +28,148 @@ solver:
   hi: 1.0
   price_tol: 1.0e-10
   max_iter: 50
+
+market:
+  n_issuers: 400
+  bonds_per_issuer_mean: 4.6
+  start: 2017-01-02
+  end: 2019-12-31
+  holidays_file: data/sample/holidays.csv
+  sector_shares: {PSU: 0.25, NBFC: 0.30, HFC: 0.10, CORP: 0.35}
+  rating_shares:
+    AAA: 0.20
+    AA+: 0.09
+    AA: 0.12
+    AA-: 0.10
+    A+: 0.08
+    A: 0.08
+    A-: 0.07
+    BBB+: 0.07
+    BBB: 0.07
+    BBB-: 0.05
+    BB: 0.04
+    B: 0.02
+    C: 0.01
+  tenor_min_years: 1
+  tenor_max_years: 10
+  semiannual_share: 0.4
+  coupon_noise_bp: 15
+  coupon_step: 0.0005
+  issue_lookback_days: 1095
+  min_residual_days: 30
+  min_life_days: 60
+  gsec_maturities:
+    - 2018-06-15
+    - 2019-03-15
+    - 2019-12-15
+    - 2020-06-15
+    - 2021-03-15
+    - 2022-09-15
+    - 2023-12-15
+    - 2025-06-15
+    - 2027-03-15
+    - 2029-09-15
+    - 2032-06-15
+    - 2035-12-15
+  gsec_coupon_rate: 0.07
+  session_open_minute: 600
+  session_close_minute: 930
+
+rates:
+  tau_years: 1.37
+  beta_mean: [0.075, -0.02, -0.01]
+  ar_phi: [0.995, 0.99, 0.98]
+  sigma_bp: [3.0, 3.0, 4.0]
+  hump_bp: 12
+  hump_tau_years: 6.0
+  gsec_noise_bp: 1.5
+
+spreads:
+  base_bp:
+    AAA: 50
+    AA+: 100
+    AA: 140
+    AA-: 185
+    A+: 235
+    A: 300
+    A-: 370
+    BBB+: 440
+    BBB: 500
+    BBB-: 600
+    BB: 800
+    B: 1200
+    C: 2000
+  ou_kappa: 0.02
+  ou_sigma_bp: 2.5
+  issuer_re_bp: 20
+  bond_sd_bp: 8
+  tenor_slope_bp: 5
+  tenor_ref_years: 5
+  sector_rho: 0.45
+  floor_bp: 5
+
+regime:
+  p_enter: 0.004
+  p_exit: 0.05
+  spread_mult: 1.1
+  arrival_mult: 1.5
+
+scenarios:
+  ilfs:
+    start_date: 2018-09-21
+    ramp_days: 40
+    persist_days: 250
+    decay_days: 60
+    nbfc_mult: 2.0
+    psu_mult: 1.0
+    corp_mult: 1.3
+    gsec_shift_bp: -50
+
+ratings:
+  working_days_per_year: 252
+  publication_lag_days: 0
+  publication_minute: 1080
+  transition_matrix:
+      - [0.955, 0.04, 0.005, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      - [0.03, 0.902, 0.06, 0.008, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0.03, 0.8898, 0.07, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0.0002]
+      - [0, 0, 0.03, 0.8775, 0.08, 0.012, 0, 0, 0, 0, 0, 0, 0, 0.0005]
+      - [0, 0, 0, 0.03, 0.864, 0.09, 0.015, 0, 0, 0, 0, 0, 0, 0.001]
+      - [0, 0, 0, 0, 0.03, 0.848, 0.1, 0.02, 0, 0, 0, 0, 0, 0.002]
+      - [0, 0, 0, 0, 0, 0.03, 0.847, 0.1, 0.02, 0, 0, 0, 0, 0.003]
+      - [0, 0, 0, 0, 0, 0, 0.03, 0.84, 0.1, 0.025, 0, 0, 0, 0.005]
+      - [0, 0, 0, 0, 0, 0, 0, 0.03, 0.822, 0.11, 0.03, 0, 0, 0.008]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.798, 0.12, 0.04, 0, 0.012]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.76, 0.13, 0.05, 0.03]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.69, 0.15, 0.13]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.72, 0.25]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+
+arrivals:
+  alpha: 0.3
+  beta: 0.5
+  traded_fraction: 0.015
+  mu_sigma: 1.6
+  notch_decay: 0.08
+  scale_low: 1.0e-6
+  scale_high: 1.0e+3
+  bisect_iters: 22
+
+noise:
+  sigma_bp_at_5cr: 8
+  size_exponent: 0.3
+  reference_lot_cr: 5
+  size_sigma: 0.9
+  small_lot_share: 0.35
+  small_lot_min_fraction: 0.05
+  inter_scheme_share: 0.08
+  outlier_share: 0.01
+  outlier_mult: 6
+
+stylized:
+  traded_fraction_tol: 0.003
+  rho_tol: 0.05
+  crisis_ratio_rel_tol: 0.25
+  dispersion_min: 1.1
+  chi2_level: 0.01
+  chi2_min_expected: 5

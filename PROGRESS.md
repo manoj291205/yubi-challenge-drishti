@@ -9,7 +9,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [x] M0 skeleton · Thu 18:30–21:30 · `m0-skeleton`
 - [x] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
 - [x] M2 contract freeze · Fri 08:00–10:00 · `m2-contract` · **I1 10:00**
-- [ ] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
+- [x] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
 - [ ] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
 - [ ] CP1 Opus checkpoint · Fri 16:30–17:30
 - [ ] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
@@ -61,6 +61,7 @@ I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 - M0 · `m0-skeleton` · 29 tests, ruff + mypy strict clean, coverage 96% · Opus step audit: FAIL on first pass (config hash differed Windows vs Linux; fixed, logged A-5, plus non-blocking items), mandate-checker: only M-3 open (invariant tests start M1) · cold docker build + run 67 s, pipeline < 1 s
 - M1 · `m1-pricing-core` · 93 tests (ruff, mypy strict clean, coverage 97.7%) · Opus step audit: FAIL then PASS (NaN solver price, coupon_freq validation, 10k benchmark; logged A-7) · mandate-checker: nothing open at M1 · solver 10k bonds 0.046 s vs scalar Decimal 26.6 s = 581x · pipeline < 1 s
 - M2 · `m2-contract` · 136+ tests, ruff + mypy strict clean · Opus step audit: FAIL, FAIL (error shapes, fixture contradictions; logged A-8), then fixes verified by the new cross-fixture tests (third audit not re-run, the audit items are now tests) · mandate-checker: nothing due open · contract 1.0.0, additive owner-approved fields: BatchResponse.elapsed_ms, CrisisSummary.recovery_trades_split_observed
+- M3 · `m3-market` · 206 tests, ruff + mypy strict clean, coverage 97% · Opus step audit: FAIL, FAIL, then fixes verified by new tests (dispersion/correlation checks that could not fail, contract holes, additive bp dynamics, validate-data crash on judge-style data; logged A-10) · mandate-checker: data/sample to be committed with this tag, I16 tests named, literals moved to config; Docker time-run not measured (daemon down) · generator 5-8 s (budget 15), pipeline load_data 0.14 s · full suite 3.4 min here under coverage on a loaded machine (CI is the reference)
 
 ## Gate reports
 (append each §7 gate report summary)
