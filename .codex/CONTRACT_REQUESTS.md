@@ -18,3 +18,7 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 
 - Calibration Lab, `POST /config/preview`: one frozen preview covers the 95% preset. Other slider selections show an unavailable preview with Retry. The test period start is absent from `CalibrationSummary`, so the page shows the frozen as-of date and backtest sample size.
 - Batch, `POST /valuations/batch`: the frozen result covers the sample request. Other portfolios show a recoverable unavailable error in fixtures mode. Result rows provide holding value and value bounds. The table labels them as values and uses the bond-list fixture for issuer and rating.
+
+## C4 fixture coverage
+
+- Crisis Replay, `GET /crisis/replay`: frames are dated aggregate observations. They do not contain the total number of trades since the shock, nor the spread jump shown in the mockup. Show the recorded observed and predicted recovery counts and mark the per-frame count unavailable. Locate recovery on the dated series when it returns to target after dipping.

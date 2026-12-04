@@ -73,3 +73,7 @@ export function days(value: number | null): string {
 export function date(value: string): string {
   return new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
+
+export function shortMonth(value: string): string {
+  return new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+}

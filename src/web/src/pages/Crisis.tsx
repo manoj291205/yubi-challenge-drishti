@@ -1,0 +1,178 @@
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFixture, type Schema } from "../api/hooks";
+import { Button } from "../components/Button";
+import { CoverageRace } from "../components/Charts";
+import { FixturePanel } from "../components/FixturePanel";
+import { EmptyState } from "../components/Valuation";
+import { count, date, decimal, pct } from "../lib/format";
+
+const speeds = [1, 2, 4] as const;
+const frameMs = 85;
+type CoverageSeries = "tracker_coverage" | "split_coverage";
+
+function findRecovery(series: Schema["CrisisPoint"][], key: CoverageSeries, target: number, shock: number) {
+  const postShock = series.slice(shock);
+  const dip = postShock.findIndex((point) => point[key] !== null && point[key] < target);
+  if (dip === -1) return -1;
+  return series.findIndex((point, index) => index > shock + dip && point[key] !== null && point[key] >= target);
+}
+
+function recoveredTrades(observed: number | null, index: number, frame: number, last: number) {
+  if (frame < last && (index === -1 || frame < index)) return "counting…";
+  return observed === null ? "No recovery recorded" : `${count(observed)} trades`;
+}
+
+function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
+  const reduceMotion = useReducedMotion();
+  const { series, summary, target, shock_date: shockDate } = replay;
+  const last = series.length - 1;
+  const shock = Math.max(0, series.findIndex((point) => point.date >= shockDate));
+  const [frame, setFrame] = useState(() => Math.max(0, shock - 1));
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<(typeof speeds)[number]>(1);
+  const [seekCount, setSeekCount] = useState(0);
+  const playbackFrame = useRef(frame);
+  const displayedFrame = reduceMotion && seekCount === 0 ? last : Math.min(frame, last);
+  const current = series[displayedFrame];
+  const trackerRecovery = findRecovery(series, "tracker_coverage", target, shock);
+  const fixedRecovery = findRecovery(series, "split_coverage", target, shock);
+  const splitLow = series.findIndex(({ split_coverage }, index) => index >= shock && split_coverage === summary.split_min_coverage);
+  const phase = displayedFrame < shock ? "before" : trackerRecovery !== -1 && displayedFrame >= trackerRecovery ? "recovery" : "shock";
+  const promised = pct(target);
+  const title = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
+    ? "Drishti returns to the promised coverage." : "The shock hits. Fixed-range coverage drops.";
+  const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
+    ? (summary.recovery_trades_observed === null ? "Drishti returned to the target in the replay."
+      : `Drishti is back near target after ${count(summary.recovery_trades_observed)} trades.`)
+    : displayedFrame >= splitLow && splitLow !== -1
+      ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
+      : "The IL&FS shock hits NBFC spreads.";
+
+  const seek = useCallback((index: number) => {
+    playbackFrame.current = index;
+    setFrame(index);
+    setSeekCount((count) => count + 1);
+  }, []);
+  const togglePlay = useCallback(() => {
+    if (reduceMotion) return;
+    if (!playing && playbackFrame.current >= last) seek(0);
+    setPlaying(!playing);
+  }, [last, playing, reduceMotion, seek]);
+
+  useEffect(() => {
+    if (!playing || reduceMotion) return;
+    let animation = 0;
+    let start: number | undefined;
+    const from = playbackFrame.current;
+    function advance(now: number) {
+      start ??= now;
+      const next = Math.min(last, from + Math.floor((now - start) * speed / frameMs));
+      if (next !== playbackFrame.current) {
+        playbackFrame.current = next;
+        setFrame(next);
+      }
+      if (next < last) animation = requestAnimationFrame(advance);
+      else setPlaying(false);
+    }
+    animation = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(animation);
+  }, [last, playing, reduceMotion, seekCount, speed]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || reduceMotion || document.querySelector("dialog[open]")) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("button,a,input,textarea,select,summary,[contenteditable]")) return;
+      event.preventDefault();
+      togglePlay();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [reduceMotion, togglePlay]);
+
+  const reachedLow = displayedFrame >= shock && splitLow !== -1 && displayedFrame >= splitLow;
+  const shockText = reachedLow
+    ? `At their lowest, Drishti covers ${pct(summary.tracker_min_coverage)} and the fixed range ${pct(summary.split_min_coverage)}.`
+    : "The IL&FS shock moves spreads. Adaptive and fixed ranges respond differently.";
+
+  return <>
+    <header className="page-heading crisis-heading">
+      <div><p className="eyebrow">Crisis replay · IL&FS default</p><h1>{title}</h1></div>
+      <div className="replay-chip"><RotateCcw size={13} aria-hidden="true" /><strong>Replay mode</strong> · <code>{date(current.date)}</code> · not live</div>
+    </header>
+    <div className="crisis-grid" data-tour="crisis-race">
+      <section className="panel crisis-chart">
+        <div className="card-heading"><h2 className="eyebrow">Share of recent trades inside the range</h2>
+          <span className="caption">Last {count(replay.window_trades)} trades, rolling · {promised} promised</span></div>
+        <CoverageRace replay={replay} frame={displayedFrame} />
+        <h2 className="eyebrow range-width-title">Range width</h2>
+      </section>
+      <aside className="panel crisis-side" aria-label="Replay statistics">
+        <div className="kpi"><h2 className="eyebrow series-title series-title--tracker">Drishti</h2>
+          <div className="num-xl">{current.tracker_coverage === null ? "—" : pct(current.tracker_coverage)}</div>
+          <p>Adaptive range</p></div>
+        <div className="kpi"><h2 className="eyebrow series-title series-title--fixed">Fixed range</h2>
+          <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
+          <p>Split conformal</p></div>
+        <div className="kpi"><h2 className="eyebrow">Trades since shock</h2>
+          <div className="num-xl">—</div><p>Trade counts are supplied at recovery.</p></div>
+        <section className="back-to" data-tour="recovery">
+          <h2 className="eyebrow">Back to {promised} after</h2>
+          <p>Drishti <span>{recoveredTrades(summary.recovery_trades_observed, trackerRecovery, displayedFrame, last)}</span></p>
+          <p>Predicted <span>≈ {decimal(summary.recovery_trades_predicted)} trades</span></p>
+          <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixedRecovery, displayedFrame, last)}</span></p>
+        </section>
+      </aside>
+    </div>
+    <div className="caption-cards" aria-label="Replay phases">
+      <div className={phase === "before" ? "current" : undefined} aria-current={phase === "before" ? "step" : undefined}>
+        <strong>Before</strong><p>Measured coverage leading up to the shock.</p>
+      </div>
+      <div className={phase === "shock" ? "current" : undefined} aria-current={phase === "shock" ? "step" : undefined}>
+        <strong>The shock</strong><p>{shockText}</p>
+      </div>
+      <div className={phase === "recovery" ? "current" : undefined} aria-current={phase === "recovery" ? "step" : undefined}>
+        <strong>Recovery</strong><p>Drishti updates its range as subsequent trades arrive.</p>
+      </div>
+    </div>
+    <p className="sr-only" role="status">{caption}</p>
+    <div className="replay-controls-bar" aria-label="Replay controls">
+      {!reduceMotion && <>
+        <Button aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>
+          {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+        </Button>
+        <div className="replay-speeds" role="group" aria-label="Playback speed">
+          {speeds.map((multiple) => <button key={multiple} type="button" aria-pressed={speed === multiple}
+            className={speed === multiple ? "selected" : undefined} onClick={() => setSpeed(multiple)}>{count(multiple)}×</button>)}
+        </div>
+      </>}
+      <input aria-label="Replay position" aria-valuetext={date(current.date)} type="range" min={0} max={last}
+        list="crisis-shock-tick" value={displayedFrame} onChange={(event) => { setPlaying(false); seek(Number(event.target.value)); }} />
+      <datalist id="crisis-shock-tick"><option value={shock} label="Shock" /></datalist>
+      <code>{date(current.date)}</code>
+      {!reduceMotion && <Button className="jump-to-shock" onClick={() => {
+        seek(shock);
+        setPlaying(true);
+      }}>Jump to shock</Button>}
+    </div>
+  </>;
+}
+
+export function Crisis() {
+  const replay = useFixture<"CrisisReplay">("/crisis/replay");
+  if (replay.data && !replay.error) {
+    if (!replay.data.series.length) return <EmptyState title="No replay data" body="There are no rolling coverage observations for this event."
+      action={<a href="/calibration">Open Calibration Lab</a>} />;
+    return <CrisisReplay key={replay.data.meta.config_hash} replay={replay.data} />;
+  }
+  return <>
+    <header className="page-heading"><h1>Crisis Replay</h1></header>
+    <div className="crisis-grid">
+      {["Share of recent trades inside the range", "Back to target after"].map((title) => <section key={title} className="panel crisis-chart">
+        <FixturePanel title={title} pending={replay.isPending} error={replay.error} retry={() => void replay.refetch()} />
+      </section>)}
+    </div>
+  </>;
+}

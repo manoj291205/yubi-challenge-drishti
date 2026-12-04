@@ -1249,14 +1249,57 @@ code,
 }
 .crisis-grid {
   display: grid;
-  grid-template-columns: 1fr 264px;
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 19vw, 358px);
   gap: 16px;
 }
 .crisis-chart {
+  position: relative;
   padding: 18px 20px 10px;
 }
 .crisis-chart .chart {
-  height: 210px;
+  height: clamp(320px, calc(100vh - 425px), 660px);
+}
+.crisis-chart .card-heading .eyebrow {
+  font-size: 11px;
+}
+.range-width-title {
+  position: absolute;
+  top: 72%;
+  left: 20px;
+  pointer-events: none;
+}
+.crisis-side .kpi {
+  border-right: none;
+  padding-block: 10px;
+}
+.crisis-side .kpi .num-xl {
+  margin-block: var(--space-half);
+  line-height: 1.12;
+}
+.series-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+.series-title::before {
+  content: "";
+  height: 3px;
+  width: var(--space-1);
+  background: var(--color-chart-ours);
+}
+.series-title--fixed::before {
+  background: var(--color-chart-base);
+}
+.replay-speeds {
+  display: flex;
+}
+.replay-controls-bar .button.jump-to-shock {
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border-input);
+}
+.crisis-heading .replay-chip {
+  margin-left: auto;
 }
 .crisis-chart > .eyebrow:nth-of-type(2) {
   margin-top: 4px;
@@ -1273,7 +1316,7 @@ code,
 .back-to p {
   display: flex;
   justify-content: space-between;
-  margin: 10px 0 0;
+  margin: 5px 0 0;
   color: var(--color-muted);
   font-size: 13px;
 }
@@ -1293,6 +1336,7 @@ code,
 }
 .caption-cards .current {
   border: 2px solid var(--color-ink);
+  background: var(--color-panel);
 }
 .caption-cards p {
   margin: 6px 0 0;

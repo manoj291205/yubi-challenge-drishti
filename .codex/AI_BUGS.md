@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-9 · Replay behavior tests launched the canvas renderer in jsdom
+
+- Date: 4 Dec 2026 IST.
+- The replay tests reached a real ECharts canvas initialization in a DOM environment without canvas support and emitted unhandled render errors.
+- Unit tests replace the renderer boundary and assert that seeking updates one chart instance. Chromium still exercises the real canvas and measures animation frame timing.
+
 ## W-8 · Batch CSV footer had fewer columns than its header
 
 - Date: 4 Dec 2026 IST.

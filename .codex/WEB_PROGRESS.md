@@ -1,5 +1,34 @@
 # Drishti frontend progress
 
+## Web C4 — Crisis Replay: DONE (web-c4)
+
+Built: one chart instance with paired coverage and width plots, rolling target and shock markers, direct series labels, before/shock/recovery phase captions, replay controls, and observed, predicted and fixed-range recovery. The scrubber also works in reduced-motion mode.
+
+Checks: lint ✓ · typecheck ✓ · 64 Vitest tests ✓ · build ✓ · Chromium interaction, reduced-motion and axe ✓ · approximately 60 fps while playing in Chromium · initial JS about 155 KB gzip.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The frozen replay specifies a 50-trade rolling window. The aggregate recovery counts are recorded, but the per-frame number of trades since shock and a numeric spread-jump caption are unavailable. The chart therefore uses the frozen coverage/width curves and leaves that per-frame count blank. Compared before, shock and recovered captures at both viewport sizes. The replay uses a dashed shock marker without the mockup’s shaded background.
+
+AI bugs logged: W-9.
+
+Rules checklist: ✓ scoped web diff · ✓ no TS/lint suppressions · ✓ same pinned dependencies · ✓ loading/error/empty scenes · ✓ frozen series and recovery counts · ✓ keyboard, reduced motion and renderer-reuse tests · ✓ both target viewport comparisons.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | All four scripts, Chromium QA and axe. |
+| C3 Pins | ✓ | Same exact lockfile from C2 clean install. |
+| C4 Strictness | ✓ | Strict TS and ESLint. |
+| C5 W/W2 | ✓ | One RAF clock and chart instance, two grids, recovery captions, speed, seek, keyboard and motion preference. |
+| C6 Contract | ✓ | Frozen crisis series and summary, missing frame counts recorded. |
+| C7 States | ✓ | Replay loading, Retry, empty, missing early coverage and reduced motion covered. |
+| C8 Design | ✓ | Figma comparison with recorded-value and chart-background differences above. |
+| C9 Maintainability | ✓ | Retired the scaffold and reused the existing chart wrapper. |
+| C10 Reporting | ✓ | Checks and fixture gaps listed. |
+
+Audit fixes done: no new findings at C4 preflight. The earlier C2/C1 findings were addressed on the branch.
+
+Next: C5 — Live config and panel states.
+
 ## Web C3 — Calibration Lab and Batch Valuation: DONE (web-c3)
 
 Built: contract coverage, width, MAE, CI, interval score, reliability chart and confidence intervals, sortable cells/unions, hypothesis tests and 95% preview. Batch supports CSV upload/drop/paste, inline row errors and filtering, sample valuation, value/NAV ranges, exclusions and CSV export.

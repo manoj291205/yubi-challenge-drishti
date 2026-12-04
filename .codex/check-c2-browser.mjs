@@ -173,6 +173,42 @@ try {
     await capture("batch-results");
     process.stdout.write("C3 browser checks passed\n");
   }
+  if (milestone === "C4") {
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Before the shock, coverage tracks the target");
+    await auditAccessibility("Crisis Replay");
+    await capture("crisis-before");
+    await click("Jump to shock");
+    await visible("Fixed-range coverage drops");
+    const timing = await send("Runtime.evaluate", {
+      awaitPromise: true, returnByValue: true,
+      expression: `new Promise(resolve => {
+        const started = performance.now();
+        let frames = 0;
+        function collect(now) {
+          frames++;
+          if (now - started < 1000) requestAnimationFrame(collect);
+          else resolve(frames * 1000 / (now - started));
+        }
+        requestAnimationFrame(collect);
+      })`,
+    });
+    const fps = timing.result.value;
+    process.stdout.write(`Crisis playback RAF: ${fps.toFixed(1)} fps\n`);
+    assert.ok(fps >= 55, "Crisis playback should sustain approximately 60 fps");
+    await press(" ", "Space", 32);
+    await capture("crisis-shock");
+    await evaluate("document.querySelector('input[type=range]').focus()");
+    await press("End", "End", 35);
+    await visible("Drishti returns to the promised coverage");
+    await visible("110 trades");
+    await capture("crisis-recovered");
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Drishti returns to the promised coverage");
+    assert.equal(await evaluate("document.querySelector('button[aria-label=Play]') === null"), true);
+    process.stdout.write("C4 browser checks passed\n");
+  }
 } finally {
   connection?.close();
   browser.kill();

@@ -1,7 +1,6 @@
 import { Activity, CalendarDays, Play, Search, Settings2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./components/Button";
-import { CrisisWorkspace } from "./components/CrisisWorkspace";
 import { ConfigPanel } from "./components/ConfigPanel";
 import { TierBadge } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
@@ -12,6 +11,7 @@ import { Home } from "./pages/Home";
 import { Bond } from "./pages/Bond";
 import { Batch } from "./pages/Batch";
 import { Calibration } from "./pages/Calibration";
+import { Crisis } from "./pages/Crisis";
 import { GuidedTour, tourSteps } from "./shell/GuidedTour";
 
 const pages = [["/", "Home"], ["/bond", "Bond valuation"], ["/calibration", "Calibration lab"], ["/crisis", "Crisis replay"], ["/batch", "Batch valuation"]] as const;
@@ -143,7 +143,7 @@ export function App() {
 
   const content = route === "/" ? <Home asOf={asOf} navigate={navigate} startTour={() => goToTour(0)} /> :
     route === "/bond" ? <Bond isin={isin ?? lastIsin} asOf={asOf} openSearch={() => setModal("search")} /> :
-    route === "/crisis" ? <CrisisWorkspace /> :
+    route === "/crisis" ? <Crisis /> :
     route === "/batch" ? <Batch asOf={asOf} /> :
     <Calibration openConfig={(alpha) => { setPreviewedAlpha(alpha); setModal("config"); }} />;
 

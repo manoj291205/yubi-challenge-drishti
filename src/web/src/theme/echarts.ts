@@ -8,4 +8,6 @@ export const chartColors = {
   panel: "#FFFFFF",
   intermediate: "#95BEFB",
   grid: "#EDE7E3",
+  blueText: "#1D63D6",
+  reviewText: "#B45309",
 } as const;

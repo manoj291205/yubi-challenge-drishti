@@ -12,6 +12,10 @@ import { getState, setAlpha, updateMeta } from "../state/store";
 import { Batch } from "./Batch";
 import { Calibration } from "./Calibration";
 
+vi.mock("../components/chartRuntime", () => ({
+  init: () => ({ setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }),
+}));
+
 function renderPage(page: ReactElement) {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     {page}

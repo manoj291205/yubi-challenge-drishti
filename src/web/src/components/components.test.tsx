@@ -59,9 +59,10 @@ describe("valuation components", () => {
     </>);
     for (const text of ["91%", "/calibration", "Holdings", "TEST", "Loading results"]) expect(view).toContain(text);
   });
-  it("shows empty chart states without displaying chart axes", () => {
+  it("shows empty chart states without displaying chart axes", async () => {
+    const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     const view = renderToStaticMarkup(<>
-      <CoverageRace points={[]} target={0} shockDate="" /><FanChart points={[]} />
+      <CoverageRace replay={{ ...replay, series: [] }} frame={0} /><FanChart points={[]} />
       <Heatmap cells={[]} onCell={() => undefined} /><ReliabilityChart points={[]} /><WaterfallBar steps={[]} />
     </>);
     for (const text of ["replay data", "intervals", "market spreads", "calibration results", "price adjustments"]) expect(view).toContain(text);
