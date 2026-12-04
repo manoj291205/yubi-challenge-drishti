@@ -4,7 +4,9 @@ IMAGE ?= yubi-p2
 
 run:
 	docker build -t $(IMAGE) .
-	docker run --rm -p 8000:8000 $(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
+	MSYS_NO_PATHCONV=1 docker run --rm -p 8000:8000 \
+		$(if $(DATA_DIR),-v "$$(cd "$(DATA_DIR)" && (pwd -W 2>/dev/null || pwd))":/app/judge-data:ro -e DATA_DIR=judge-data) \
+		$(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
 
 web:
 	cd src/web && npm ci --no-audit --no-fund && npm run build

@@ -48,6 +48,10 @@ jobs:
           curl -fs localhost:8000/crisis | grep -q 'id="root"'
           curl -fs localhost:8000/v1/model/info > /dev/null
           docker rm -f drishti
+      - name: Judge data folder and synthetic cold changes run in the container
+        run: |
+          make run DATA_DIR=data/sample YUBI__runtime__serve=false
+          docker run --rm -e YUBI__runtime__serve=false -e YUBI__data__source=synthetic -e YUBI__market__n_issuers=30 yubi-p2
 
   web:
     runs-on: ubuntu-latest

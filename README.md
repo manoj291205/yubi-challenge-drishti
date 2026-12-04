@@ -15,7 +15,7 @@ docker build -t yubi-p2 .
 docker run --rm -p 8000:8000 yubi-p2
 ```
 
-The pipeline itself takes about 17 s inside the container. The cold build (base images, Python and npm dependencies) dominates the time and depends on the network; `make time-run` prints the total. The 3-minute budget is checked in CI.
+The pipeline itself takes about 17 s inside the container. The cold build (base images, Python and npm dependencies) dominates the time and depends on the network; `make time-run` prints the total. The 3-minute budget is checked in CI (`run-budget` job: cold build plus pipeline 139 s on `ubuntu-latest`).
 
 Local work needs `uv`, `make` and Node 22: `make local` builds the web app, installs the locked Python environment, runs the pipeline and serves on port 8000.
 
@@ -40,6 +40,8 @@ To run on other data, put the five files (same columns as the sample, checked by
 ```
 DATA_DIR=path/to/folder make run
 ```
+
+`make run` mounts the folder read-only into the container. Without `make`: `docker run --rm -p 8000:8000 -v /abs/path/to/folder:/judge-data:ro -e DATA_DIR=/judge-data yubi-p2`.
 
 Set `YUBI__data__source=synthetic` to generate a market instead. Any config key can be overridden as `YUBI__section__key=value` (see `.env.example`).
 

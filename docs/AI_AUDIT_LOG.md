@@ -140,3 +140,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the first `make time-run` once a Docker daemon was available, after M10 and M11 had been signed off without one.
 - **Fix:** `apt-get install --no-install-recommends libgomp1` in the app stage. The container now runs the pipeline in 17 s and serves the UI and API; a cold build plus run measured 228 s on this machine with a first-time image pull.
 - **Guard:** the CI `time-run` and container-serves-UI jobs; no local unit test can see this class of bug.
+
+## A-18 · Two live-defense commands did not work in the container
+- **Date:** 4 Dec 2026
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) the image created only `/app/artifacts` for the non-root user, so `data.source=synthetic` ("make the crisis worse", CONSTRAINT_PLAYBOOK change 3) could not create `/app/data/generated` (`mkdir: Permission denied`). (2) `make run` forwarded only `YUBI__` variables, so `DATA_DIR=path make run` (README, "use our data") silently ran on the committed sample instead of the judge's folder.
+- **Caught by:** the CP3 Opus audit, running both documented commands against the built image.
+- **Fix:** the Dockerfile creates `data/generated` owned by the app user; `make run` mounts `DATA_DIR` read-only at `/app/judge-data` and points the pipeline at it (with Git Bash path conversion off).
+- **Guard:** CI `run-budget` step "Judge data folder and synthetic cold changes run in the container".

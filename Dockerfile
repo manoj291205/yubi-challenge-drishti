@@ -28,7 +28,7 @@ RUN uv sync --locked --no-dev --no-editable
 COPY config ./config
 COPY data/sample ./data/sample
 COPY --from=web /web/dist ./src/web/dist
-RUN mkdir -p artifacts && chown -R drishti:drishti /app/artifacts
+RUN mkdir -p artifacts data/generated && chown -R drishti:drishti /app/artifacts /app/data/generated
 
 USER drishti
 EXPOSE 8000
