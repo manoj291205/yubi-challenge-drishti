@@ -2,6 +2,40 @@
 
 Codex: read the newest entry before each milestone and fix every Blocking item first (one test per fix, commit `fix(web): audit web-cN …`), then list the fixed items in `.codex/WEB_PROGRESS.md`.
 
+## Web audit web-c5: FAIL
+Audited 2026-12-04 · tag `web-c5` = f5cda35 · scope OK: `main...web-c5` lists only `src/web/**` and `.codex/**`; `contracts/` on `web` equals `main`; `types.gen.ts`, `package.json` and the lockfile are unchanged since c2.
+Checks: lint ✓ / typecheck ✓ / test ✓ (69 passed, 13 files; stable over 3 runs) / build ✓ / initial JS 158.9 KB gzip (ECharts lazy chunk 190.6 KB)
+Earlier items: web-c1 1–3 fixed (`intervalLabel` + 0.95 test, kit extracted with tests, TierBadge test asserts icon + word). web-c2 2, 3, 4, 6, 7, 8 fixed; 5 fixed at the cited lines; 1 fixed except the Esc test (now item 6). `4f867ea` is an ancestor of the moved `web-c2` (9372f0d), so it is covered.
+Blocking (items 1–3 came in at c3/c4 and are still open here):
+1. Crisis honesty (W2.4, from c4). `src/pages/Crisis.tsx:44-51,96-98` always says "The shock hits. Fixed-range coverage drops." and "Drishti returns to the promised coverage." When `summary.tracker_min_coverage <= summary.split_min_coverage`, say so plainly (e.g. "Drishti fell as far as the fixed range: {pct(tracker_min)} vs {pct(split_min)}."). When the tracker never dips (`findRecovery` returns −1), show "did not drop below target" instead of "counting…" forever. Add a test that renders a copy of `crisis_replay` with `tracker_min_coverage` ≥ `split_min_coverage` and asserts the honest caption.
+2. `src/pages/Calibration.tsx:11` adds a 99% stop (0.01) that W2.4 does not list; the backend evaluates and nests only `eval.alphas` = [0.2, 0.1, 0.05]. Use exactly those three, and log a CONTRACT_REQUESTS entry asking for `eval.alphas` in `/config`. Test that the slider has 3 stops.
+3. `src/pages/Batch.tsx:44` hardcodes "Not a 90% promise." (W2.5: labels follow store alpha). Say "No coverage promise." or use `pct(1 − submittedAlpha)`; test with alpha 0.05 that "90%" does not appear.
+4. Cold commands (AGENTS §4.3, W). `src/components/ConfigPanel.tsx:14,183-187` hardcodes the fixture's `nbfc_mult=3.0` command and shows it only for that one field. Every locked field must show its own override command: derive it from the key with the `YUBI__section__key` syntax and the field's value, and log a CONTRACT_REQUESTS entry for an exact per-field `command`. Test that each cold row shows a command containing its key.
+5. `src/state/store.ts:21-24`: once `previousHash` is set, `recordResponseMeta` drops every response whose hash differs, so in live mode a change made elsewhere (another tab, a rollback via API, a restart) never reaches the status bar or the hash-keyed queries (AGENTS §3). Drop only responses whose hash equals `state.previousHash`. Test that after an apply, a response carrying a third hash updates `meta.config_hash`.
+6. No Vitest test covers Esc or focus return (W2.7; AGENTS §6; the rest of web-c2 item 1). Only the non-CI Chrome script `.codex/check-c2-browser.mjs` does, and the C5 ✓ "tests cover … keyboard dismissal" only matches the Toast test. Add `App` tests in fixtures mode: Live config button → Esc closes the drawer and focus returns to the button; "/" opens search → Esc closes it; `?tour=1` → Esc removes the `tour` param.
+Non-blocking:
+- After a rollback `alpha` becomes null, and `App.tsx:62-64` re-sets it only when the configured value changes (a rolled-back lot-size change leaves it null). Set alpha from each `/config` response.
+- `Crisis.tsx:119-120` "Trades since shock" always shows "—", which is a placeholder; hide it until the contract has the count. Recovery is detected as `>= target`, but the backend counts recovery as within 2 pp (§3.13).
+- The "Sample data" tags (Home, Bond, Calibration, Batch) show in live mode too. Batch issuer names come from unpaged `/bonds`, which is only the first page in live mode (C6).
+- Still open from c2: fan horizons with a null band are dropped silently (`Bond.tsx:116`); trade history is hidden when the band is null (`Bond.tsx:150`); `Chart` forces `animation: false` and the price does not count up; `Home.tsx:51,54` interpolates raw numbers and its null crisis copy differs from W2.4 (C7).
+- Tour (C7): steps differ from W2.6, and the `config` anchor sits inside the closed dialog.
+- Owner to confirm two approvals recorded only by Codex: the disabled AA-only preset, and moving the pushed tag `web-c2` from b0138d3 to 9372f0d.
+- Visual parity: `config-panel` and `crisis-shock` at 1366×768 closely match the mockups. Tiers use icon + word + colour, never coral.
+AI bugs Codex should log: the unconditional crisis captions (item 1); the hardcoded "90%" NAV label (item 3); the hash guard that ignores newer config hashes (item 5).
+
+## Web audit web-c4: FAIL
+Tag `web-c4` = 85e654d · scope OK.
+Checks: lint ✓ / typecheck ✓ / test ✓ (64 passed) / build ✓ / initial JS 154.8 KB gzip (ECharts lazy 190.6 KB)
+Blocking: crisis captions are not honest when the tracker does no better (web-c5 item 1). Also fixes the c3 test timeout by mocking `chartRuntime` (W-9).
+Non-blocking: the "Trades since shock" placeholder tile; recovery is detected at `>= target`, not within 2 pp; one chart instance with two grids, RAF clock, speed/scrubber/jump and reduced motion all match §W.
+AI bugs Codex should log: none beyond web-c5.
+
+## Web audit web-c3: FAIL
+Tag `web-c3` = f049050 · scope OK.
+Checks: lint ✓ / typecheck ✓ / test ✗ (62 passed, 1 failed: `C3Pages.test.tsx` "loads contract results…" times out at 5 000 ms on a clean clone, run alone or in parallel) / build ✓ / initial JS 152.4 KB gzip
+Blocking: the red test makes the WEB_PROGRESS ✓ "63 Vitest tests" false (C10); it was fixed at c4 (W-9). Also the 99% slider stop (web-c5 item 2) and the hardcoded "90%" NAV label (web-c5 item 3).
+Non-blocking: CoverageTable, TestCard (DM rule per W2.5) and Toast were added with tests, closing web-c1 item 2. The batch parser covers header, blank lines, line numbers and the 5 000-row limit.
+
 ## Web audit web-c2: FAIL
 Audited 2026-12-04 · tag `web-c2` = b0138d3 (the later untagged commit 4f867ea was not audited) · scope OK: `main...web-c2` lists only `src/web/**` and `.codex/**`; generated `types.gen.ts` is identical to a fresh `openapi-typescript` run.
 Checks: lint ✓ / typecheck ✓ / test ✓ (37 passed, 8 files) / build ✓ / initial JS 103.2 KB gzip (ECharts lazy chunk 190.6 KB)
