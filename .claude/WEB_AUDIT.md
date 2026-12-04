@@ -2,6 +2,46 @@
 
 Codex: read the newest entry before each milestone and fix every Blocking item first (one test per fix, commit `fix(web): audit web-cN …`), then list the fixed items in `.codex/WEB_PROGRESS.md`.
 
+## Web audit web-c9: PASS
+Audited 2026-12-04 · tag `web-c9` = 6bd5ab3 · scope OK: `origin/main...web-c9` (origin/main 6b9d68b) lists only `src/web/**` and `.codex/**`; `web-c8..web-c9` touches only `src/web/src/{api/hooks.ts,lib/format.ts,pages/Crisis.tsx,pages/Crisis.test.tsx,shell/GuidedTour.tsx}` and `.codex/`. `git merge-tree origin/main web-c9` is clean.
+Checks (run on a clean `git archive web-c9` export, because the `yubi-web` worktree had uncommitted edits to `C2States.test.tsx` and `QuoteVerdict.test.tsx` that break `tsc`; these are not in the tag): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (96 passed, 16 files) / build ✓ / initial JS 162.1 KB gzip (ECharts lazy chunk 190.6 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff; `package.json`, the lockfile, `types.gen.ts` and `contracts/` unchanged; no test deleted or skipped. Three existing Crisis tests now also stub `/v1/config` (needed, not loosened). Part C1–C10 ✓.
+What C9 fixed (the c8 non-blocking hardcoded tolerance):
+1. `useCrisisRecoveryTolerance` (`hooks.ts:67`) reads `crisis.recovery_tol` from `/config` via the hash-keyed query; fixtures fall back to 0.02 (the frozen config fixture lacks the field); live without a valid value returns `null`, and Crisis then shows "Recovery after the shock" and the recorded summary without frame timing.
+2. `Crisis.tsx:47` floor = `target − recovery_tol`: dip `< floor`, recover `>= floor`, the same rule as `crisis.py` `trades_to_recover` (floor `target − s.crisis.recovery_tol`). Heading, captions and "Stayed within … of target" use `percentagePoints()` (`format.ts`). Test: target 0.95, tol 0.03, tracker 0.94/0.91/0.92 recovers at frame 2 with "3 pp" / "3 percentage points"; forcing the floor back to `target − 0.02` fails it (mutation checked).
+3. `GuidedTour.tsx:22,77` appends the recovery sentence with the live tolerance on the `crisis-race` step only.
+4. Replay query now `retain=false` (`Crisis.tsx:184`), so a config change shows loading instead of the old replay under the new tolerance.
+Live (backend port 8011, web-c9 dist): `recovery_tol` 0.02, target 0.90; `/v1/crisis/replay` tracker dips frame 41 (2018-10-04) → recovers 42 (2018-10-05), fixed range 41 → 66. UI matched: "counting…" at 41, "178 trades" + "recovers to within 2 percentage points" at 42, fixed "94 trades" from 66. After `POST /config/apply {"crisis.recovery_tol":0.05}` and reload: heading "Within 5 pp of 90.0% after", tracker 43 → 44, fixed 46 / "160 trades", matching the series. Rolled back; no console errors.
+Blocking: none.
+Non-blocking:
+- Backend (still open from c8): `recovery_trades_observed` is the quantile-adaptation count, not `trades_to_recover`; it stays 178 at both 2 pp and 5 pp, while the caption says "recovered to within 5 percentage points … after 178 trades" and the chart recovers one day after the dip. Fix `crisis.py` or reword the caption/ADR 0003.
+- The tour copy change has no test: hardcoding "2 percentage points" back into `GuidedTour.tsx` leaves all 96 tests green. Add one tour test with a non-default tolerance.
+- `percentagePoints()` singular ("1 percentage point") is untested.
+- c8 items not in scope and still open: Batch stale only after the next request for out-of-app config changes; `Bond.tsx` rich example `price()`→`Number` grouping; "−3 bp" chip next to "3 bp rich".
+Owner: the latest entry is PASS, so `web` may be merged into `main` only when the owner says so. The uncommitted test edits in the `yubi-web` worktree fail `tsc`; they must be fixed or discarded before any later tag.
+AI bugs Codex should log: none new (W-28 logged).
+
+## Web audit web-c8: PASS
+Audited 2026-12-04 · tag `web-c8` = 36f0e00 · scope OK: `origin/main...web-c8` lists only `src/web/**` and `.codex/**`, and 36f0e00 itself touches only those paths (the other `web-c7..web-c8` paths come from merging main at 4bf61b1). `git merge-tree` against local main 9bc0f2b is clean.
+Checks: `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (95 passed, 16 files) / build ✓ / initial JS 161.9 KB gzip (ECharts lazy chunk 190.6 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console`; `package.json`, the lockfile, `types.gen.ts` and `contracts/` are unchanged; no test deleted, skipped or loosened.
+Docker smoke: the image built from `web-c8` alone (Dockerfile from M10) builds in 198 s but the cold `docker run -e YUBI__runtime__serve=false` crashes with `OSError: libgomp.so.1` (LightGBM). This is backend, not web; it is fixed on main by 9bc0f2b "fix(docker): install libgomp1" (local, not yet pushed). On `web-c8` merged with main plus that fix: build 139 s + cold pipeline 21 s = 160 s (< 180 s). With the server running, `/`, `/bond`, `/calibration`, `/crisis`, `/batch` and a deep link return the index, and all 14 `/v1` calls in the smoke script returned 200.
+The seven C8 fixes (all verified in code, each with a test that fails without it):
+1. "an" before AA/A/A+ (`QuoteVerdict.tsx:19`; `QuoteVerdict.test.tsx` covers AA, A, A+, BBB).
+2. Rich tour quote: live band edge + ₹0.10 (`Bond.tsx:23-24`). Live: INE901NE0703 band 92.40–98.24, "Check a rich quote" posts 98.34 → "↑ Rich", "This quote is 3 bp rich: you would overpay." (API gap −2.71 bp); no console errors.
+3. Calibration MAE/RMSE always one decimal (`decimal(v, 1, 1)`); live "28.1 bp" vs "last trade 28.7 bp".
+4. Null fan horizons keep their x position with `null` data and a "+20 d: no band" caption (`Bond.tsx:126-131,162-164`; test asserts the null slot).
+5. 200 ms chart transitions, off for Crisis playback and reduced motion (`Charts.tsx:37-47`); count-up price with an sr-only exact value (`Valuation.tsx:45-60`). The chart flags are tested; the count-up has no test (non-blocking).
+6. Crisis recovery at target − 2 pp: dip below `target − 0.02`, recover at `>= target − 0.02` (`Crisis.tsx:13-21,43-44`), the same rule as `crisis.py` `trades_to_recover` and PSEUDOCODE §514. Test: target 0.95, tracker 0.94/0.92/0.93 recovers at frame 2, before the full target. Live at α 0.1 the UI floor rule dips 2018-10-08 and recovers 2018-10-19; at α 0.05, 2018-10-04 → 2018-10-05.
+7. Batch after a config change: the result is stale when its `meta.config_hash` ≠ the store hash; the heading, the "Previous value range" column and a "Revalue holdings" action follow (`Batch.tsx:40-50,67,143-147`). Live: valued at 95% (hash 807636005f95, ₹1.07–1.29 Cr); after rollback to 7ae1aa7ec192 the page showed "This batch result is stale…"; Revalue re-sent the holdings at α 0.1 → "90% interval", ₹1.10–1.25 Cr, stale notice gone. `/config/history`: initial, apply, rollback.
+Blocking: none.
+Non-blocking:
+- Backend (Claude, owner's call): `crisis.py:86,110` returns `recovery_trades_observed` = trades until the tracker's rolling q reaches Δq (`adaptation`), not trades until tracker rolling coverage is back within 2 pp, which is what PSEUDOCODE §514, CLAUDE.md §3.13 and ADR 0003 describe and what the new web copy says ("recovered to within 2 percentage points of the target after 148 trades"). Make `crisis.py` use `trades_to_recover(track_roll, shock, floor)` for the tracker, or reword ADR 0003 and the web caption to "quantile adapted after N trades". Numbers moved since c7 (M11): α 0.1 tracker min 74%, observed 148, predicted ≈ 10, fixed range 94.
+- `Crisis.tsx:13` hardcodes `recoveryTolerance = 0.02`, but live `/config` serves `crisis.recovery_tol` (warm, 0.02). Read it from `/config` as Calibration does for `eval.alphas`, so a live change keeps the "2 pp" copy and the floor in step.
+- A config change made outside the app (another tab, the API) marks the Batch result stale only after the app's next request (e.g. opening Live config); in-app apply/rollback is immediate. Leaving the Batch page drops the result.
+- `Bond.tsx:51` `price(String(richExample))` then `Number(...)`: if `price()` adds en-IN grouping (≥ ₹1,000) this becomes NaN; bond prices are per 100, so not reachable today.
+- The rich verdict chip shows "−3 bp" next to "3 bp rich"; the sign follows `gap_bp` (pre-existing).
+Owner: the latest entry is PASS, so `web` may be merged into `main` (I4, web freeze Sun 10:00). Push 9bc0f2b (libgomp1) first; without it `make run` fails on a cold machine.
+AI bugs Codex should log: none new (W-22…W-27 logged).
+
 ## Web audit web-c7: PASS
 Audited 2026-12-04 · tag `web-c7` = f3b3928 · scope OK: `origin/main...web-c7` (main = 47b21f7 on the remote; local main 34662c3) lists only `src/web/**` and `.codex/**`; `contracts/` on `web-c7` equals `origin/main`. `web-c7` sits on `a19e1fe` and does not contain the M10 commit 47b21f7, but `git merge-tree origin/main web-c7` is clean (no conflicts).
 Checks: `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (87 passed, 16 files) / build ✓ / initial JS 159.1 KB gzip (ECharts lazy chunk 190.6 KB; total 349.7 KB, under the ~400 KB budget). Pages are not split into their own chunks; only ECharts is lazy, which is what AGENTS C7 asks for.
