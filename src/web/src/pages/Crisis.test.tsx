@@ -73,6 +73,37 @@ describe("Crisis Replay", () => {
     expect(screen.getByText("Before the shock, coverage tracks the target.")).toBeTruthy();
   });
 
+  it.each([
+    { fixedMinimum: 0.7, trackerMinimum: 0.65, caption: "Drishti fell below the fixed range: 65.0% vs 70.0%." },
+    { fixedMinimum: 0.7, trackerMinimum: 0.7, caption: "Drishti fell as far as the fixed range: 70.0% vs 70.0%." },
+    { fixedMinimum: 0.7, trackerMinimum: 0.92, caption: "At their lowest, Drishti covers 92.0% and the fixed range 70.0%." },
+  ])("reports the recorded comparison and distinguishes a tracker that never dipped ($trackerMinimum)", async ({
+    fixedMinimum, trackerMinimum, caption,
+  }) => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const points = recorded.series.slice(0, 3).map((point, index) => ({
+      ...point,
+      tracker_coverage: index === 1 ? trackerMinimum : Math.max(recorded.target, trackerMinimum),
+      split_coverage: index === 1 ? fixedMinimum : recorded.target,
+    }));
+    const replay: Schema["CrisisReplay"] = {
+      ...recorded, series: points, shock_date: points[1].date,
+      summary: {
+        ...recorded.summary, split_min_coverage: fixedMinimum, tracker_min_coverage: trackerMinimum,
+        recovery_trades_observed: trackerMinimum < recorded.target ? recorded.summary.recovery_trades_observed : null,
+      },
+    };
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(replay)));
+    reduceMotion.mockReturnValue(true);
+    renderCrisis();
+    expect(await screen.findByText(caption)).toBeTruthy();
+    if (trackerMinimum >= recorded.target) {
+      expect(screen.getByText("Did not drop below target")).toBeTruthy();
+      expect(screen.queryByText("Drishti returns to the promised coverage.")).toBeNull();
+    }
+  });
+
   it("retries a replay failure and renders an empty response without axes", async () => {
     const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     vi.stubEnv("VITE_API_MODE", "live");
