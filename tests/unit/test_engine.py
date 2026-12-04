@@ -205,7 +205,7 @@ def test_the_tracker_rebuilt_from_observed_errors_equals_the_online_one(
 ) -> None:
     sample = test_rows.head(150)
     predicted = model.predict(state.models, sample)
-    rating, stale = engine._cells(sample, cfg)
+    rating, stale = engine.cells(sample, cfg)
     y = (sample["y"] + sample["anchor"]).to_numpy()
     online = state.observe(predicted.low, predicted.high, y, rating, stale)
     rebuilt = online.with_levels(cfg)

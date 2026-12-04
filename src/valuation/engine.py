@@ -110,7 +110,7 @@ def calibrate(
 ) -> Calibration:
     """Calibrate fitted models on held-out feature rows that carry their outcome `y`."""
     predicted = model.predict(models, frame)
-    rating, stale = _cells(frame, s)
+    rating, stale = cells(frame, s)
     scores = conformal.calibrate(
         predicted.low,
         predicted.high,
@@ -125,7 +125,7 @@ def calibrate(
     return start.with_levels(s, extra)
 
 
-def _cells(frame: pd.DataFrame, s: Settings) -> tuple[IntArray, IntArray]:
+def cells(frame: pd.DataFrame, s: Settings) -> tuple[IntArray, IntArray]:
     rating = frame["rating"].map(rating_bucket_codes(s)).fillna(conformal.UNKNOWN)
     stale = conformal.staleness_bucket(
         frame["delta_days"].to_numpy(np.float64), s.conformal.staleness_edges_days
@@ -141,25 +141,41 @@ def band_quantiles(
     if alpha not in calibration.tables:
         calibration = calibration.with_levels(s, [alpha])
     use_tracker = s.conformal.tracker.enabled
-    q_lo = np.full(len(rating), -np.inf)
-    q_hi = np.full(len(rating), -np.inf)
-    n = np.zeros(len(rating), dtype=np.int64)
-    keys: list[PoolKey] = []
-    for level in sorted((a for a in calibration.levels if a >= alpha), reverse=True):
+    wider = sorted((a for a in calibration.levels if a >= alpha), reverse=True)
+    lows: list[FloatArray] = []
+    highs: list[FloatArray] = []
+    for level in wider:
         table = calibration.tables[level]
-        lo, hi, n_level = table.lookup(rating, stale)
-        level_keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
+        lo, hi, _ = table.lookup(rating, stale)
         if use_tracker:
             tracker = calibration.trackers[level]
+            level_keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
             lo = np.array([tracker.q.get(k, (np.nan, np.nan))[0] for k in level_keys])
             hi = np.array([tracker.q.get(k, (np.nan, np.nan))[1] for k in level_keys])
+        lows.append(lo)
+        highs.append(hi)
+    q_lo, q_hi = nest_levels(lows, highs)
+    table = calibration.tables[alpha]
+    n = table.lookup(rating, stale)[2]
+    keys = [table.key(int(r), int(c)) for r, c in zip(rating, stale, strict=True)]
+    return q_lo, q_hi, n, keys
+
+
+def nest_levels(
+    lows: Sequence[FloatArray], highs: Sequence[FloatArray]
+) -> tuple[FloatArray, FloatArray]:
+    """Tail quantiles of the last level, widened to at least those of every earlier (wider-alpha)
+    level that has a value; NaN where the last level has none (PSEUDOCODE D-6)."""
+    q_lo = np.full(len(lows[0]), -np.inf)
+    q_hi = np.full(len(lows[0]), -np.inf)
+    for position, (lo, hi) in enumerate(zip(lows, highs, strict=True)):
         both = np.isfinite(lo) & np.isfinite(hi)
-        q_lo = np.where(both, np.maximum(q_lo, lo), np.nan if level == alpha else q_lo)
-        q_hi = np.where(both, np.maximum(q_hi, hi), np.nan if level == alpha else q_hi)
-        n, keys = n_level, level_keys
+        last = position == len(lows) - 1
+        q_lo = np.where(both, np.maximum(q_lo, lo), np.nan if last else q_lo)
+        q_hi = np.where(both, np.maximum(q_hi, hi), np.nan if last else q_hi)
     q_lo[~np.isfinite(q_lo)] = np.nan
     q_hi[~np.isfinite(q_hi)] = np.nan
-    return q_lo, q_hi, n, keys
+    return q_lo, q_hi
 
 
 @dataclass(frozen=True)
@@ -318,7 +334,7 @@ class Labels:
         return f"{self.rating[key[0]]} | {tail}"
 
 
-def _labels(s: Settings) -> Labels:
+def labels_of(s: Settings) -> Labels:
     edges = tuple(s.conformal.staleness_edges_days)
     stale = tuple(
         f"{edges[k]}-{edges[k + 1]}d" if k + 1 < len(edges) else f"{edges[k]}d+"
@@ -340,7 +356,7 @@ def _fan(
     for horizon in s.fan.horizons_days:
         delta = frame["delta_days"] + horizon
         later = frame.assign(delta_days=delta, log_delta_days=np.log1p(delta))
-        rating, stale = _cells(later, s)
+        rating, stale = cells(later, s)
         predicted = model.predict(calibration.models, later)
         q_lo, q_hi, _, _ = band_quantiles(calibration, rating, stale, alpha, s)
         lower, upper = conformal.interval(
@@ -422,7 +438,7 @@ def value_rows(
     alpha = s.conformal.alpha if alpha is None else alpha
     frame = frame.reset_index(drop=True)
     book = make_book(frame, market, s)
-    rating, stale = _cells(frame, s)
+    rating, stale = cells(frame, s)
     predicted = model.predict(calibration.models, frame)
     q_lo, q_hi, n_cell, keys = band_quantiles(calibration, rating, stale, alpha, s)
     lower, upper = conformal.interval(predicted.low, predicted.median, predicted.high, q_lo, q_hi)
@@ -434,7 +450,7 @@ def value_rows(
     fans = _fan(frame, calibration, book, s, alpha)
     implied, gap, judged = priced_like(predicted.median, frame, market, s)
     actual = attributes(frame, market.uni, s)["grade"].to_numpy(np.int64)
-    grades, labels = s.waterfall.grades, _labels(s)
+    grades, labels = s.waterfall.grades, labels_of(s)
     out: list[Valuation] = []
     for i in range(len(frame)):
         row = frame.iloc[i]

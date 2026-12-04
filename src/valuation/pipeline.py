@@ -13,13 +13,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import uvicorn
+from numpy.typing import NDArray
 
-from valuation import engine, log, model
-from valuation.baselines import baselines, matrix_counts, matrix_table
+from valuation import backtest, crisis, log
+from valuation.baselines import baselines, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import Settings, config_hash, settings_from_env
-from valuation.engine import Market
-from valuation.features import History, build_history, build_rows, make_universe, positions
+from valuation.features import History, build_history, build_rows, make_universe
 from valuation.market.generator import generate
 from valuation.market.schema import MarketData, load_dir
 from valuation.store import PitStore, daily, eligible, fit_curves, rating_events, trade_spreads
@@ -28,6 +28,7 @@ logger = logging.getLogger("valuation.pipeline")
 
 ARTIFACTS_DIR = Path("artifacts")
 GENERATED_DIR = Path("data/generated")
+DOCS_DIR = Path("docs")
 
 
 def write_manifest(settings: Settings, pipeline_seconds: float, out_dir: Path) -> Path:
@@ -78,46 +79,43 @@ def build_features(
     return history, rows, baselines(rows, history, matrix_table(history, settings), settings)
 
 
-def _holdout_check(
-    rows: pd.DataFrame, base: pd.DataFrame, market: Market, settings: Settings
-) -> dict[str, float]:
-    """Fit, calibrate and score the first backtest month once: a smoke check of the whole chain
-    (model, conformal band, price map, tiers), not the walk-forward backtest."""
-    grid = market.uni.grid
-    when = positions(grid, rows["date"])
-    start = int(np.searchsorted(grid, np.datetime64(settings.backtest.start)))
-    embargo = settings.backtest.embargo_days
-    cal_end = start - embargo
-    cal_start = cal_end - settings.conformal.calibration_days
-    first = pd.Timestamp(settings.backtest.start)
-    in_test = (
-        (rows["date"] >= first) & (rows["date"] < first + pd.offsets.MonthBegin(1))
-    ).to_numpy()
-    fitted = model.fit(rows[when < cal_start - embargo], settings, settings.seed)
-    calibration = engine.calibrate(fitted, rows[(when >= cal_start) & (when < cal_end)], settings)
-    test = rows[in_test]
-    valued = engine.value_rows(test, calibration, market, settings, explain=False)
-    actual = (test["y"] + test["anchor"]).to_numpy()
-    median = np.array([v.spread_bp for v in valued])
-    banded = [(v, a) for v, a in zip(valued, actual, strict=True) if v.band is not None]
-    covered = [v.band.spread_bp[0] <= a <= v.band.spread_bp[1] for v, a in banded if v.band]
-    result = {"model": float(np.mean(np.abs(actual - median)))}
-    for name in ("b0", "b1", "b2"):
-        result[name] = float(np.mean(np.abs(actual - base.loc[in_test, name].to_numpy())))
-    result["coverage"] = float(np.mean(covered)) if covered else float("nan")
-    widths = [v.band.spread_bp[1] - v.band.spread_bp[0] for v, _ in banded if v.band]
-    result["mean_width_bp"] = float(np.mean(widths)) if widths else float("nan")
-    return {key: round(value, 3) for key, value in result.items()} | {
-        "train_rows": int((when < cal_start - embargo).sum()),
-        "calibration_rows": int(((when >= cal_start) & (when < cal_end)).sum()),
-        "test_rows": int(in_test.sum()),
-        "auto": sum(v.tier == "auto" for v in valued),
-        "review": sum(v.tier == "review" for v in valued),
-        "challenge": sum(v.tier == "challenge" for v in valued),
-    }
+def backtest_stage(
+    rows: pd.DataFrame, base: pd.DataFrame, grid: NDArray[np.datetime64], settings: Settings
+) -> tuple[backtest.Predictions, backtest.Evaluation, dict[str, object] | None]:
+    """Walk-forward predictions, their evaluation and the crisis replay."""
+    preds = backtest.walk_forward(rows, base, grid, settings)
+    return (
+        preds,
+        backtest.evaluate(preds, settings),
+        crisis.replay(preds, settings, config_hash(settings)),
+    )
 
 
-def run(settings: Settings, out_dir: Path) -> float:
+def write_artifacts(
+    preds: backtest.Predictions,
+    ev: backtest.Evaluation,
+    replay: dict[str, object] | None,
+    settings: Settings,
+    out_dir: Path,
+    docs_dir: Path | None,
+) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    digest = config_hash(settings)
+    as_of = pd.Timestamp(preds.frame["date"].max()).date().isoformat()
+    (out_dir / "calibration.json").write_text(
+        json.dumps(backtest.calibration_artifact(ev, settings, digest, as_of), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    if replay is not None:
+        (out_dir / "crisis.json").write_text(json.dumps(replay, indent=2) + "\n", encoding="utf-8")
+    if docs_dir is not None:
+        docs_dir.mkdir(parents=True, exist_ok=True)
+        (docs_dir / "BENCHMARKS.md").write_text(
+            backtest.benchmarks_markdown(ev, replay, preds), encoding="utf-8"
+        )
+
+
+def run(settings: Settings, out_dir: Path, docs_dir: Path | None = None) -> float:
     started = time.perf_counter()
     log.event(logger, "pipeline_start", seed=settings.seed, data_source=settings.data.source)
     mark = started
@@ -142,10 +140,18 @@ def run(settings: Settings, out_dir: Path) -> float:
     mark = _stage(
         "features", mark, rows=len(rows), without_anchor=int((rows["has_anchor"] == 0).sum())
     )
-    market_view = Market(
-        hist.uni, curves, cal, matrix_table(hist, settings), matrix_counts(hist, settings)
+    preds, ev, replay = backtest_stage(rows, base, hist.uni.grid, settings)
+    mark = _stage(
+        "backtest",
+        mark,
+        refits=preds.refits,
+        skipped_months=preds.skipped_months,
+        test_rows=ev.n_rows,
+        coverage=round(ev.overall.coverage, 4),
+        other_coverage=round(ev.other_overall.coverage, 4),
+        mean_width_bp=round(ev.overall.mean_width, 2),
     )
-    mark = _stage("holdout_check", mark, **_holdout_check(rows, base, market_view, settings))
+    write_artifacts(preds, ev, replay, settings, out_dir, docs_dir)
     seconds = time.perf_counter() - started
     write_manifest(settings, seconds, out_dir)
     log.event(logger, "pipeline_done", seconds=round(seconds, 3))
@@ -156,7 +162,7 @@ def main(argv: list[str]) -> int:
     settings = settings_from_env(os.environ)
     log.setup(settings.logging)
     log.CURRENT_HASH_CTX.set(config_hash(settings))
-    run(settings, ARTIFACTS_DIR)
+    run(settings, ARTIFACTS_DIR, DOCS_DIR if "--docs" in argv else None)
     if settings.runtime.serve and "--no-serve" not in argv:
         uvicorn.run(
             "valuation.api.app:app",

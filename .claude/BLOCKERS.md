@@ -45,3 +45,15 @@ Template:
 - Fix (commit): owner approved option A on 4 Dec 2026. Each row is predicted at every notch and the residual quantiles take a running maximum from the best notch to the worst, so a worse rating never lowers a quantile. CLAUDE.md §3.9 and PSEUDOCODE M5 updated.
 - Guarding test: `tests/unit/test_model.py::test_I7_*`
 - AI-bug log entry: n/a
+
+## B-2 · M7 CP2: I11 fails on real unions, recovery metric and anchor need owner decisions
+- Status: OPEN (4 Dec 2026, CP2)
+- Exact result: with true rating-bucket and staleness-bucket unions the shipped tracker band under-covers the union `all | 60d+` (coverage 0.874, n=1052, Clopper-Pearson upper 0.893 < 0.90); the static split band fails six groups (three 60d+ cells, `A | all`, `AA | all`, `all | 60d+`). The old I11 passed only because its "unions" were the cells again (A-14).
+- Files touched: `src/valuation/{stats,backtest,crisis,pipeline,engine,config}.py`, `config/default.yaml`, tests, `docs/BENCHMARKS.md` (committed on local branch `wip/m7-backtest`, not on main, not pushed, not tagged)
+- Why I stopped: §9.5 rules 5 and 6 (algorithm and test-spec change needs the owner).
+- Options for the owner:
+  1. I11: (a) carry the tracker state across monthly refits (likely cause: it restarts each month and sees about 15 rows per stale cell); (b) add a multiplicity correction (about 24 groups at 5%; Bonferroni passes the tracker `all | 60d+` but not static `AA | 60d+`); (c) accept and document the stale-bucket shortfall.
+  2. OQ-30: approve I11 on the shipped (tracker) band instead of the static band, and `backtest.start` 2018-08-01.
+  3. D-8: predicted recovery (misses of one cell) and observed recovery (pooled trades, 50-trade window, tolerance 2 pp) are not comparable; choose a per-cell or window-aware measure.
+  4. The model loses to B0 (MAE 32.6 vs 28.7 bp, Diebold-Mariano p=0.008) because the §3.7 index move is noisy (anchor MAE 35.6 vs last spread 21.2 bp on anchored rows). Change the anchor spec (median of per-bond changes, or shrink the move) or report it honestly.
+- Cut-list impact if unresolved: M7 cannot be tagged; M8 (API) can start on the committed M6 only if the owner accepts building on an untagged M7.

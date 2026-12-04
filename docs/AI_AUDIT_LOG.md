@@ -109,3 +109,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Fix:** fan entries are None when the main band is insufficient; the I12 bound is the stated 2 eta with its derivation in the test; the test was renamed and made to test what it names. A mutation check showed the nesting test fails without the running max.
 - **Guard:** `tests/unit/test_engine.py`, `tests/unit/test_conformal.py`.
 
+
+## A-14 · I11 "unions" were the cells again, so a real under-coverage passed
+- **Date:** 4 Dec 2026, M7 (found at CP2)
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** §3.13 asks for Clopper-Pearson coverage per Mondrian cell and per union (rating bucket over all staleness, staleness bucket over all ratings). The backtest grouped "unions" by the merged calibration pool, which on the sample data is always the cell itself, so every union row repeated a cell row and no real union was ever tested. With real unions the shipped tracker band under-covers the 60d+ staleness union (0.874, upper CP limit 0.893 against 0.90), and I11 fails. The duplicated labels also made the static band's count read 6 under-covered groups when there were 3. A second, smaller finding: the embargo test recomputed the index arithmetic (`cal_start - embargo + embargo == cal_start`) instead of looking at what `walk_forward` fitted and calibrated on.
+- **Caught by:** the Opus CP2 review, which recomputed coverage by hand from the walk-forward frame and found no row where the pool differed from the cell.
+- **Fix:** `backtest.py` records the rating and staleness bucket of every row and scores the two families of unions ("AA | all", "all | 60d+"). The embargo test now spies on `model.fit`, `engine.calibrate` and `_month_bands` and checks the working-day gaps between the frames they receive; removing the train embargo makes it fail.
+- **Guard:** `tests/invariants/test_backtest_invariants.py::test_I11_every_cell_and_union_covers_within_its_clopper_pearson_bound` (now red, owner decision pending), `tests/unit/test_backtest.py::test_each_month_trains_and_calibrates_strictly_before_it_with_an_embargo`.

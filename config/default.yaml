@@ -211,6 +211,9 @@ conformal:
 
 eval:
   alphas: [0.2, 0.1, 0.05]
+  dm_lag: 5
+  significance: 0.05
+  min_cell_trades: 30
 
 tiers:
   challenge_bp: 75
@@ -249,8 +252,13 @@ model:
     max_bin: 63
 
 backtest:
-  start: 2019-03-01
+  start: 2018-08-01
+  refit_freq: MS
   embargo_days: 5
+
+crisis:
+  window_trades: 50
+  recovery_tol: 0.02
 
 stylized:
   traded_fraction_tol: 0.003

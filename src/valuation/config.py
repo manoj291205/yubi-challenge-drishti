@@ -350,6 +350,9 @@ class ConformalCfg(Section):
 
 class EvalCfg(Section):
     alphas: tuple[float, ...] = Field(min_length=1, json_schema_extra=_warm())
+    dm_lag: int = Field(ge=0, json_schema_extra=_warm())
+    significance: float = Field(gt=0, lt=0.5, json_schema_extra=_warm())
+    min_cell_trades: int = Field(ge=1, json_schema_extra=_warm())
 
     @model_validator(mode="after")
     def _levels_are_ordered(self) -> EvalCfg:
@@ -446,7 +449,13 @@ class ModelCfg(Section):
 
 class BacktestCfg(Section):
     start: date = Field(json_schema_extra=_cold())
+    refit_freq: str = Field(pattern=r"^[1-9]?[0-9]?(MS|QS)$", json_schema_extra=_cold())
     embargo_days: int = Field(ge=0, json_schema_extra=_cold())
+
+
+class CrisisCfg(Section):
+    window_trades: int = Field(ge=2, json_schema_extra=_warm())
+    recovery_tol: float = Field(ge=0, lt=1, json_schema_extra=_warm())
 
 
 class StylizedCfg(Section):
@@ -489,6 +498,7 @@ class Settings(BaseSettings):
     waterfall: WaterfallCfg
     model: ModelCfg
     backtest: BacktestCfg
+    crisis: CrisisCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")
