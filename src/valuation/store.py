@@ -238,26 +238,32 @@ class PitStore:
 
     def __init__(self, daily_spreads: pd.DataFrame, ratings: pd.DataFrame) -> None:
         self._db = duckdb.connect(":memory:")
-        self._db.register(
-            "daily",
-            daily_spreads.sort_values(["isin", "date"], kind="stable").reset_index(drop=True),
-        )
-        self._db.register(
-            "ratings",
-            rating_events(ratings).sort_values(["issuer_id", "published_date"], kind="stable"),
-        )
+        for name, table in (
+            (
+                "daily",
+                daily_spreads.sort_values(["isin", "date"], kind="stable").reset_index(drop=True),
+            ),
+            (
+                "ratings",
+                rating_events(ratings).sort_values(["issuer_id", "published_date"], kind="stable"),
+            ),
+        ):
+            self._db.register("source", table)
+            self._db.execute(f"CREATE TABLE {name} AS SELECT * FROM source")  # noqa: S608
+            self._db.unregister("source")
 
     def last_before(self, queries: pd.DataFrame) -> pd.DataFrame:
         """For each (isin, date) query, the latest daily row dated strictly before `date`."""
         frame = queries[["isin", "date"]].reset_index(drop=True).assign(qid=lambda f: f.index)
-        self._db.register("q_daily", frame)
-        found = self._db.execute(
+        found = self._ask(
+            "q_daily",
+            frame,
             """
             SELECT q.qid, d.date AS last_date, d.s_bp, d.n_trades, d.notional
             FROM q_daily q ASOF LEFT JOIN daily d ON q.isin = d.isin AND q.date > d.date
             ORDER BY q.qid
-            """
-        ).df()
+            """,
+        )
         merged = frame.merge(found, on="qid", how="left").drop(columns="qid")
         merged.index = queries.index
         return merged
@@ -265,15 +271,25 @@ class PitStore:
     def rating_before(self, queries: pd.DataFrame) -> pd.DataFrame:
         """For each (issuer_id, date) query, the rating published strictly before `date`."""
         frame = queries[["issuer_id", "date"]].reset_index(drop=True).assign(qid=lambda f: f.index)
-        self._db.register("q_rating", frame)
-        found = self._db.execute(
+        found = self._ask(
+            "q_rating",
+            frame,
             """
             SELECT q.qid, r.rating, r.published_date
             FROM q_rating q ASOF LEFT JOIN ratings r
               ON q.issuer_id = r.issuer_id AND q.date > r.published_date
             ORDER BY q.qid
-            """
-        ).df()
+            """,
+        )
         merged = frame.merge(found, on="qid", how="left").drop(columns="qid")
         merged.index = queries.index
         return merged
+
+    def _ask(self, name: str, queries: pd.DataFrame, sql: str) -> pd.DataFrame:
+        """Run `sql` on a private cursor so concurrent readers never share a connection."""
+        cursor = self._db.cursor()
+        try:
+            cursor.register(name, queries)
+            return cursor.execute(sql).df()
+        finally:
+            cursor.close()

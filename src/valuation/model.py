@@ -115,12 +115,12 @@ def _monotone_in_notch(models: Models, frame: pd.DataFrame) -> FloatArray:
     if not known.any():
         return raw
     own = notch[known].astype(np.int64)
-    swept = np.stack(
-        [
-            _raw(models, matrix[known].assign(**{MONOTONE_FEATURE: float(k)}))
-            for k in range(len(RATING_SCALE))
-        ]
+    rows = matrix[known]
+    stacked = pd.concat(
+        [rows.assign(**{MONOTONE_FEATURE: float(k)}) for k in range(len(RATING_SCALE))],
+        ignore_index=True,
     )
+    swept = _raw(models, stacked).reshape(len(RATING_SCALE), len(rows), len(models.boosters))
     raw[known] = np.maximum.accumulate(swept, axis=0)[own, np.arange(len(own))]
     return raw
 

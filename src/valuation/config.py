@@ -465,6 +465,28 @@ class LiveCfg(Section):
     lookahead_calendar_days: int = Field(ge=1, json_schema_extra=_cold())
 
 
+class AdversaryCfg(Section):
+    candidates: int = Field(ge=1, json_schema_extra=_cold())
+    off_market_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    burst_size: int = Field(ge=2, json_schema_extra=_cold())
+    burst_shifts: tuple[float, ...] = Field(min_length=1, json_schema_extra=_cold())
+    notional_cr: float = Field(gt=0, json_schema_extra=_cold())
+    small_lot_fraction: float = Field(gt=0, lt=1, json_schema_extra=_cold())
+    stale_days: int = Field(ge=1, json_schema_extra=_cold())
+    start_back_minutes: int = Field(ge=1, json_schema_extra=_cold())
+    timeout_seconds: int = Field(ge=1, json_schema_extra=_cold())
+
+
+class BenchCfg(Section):
+    p99_guard_ms: float = Field(gt=0, json_schema_extra=_cold())
+    repeats: int = Field(ge=5, json_schema_extra=_cold())
+    requests_per_repeat: int = Field(ge=20, json_schema_extra=_cold())
+    batch_bonds: int = Field(ge=1, json_schema_extra=_cold())
+    load_clients: int = Field(ge=1, json_schema_extra=_cold())
+    load_requests_per_client: int = Field(ge=1, json_schema_extra=_cold())
+    confidence: float = Field(gt=0.5, lt=1, json_schema_extra=_cold())
+
+
 class ApiCfg(Section):
     default_page: int = Field(ge=1, json_schema_extra=_cold())
     max_page: int = Field(ge=1, json_schema_extra=_cold())
@@ -517,6 +539,8 @@ class Settings(BaseSettings):
     crisis: CrisisCfg
     live: LiveCfg
     api: ApiCfg
+    bench: BenchCfg
+    adversary: AdversaryCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")

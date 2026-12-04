@@ -1,4 +1,4 @@
-.PHONY: run local pipeline benchmarks test lint time-run openapi sample validate-data
+.PHONY: run local pipeline benchmarks test lint stress bench adversary time-run openapi sample validate-data
 
 IMAGE ?= yubi-p2
 
@@ -18,6 +18,15 @@ benchmarks:
 
 test:
 	uv run pytest -q --hypothesis-profile=ci --cov
+
+stress:
+	uv run pytest -q -m stress tests/integration/test_stress.py
+
+bench:
+	uv run pytest -q -m bench tests/benchmarks
+
+adversary:
+	uv run python -m valuation.agents.adversary $(URL)
 
 lint:
 	uv run ruff check src tests
