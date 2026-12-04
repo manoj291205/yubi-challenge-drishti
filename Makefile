@@ -1,0 +1,27 @@
+.PHONY: run local pipeline test lint time-run
+
+IMAGE ?= yubi-p2
+
+run:
+	docker build -t $(IMAGE) .
+	docker run --rm -p 8000:8000 $(IMAGE)
+
+local:
+	uv sync --locked
+	uv run python -m valuation.pipeline
+
+pipeline:
+	uv run python -m valuation.pipeline --no-serve
+
+test:
+	uv run pytest -q --hypothesis-profile=ci --cov
+
+lint:
+	uv run ruff check src tests
+	uv run mypy
+
+time-run:
+	@start=$$(date +%s); \
+	docker build -t $(IMAGE) . && \
+	docker run --rm -e YUBI__runtime__serve=false $(IMAGE) && \
+	echo "time-run seconds: $$(( $$(date +%s) - start ))"

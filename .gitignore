@@ -1,0 +1,46 @@
+# Secrets
+.env*
+!.env.example
+*.pem
+*.key
+
+# Pipeline outputs and generated data (rebuilt by `make run`)
+artifacts/
+data/generated/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test and lint caches
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.benchmarks/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Frontend (src/web, Codex)
+node_modules/
+src/web/dist/
+*.tsbuildinfo
+.vite/
+npm-debug.log*
+
+# Local tool settings
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

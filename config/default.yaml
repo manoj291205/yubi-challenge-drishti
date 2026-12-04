@@ -1,0 +1,27 @@
+seed: 20261204
+
+runtime:
+  serve: true
+  host: 0.0.0.0
+  port: 8000
+
+data:
+  source: dir
+  dir: data/sample
+
+logging:
+  format: json
+  level: INFO
+
+pricing:
+  compounding_per_year: 1
+  settlement_lag_days: 1
+  decimal_prec: 28
+  round_dp: 4
+  pre_aug2025_use_payment_date: true
+
+solver:
+  lo: -0.05
+  hi: 1.0
+  price_tol: 1.0e-10
+  max_iter: 50
