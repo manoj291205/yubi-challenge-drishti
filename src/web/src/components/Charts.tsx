@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { EChartsOption } from "echarts";
 import { chartColors as colors } from "../theme/echarts";
 import type { Schema } from "../api/hooks";
-import { basisPoints, bp, horizonDays } from "../lib/format";
+import { basisPoints, bp, horizonDays, pct } from "../lib/format";
 
 export function CurveMini({ curve, curve_prev }: Pick<Schema["MarketOverview"], "curve" | "curve_prev">) {
   if (!curve.points.length && !curve_prev.points.length) return <p>No curve observations are available.</p>;
@@ -123,13 +123,14 @@ export function Heatmap({ cells, onCell }: {
 
 export function ReliabilityChart({ points }: { points: readonly { nominal: number; empirical: number; low: number; high: number }[] }) {
   if (!points.length) return <p>No calibration results available.</p>;
+  const floor = Math.max(0, Math.floor(Math.min(...points.map(({ nominal, low }) => Math.min(nominal, low))) * 20) / 20);
   return <Chart label="Nominal versus measured coverage with Clopper–Pearson intervals" option={{
-    legend: {},
-    tooltip: { trigger: "axis" },
-    xAxis: { type: "value", name: "Nominal", min: 0, max: 1 },
-    yAxis: { type: "value", name: "Measured", min: 0, max: 1 },
+    grid: { left: 4, right: 47, top: 16, bottom: 28 },
+    tooltip: { trigger: "axis", valueFormatter: (value) => typeof value === "number" ? pct(value) : "" },
+    xAxis: { type: "value", min: floor, max: 1, splitLine: { show: false }, axisLabel: { formatter: (value: number) => pct(value) } },
+    yAxis: { type: "value", min: floor, max: 1, position: "right", axisLabel: { formatter: (value: number) => pct(value) } },
     series: [
-      { name: "Target", type: "line", lineStyle: { type: "dashed", color: colors.neutral }, symbol: "none", data: [[0, 0], [1, 1]] },
+      { name: "Target", type: "line", lineStyle: { type: "dashed", color: colors.neutral }, symbol: "none", data: [[floor, floor], [1, 1]] },
       { name: "Confidence interval", type: "line", color: colors.model, symbol: "none", connectNulls: false,
         data: points.flatMap(({ nominal, low, high }) => [[nominal, low], [nominal, high], [nominal, null]]) },
       { name: "Measured", type: "scatter", color: colors.model, data: points.map(({ nominal, empirical }) => [nominal, empirical]) },

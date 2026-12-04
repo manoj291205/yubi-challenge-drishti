@@ -13,3 +13,8 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 - Resolved in `5d0446c`: `POST /quotes/check` has recorded `inside`, `cheap`, `rich`, and `no_band` cases. An unmatched input explains that a recorded response is unavailable.
 - Bond history, `GET /bonds/{isin}/history`: the recorded history belongs to the stale BBB sample. Other known fixtures show the empty history state.
 - Bond Valuation, `GET /bonds/{isin}/valuation`: the first mover in `market_overview.json` has no matching frozen valuation. The default follows the selected or most recently viewed bond, then the first mover. The unavailable mover shows the empty state with bond search.
+
+## C3 fixture coverage
+
+- Calibration Lab, `POST /config/preview`: one frozen preview covers the 95% preset. Other slider selections show an unavailable preview with Retry. The test period start is absent from `CalibrationSummary`, so the page shows the frozen as-of date and backtest sample size.
+- Batch, `POST /valuations/batch`: the frozen result covers the sample request. Other portfolios show a recoverable unavailable error in fixtures mode. Result rows provide holding value and value bounds. The table labels them as values and uses the bond-list fixture for issuer and rating.

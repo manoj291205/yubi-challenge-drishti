@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-8 · Batch CSV footer had fewer columns than its header
+
+- Date: 4 Dec 2026 IST.
+- The export regression test exposed the footer’s inconsistent CSV shape.
+- The NAV row now uses the same column count as each holding. The test asserts the exact footer layout and the recorded NAV range.
+
 ## W-7 · Price hero treated the contract coverage fraction as a percentage
 
 - Date: 4 Dec 2026 IST.

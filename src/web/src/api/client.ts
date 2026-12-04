@@ -1,5 +1,7 @@
-import { lookupFixture, quoteExamples, recordedQuote } from "./fixtures";
+import { fixture, lookupFixture, quoteExamples, recordedQuote } from "./fixtures";
 import type { components } from "./types.gen";
+
+type Schema = components["schemas"];
 
 export type ApiMeta = { config_hash: string; as_of: string; pipeline_seconds?: number };
 
@@ -56,4 +58,31 @@ export function checkQuote(request: components["schemas"]["QuoteCheckIn"]) {
       : recordedQuote(request.isin, "price", Number(request.clean_price));
   }
   return post<components["schemas"]["QuoteCheck"]>("/quotes/check", request);
+}
+
+export async function previewConfig(request: Schema["ConfigChange"]): Promise<Schema["ConfigPreview"]> {
+  if (mode() === "live") return post("/config/preview", request);
+  if (Object.keys(request.changes).length === 1 && request.changes["conformal.alpha"] === 0.05) {
+    return fixture("config_preview");
+  }
+  throw new ApiError("no_sample_preview", "The recorded preview is available for 95% coverage.", 404);
+}
+
+export function loadBatchSample(): Promise<Schema["BatchRequest"]> {
+  if (mode() === "fixtures") return fixture("batch_request");
+  return get<Schema["BondList"]>("/bonds?limit=12").then(({ items }) => ({
+    holdings: items.map(({ isin }) => ({ isin, face_inr: "1000000" })),
+  }));
+}
+
+export async function valueBatch(request: Schema["BatchRequest"]): Promise<Schema["BatchResponse"]> {
+  if (mode() === "live") return post("/valuations/batch", request);
+  const sample = await fixture<Schema["BatchRequest"]>("batch_request");
+  const keys = (holdings: Schema["Holding"][]) => holdings.map(({ isin, face_inr }) =>
+    `${isin}:${face_inr.replace(/^0+(?=\d)/, "").replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "")}`).sort().join(",");
+  if (request.date !== sample.date || (request.alpha ?? sample.alpha) !== sample.alpha ||
+    keys(request.holdings) !== keys(sample.holdings)) {
+    throw new ApiError("no_sample_portfolio", "Load the sample portfolio to see its recorded valuation.", 404);
+  }
+  return fixture("batch_response");
 }

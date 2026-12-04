@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Button } from "./Button";
 
-export function ConfigPanel({ onClose, onApply }: { onClose: () => void; onApply?: (changes: Record<string, number>) => void }) {
-  const [pending, setPending] = useState<Record<string, number>>({});
+export function ConfigPanel({ onClose, onApply, initialAlpha }: {
+  onClose: () => void; onApply?: (changes: Record<string, number>) => void; initialAlpha?: number;
+}) {
+  const [pending, setPending] = useState<Record<string, number>>(initialAlpha === undefined ? {} : { "conformal.alpha": initialAlpha });
   function preset(alpha: number) { setPending({ "conformal.alpha": alpha }); }
   return <section className="config-panel-content" data-tour="config">
     <p>Change classes, preview diffs and rollback history will appear when the config endpoint is connected.</p>

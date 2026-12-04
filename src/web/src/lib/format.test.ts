@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { basisPoints, bp, count, date, days, horizonDays, pct, price, range, seconds, yieldPct } from "./format";
+import { basisPoints, bp, count, date, days, decimal, horizonDays, pct, price, pValue, range, rupees, seconds, yieldPct } from "./format";
 
 describe("display formatting", () => {
   it("keeps decimal display string-safe", () => {
@@ -24,5 +24,12 @@ describe("display formatting", () => {
   });
   it("formats ISO dates in the product locale", () => {
     expect(date("2019-06-28")).toBe("28 Jun 2019");
+  });
+  it("formats whole and fractional rupees, scores and p-values", () => {
+    expect(rupees("30505305.00", "crore")).toBe("₹3.05 Cr");
+    expect(rupees("2296077.50")).toBe("₹22,96,077.50");
+    expect(decimal(24.6)).toBe("24.6");
+    expect(pValue(0.00004)).toBe("p < 0.001");
+    expect(pValue(0.0093)).toBe("p = 0.0093");
   });
 });

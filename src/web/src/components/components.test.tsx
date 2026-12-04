@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { CoverageRace, CurveMini, FanChart, Heatmap, ReliabilityChart, TradeHistoryChart, WaterfallBar } from "./Charts";
 import { fixture } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
-import { BatchWorkspace } from "./BatchWorkspace";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Batch } from "../pages/Batch";
 import { TourStep } from "./TourStep";
 import { ContributionList, DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
 
@@ -74,6 +75,6 @@ describe("valuation components", () => {
     expect(view).toContain("Finish");
   });
   it("renders the batch input without sending invalid rows", () => {
-    expect(renderToStaticMarkup(<BatchWorkspace />)).toContain("Paste CSV rows");
+    expect(renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><Batch asOf="" /></QueryClientProvider>)).toContain("Or paste rows");
   });
 });

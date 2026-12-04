@@ -35,6 +35,27 @@ export function seconds(value: number | null): string {
   return value === null ? "—" : `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })} s`;
 }
 
+export function decimal(value: number, maximumFractionDigits = 1): string {
+  return value.toLocaleString("en-IN", { maximumFractionDigits });
+}
+
+export function pValue(value: number): string {
+  return `p ${value < 0.001 ? "< 0.001" : `= ${decimal(value, 4)}`}`;
+}
+
+export function rupees(value: string, unit: "full" | "crore" = "full"): string {
+  if (unit === "crore") {
+    const decimalPoint = value.indexOf(".");
+    const whole = decimalPoint === -1 ? value : value.slice(0, decimalPoint);
+    const scale = 10_000_000n;
+    const amount = BigInt(whole);
+    const hundredths = (amount * 100n + scale / 2n) / scale;
+    return `₹${price(`${hundredths / 100n}.${String(hundredths % 100n).padStart(2, "0")}`)} Cr`;
+  }
+  const [whole, paise] = price(value).split(".");
+  return `₹${BigInt(whole.replace("−", "-")).toLocaleString("en-IN")}${paise === "00" ? "" : `.${paise}`}`;
+}
+
 export function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }

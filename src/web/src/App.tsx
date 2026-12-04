@@ -1,16 +1,17 @@
 import { Activity, CalendarDays, Play, Search, Settings2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./components/Button";
-import { BatchWorkspace } from "./components/BatchWorkspace";
 import { CrisisWorkspace } from "./components/CrisisWorkspace";
 import { ConfigPanel } from "./components/ConfigPanel";
-import { EmptyState, TierBadge } from "./components/Valuation";
+import { TierBadge } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
 import { setAlpha, useAppState } from "./state/store";
 import { date, seconds } from "./lib/format";
 import { useFixture } from "./api/hooks";
 import { Home } from "./pages/Home";
 import { Bond } from "./pages/Bond";
+import { Batch } from "./pages/Batch";
+import { Calibration } from "./pages/Calibration";
 import { GuidedTour, tourSteps } from "./shell/GuidedTour";
 
 const pages = [["/", "Home"], ["/bond", "Bond valuation"], ["/calibration", "Calibration lab"], ["/crisis", "Crisis replay"], ["/batch", "Batch valuation"]] as const;
@@ -35,6 +36,7 @@ function StatusBar() {
 export function App() {
   const [url, setUrl] = useState(() => new URL(window.location.href));
   const [modal, setModal] = useState<"config" | "search" | null>(null);
+  const [previewedAlpha, setPreviewedAlpha] = useState<number>();
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [lastIsin, setLastIsin] = useState<string | null>(null);
@@ -142,8 +144,8 @@ export function App() {
   const content = route === "/" ? <Home asOf={asOf} navigate={navigate} startTour={() => goToTour(0)} /> :
     route === "/bond" ? <Bond isin={isin ?? lastIsin} asOf={asOf} openSearch={() => setModal("search")} /> :
     route === "/crisis" ? <CrisisWorkspace /> :
-    route === "/batch" ? <BatchWorkspace /> :
-    <EmptyState title="Calibration Lab" body="Calibration fixtures will be connected in C3." action={<Button onClick={() => navigate("/")}>Return home</Button>} />;
+    route === "/batch" ? <Batch asOf={asOf} /> :
+    <Calibration openConfig={(alpha) => { setPreviewedAlpha(alpha); setModal("config"); }} />;
 
   return <div className="app">
     <a className="skip-link" href="#main">Skip to content</a>
@@ -178,7 +180,7 @@ export function App() {
             changeUrl(next);
           }} />
         </label>
-        <Button className="on-dark" onClick={() => setModal("config")}><Settings2 size={15} /> Live config</Button>
+        <Button className="on-dark" onClick={() => { setPreviewedAlpha(undefined); setModal("config"); }}><Settings2 size={15} /> Live config</Button>
         <Button className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
       </div>
     </header>
@@ -192,7 +194,7 @@ export function App() {
       aria-label={modal === "config" ? "Live config" : "Search bonds"}
       onCancel={(event) => { event.preventDefault(); setModal(null); }}>
       <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>
-      {modal === "config" ? <ConfigPanel onClose={() => setModal(null)} /> :
+      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha} onClose={() => setModal(null)} /> :
         <form className="search-dialog" onSubmit={submitSearch}>
           <div className="eyebrow">Search bonds</div>
           <h2>Find a bond by ISIN</h2>

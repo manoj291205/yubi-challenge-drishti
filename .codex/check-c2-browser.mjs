@@ -89,58 +89,90 @@ try {
     if (audit.exceptionDetails) throw new Error(audit.exceptionDetails.exception.description);
     assert.deepEqual(audit.result.value, [], page);
   }
-  await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
-  await visible("Fair price today");
-  await visible("Priced like BB");
-  await press("/", "Slash", 191);
-  await visible("Find a bond by ISIN");
-  await press("Escape", "Escape", 27);
-  await waitFor(() => evaluate("!document.querySelector('dialog').open"), "search dismissal");
-  assert.equal(await evaluate("document.activeElement.classList.contains('top-search')"), true, "search focus returns to its trigger");
-  await press("k", "KeyK", 75, 2);
-  await visible("Find a bond by ISIN");
-  await press("Escape", "Escape", 27);
-  await waitFor(() => evaluate("!document.querySelector('dialog').open"), "second search dismissal");
-  await click("Guided demo");
-  await visible("Guided demo · 1 of 9");
-  assert.equal(await evaluate("new URL(location.href).searchParams.get('tour')"), "1");
-  await press("Escape", "Escape", 27);
-  await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "tour dismissal");
-  for (const [button, copy, side] of [
-    ["Rich example", "38 bp rich", "right"],
-    ["Inside example", "inside the 90% interval", "inside"],
-    ["Cheap example", "45 bp cheap", "left"],
-  ]) {
-    await click(button);
-    await visible(copy);
-    assert.equal(await evaluate(`Boolean(document.querySelector(".interval-strip__marker--${side}"))`), true);
-    if (side === "right") {
-      await auditAccessibility("Bond valuation");
-      await capture("bond-rich");
+  const milestone = process.env.DRISHTI_QA ?? "C2";
+  if (milestone === "C2") {
+    await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
+    await visible("Fair price today");
+    await visible("Priced like BB");
+    await press("/", "Slash", 191);
+    await visible("Find a bond by ISIN");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('dialog').open"), "search dismissal");
+    assert.equal(await evaluate("document.activeElement.classList.contains('top-search')"), true, "search focus returns to its trigger");
+    await press("k", "KeyK", 75, 2);
+    await visible("Find a bond by ISIN");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('dialog').open"), "second search dismissal");
+    await click("Guided demo");
+    await visible("Guided demo · 1 of 9");
+    assert.equal(await evaluate("new URL(location.href).searchParams.get('tour')"), "1");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "tour dismissal");
+    for (const [button, copy, side] of [
+      ["Rich example", "38 bp rich", "right"],
+      ["Inside example", "inside the 90% interval", "inside"],
+      ["Cheap example", "45 bp cheap", "left"],
+    ]) {
+      await click(button);
+      await visible(copy);
+      assert.equal(await evaluate(`Boolean(document.querySelector(".interval-strip__marker--${side}"))`), true);
+      if (side === "right") {
+        await auditAccessibility("Bond valuation");
+        await capture("bond-rich");
+      }
     }
+    await send("Page.navigate", { url: `${appUrl}/bond/INE9Z3Z07001` });
+    await visible("No interval: not enough comparable trades.");
+    await visible("Priced like: n/a");
+    await visible("No band");
+    await click("Price");
+    await evaluate("document.querySelector('[aria-label=\"Quoted price\"]').focus()");
+    await send("Input.insertText", { text: "96.25" });
+    await click("Check");
+    await visible("Not enough comparable trades to judge this quote.");
+    assert.equal(await evaluate('Boolean(document.querySelector(".interval-strip__marker"))'), false);
+    await auditAccessibility("Insufficient evidence");
+    await capture("insufficient");
+    await send("Page.navigate", { url: `${appUrl}/bond/INE9P2E07OB3` });
+    await visible("Northgrid Power Corporation");
+    assert.equal(await evaluate('Boolean(document.querySelector(".priced-like"))'), false);
+    await send("Page.navigate", { url: `${appUrl}/bond/INE000X00000` });
+    await visible("No sample valuation for INE000X00000");
+    await send("Page.navigate", { url: `${appUrl}/` });
+    await visible("Traded today");
+    await auditAccessibility("Home");
+    await capture("home");
+    process.stdout.write("C2 browser checks passed\n");
   }
-  await send("Page.navigate", { url: `${appUrl}/bond/INE9Z3Z07001` });
-  await visible("No interval: not enough comparable trades.");
-  await visible("Priced like: n/a");
-  await visible("No band");
-  await click("Price");
-  await evaluate("document.querySelector('[aria-label=\"Quoted price\"]').focus()");
-  await send("Input.insertText", { text: "96.25" });
-  await click("Check");
-  await visible("Not enough comparable trades to judge this quote.");
-  assert.equal(await evaluate('Boolean(document.querySelector(".interval-strip__marker"))'), false);
-  await auditAccessibility("Insufficient evidence");
-  await capture("insufficient");
-  await send("Page.navigate", { url: `${appUrl}/bond/INE9P2E07OB3` });
-  await visible("Northgrid Power Corporation");
-  assert.equal(await evaluate('Boolean(document.querySelector(".priced-like"))'), false);
-  await send("Page.navigate", { url: `${appUrl}/bond/INE000X00000` });
-  await visible("No sample valuation for INE000X00000");
-  await send("Page.navigate", { url: `${appUrl}/` });
-  await visible("Traded today");
-  await auditAccessibility("Home");
-  await capture("home");
-  process.stdout.write("C2 browser checks passed\n");
+  if (milestone === "C3") {
+    await send("Page.navigate", { url: `${appUrl}/calibration` });
+    await visible("We promised");
+    await evaluate(`(() => {
+      const slider = document.querySelector('input[type=range]');
+      slider.focus();
+    })()`);
+    await press("ArrowRight", "ArrowRight", 39);
+    await visible("Apply in Live config");
+    await auditAccessibility("Calibration Lab preview");
+    await capture("calibration-preview");
+
+    await send("Page.navigate", { url: `${appUrl}/batch` });
+    await visible("Value a portfolio of bonds");
+    await auditAccessibility("Batch empty");
+    await capture("batch-empty");
+    await evaluate("document.querySelector('textarea').focus()");
+    await send("Input.insertText", { text: "isin,face\nINE9Q1A07NN2,2500000\nSHORT,1\nINE9Z3Z07001,0" });
+    await visible("2 rows need a quick fix");
+    await auditAccessibility("Batch invalid rows");
+    await capture("batch-bad-rows");
+    await click("Load sample portfolio");
+    await visible("Value 12 bonds");
+    await click("Value 12 bonds");
+    await visible("Your portfolio is worth");
+    await auditAccessibility("Batch results");
+    await capture("batch-results");
+    process.stdout.write("C3 browser checks passed\n");
+  }
 } finally {
   connection?.close();
   browser.kill();

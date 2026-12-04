@@ -1,5 +1,34 @@
 # Drishti frontend progress
 
+## Web C3 — Calibration Lab and Batch Valuation: DONE (web-c3)
+
+Built: contract coverage, width, MAE, CI, interval score, reliability chart and confidence intervals, sortable cells/unions, hypothesis tests and 95% preview. Batch supports CSV upload/drop/paste, inline row errors and filtering, sample valuation, value/NAV ranges, exclusions and CSV export.
+
+Checks: lint ✓ · typecheck ✓ · 63 Vitest tests ✓ · build ✓ · Chromium with axe ✓. Initial JS 152.44 KB gzip, lazy charts 190.61 KB gzip. Used the clean install and unchanged lockfile from C2.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The batch table shows value rather than mockup clean prices, and reports total server time without a per-bond percentile. Calibration shows width in spread bp and a snapshot date. The 95% preview uses values from the frozen preview response. Captures at 1366×768 and 1920×1080 are in `screenshots/`.
+
+AI bugs logged: W-8.
+
+Rules checklist: ✓ scope under `src/web/` and `.codex/` · ✓ strictness and exact pins retained · ✓ fixture-backed values · ✓ states and behavior tests · ✓ tokens and approved page hierarchy · ✓ design differences recorded.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Scoped web-only diff. |
+| C2 Checks | ✓ | Tests, build, browser screenshots and axe from the pinned install. |
+| C3 Pins | ✓ | Unchanged exact package pins and lockfile. |
+| C4 Strictness | ✓ | TypeScript strictness and ESLint unchanged. |
+| C5 W/W2 | ✓ | Coverage sorting, DM sign test, preview-only rate slider, decimal-preserving CSV and shared formatters. |
+| C6 Contract | ✓ | Typed frozen responses and documented missing variants. |
+| C7 States | ✓ | C3 page tests cover loading, retry, empty, inline validation and insufficiency/exclusions. |
+| C8 Design | ✓ | Compared the approved Calibration and Batch layouts at both target sizes. Recorded data, supported preview options, and added W2 controls differ from the artwork. |
+| C9 Maintainability | ✓ | Typed kit, shared mutation hooks and one CSV parser. Removed the old Batch placeholder. |
+| C10 Reporting | ✓ | Checks, gaps and audit fixes recorded. |
+
+Audit fixes done: C1 item 2 now includes CoverageTable, TestCard and a dismissible Toast, with behavior tests. C2 fixes are on `web` at `9372f0d`.
+
+Next: C4 — Crisis Replay.
+
 ## Web C2 — Home and Bond Valuation: audit fixes
 
 Published `web-c2` still points to the provisional snapshot `b0138d3`. The results below apply to the follow-up commit.
