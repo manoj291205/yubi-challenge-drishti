@@ -43,6 +43,7 @@ export function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [lastIsin, setLastIsin] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const configTrigger = useRef<HTMLButtonElement>(null);
   const dialogTrigger = useRef<HTMLElement | null>(null);
@@ -74,6 +75,7 @@ export function App() {
       dialogTrigger.current ??= active instanceof HTMLElement && active !== document.body && !dialog.current?.contains(active)
         ? active : trigger;
       dialog.current?.showModal();
+      if (modal === "search") searchInput.current?.focus();
     }
     if (!modal && dialog.current?.open) {
       dialog.current.close();
@@ -83,8 +85,12 @@ export function App() {
   }, [modal]);
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
-      if (dialog.current?.open) return;
       if (event.key === "Escape") {
+        if (dialog.current?.open) {
+          event.preventDefault();
+          setModal(null);
+          return;
+        }
         const next = new URL(window.location.href);
         if (!next.searchParams.has("tour")) return;
         next.searchParams.delete("tour");
@@ -92,6 +98,7 @@ export function App() {
         setUrl(next);
         return;
       }
+      if (dialog.current?.open) return;
       const editing = event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]");
       if (!editing && (event.key === "/" || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)))) {
         event.preventDefault();
@@ -209,7 +216,7 @@ export function App() {
         <form className="search-dialog" onSubmit={submitSearch}>
           <div className="eyebrow">Search bonds</div>
           <h2>Find a bond by ISIN</h2>
-          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} aria-label="ISIN or issuer" />
+          <input ref={searchInput} value={query} onChange={(event) => setQuery(event.target.value)} aria-label="ISIN or issuer" />
           <Button variant="primary" type="submit">Open valuation</Button>
           {listing.error ? <p role="alert">{listing.error.message}</p> :
             listing.data?.items.length ? <ul className="search-results">{listing.data.items.map((bond) =>
