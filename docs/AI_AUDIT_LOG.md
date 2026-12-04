@@ -133,3 +133,10 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** `make stress` (1), `tests/benchmarks/test_load.py` (2), `tests/integration/test_adversarial_feed.py` (3).
 - **Fix:** `alive` also requires a cash flow after settlement; every `PitStore` query runs on its own cursor over tables created once; the adversary picks a bond with at least `min_recent_prints` eligible prints in the last `recent_days`.
 - **Guard:** `test_a_bond_maturing_inside_the_settlement_lag_is_not_valued`, `tests/integration/test_stress.py`, `tests/benchmarks/test_load.py`, `tests/integration/test_adversarial_feed.py`.
+
+## A-17 · Dockerfile missing the OpenMP runtime
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the Dockerfile used `python:3.12-slim` and never installed `libgomp1`, so `import lightgbm` failed in the container with `libgomp.so.1: cannot open shared object file` and `make run` would have died on the first pipeline stage. Every local test passed because the Windows wheel bundles its own runtime.
+- **Caught by:** the first `make time-run` once a Docker daemon was available, after M10 and M11 had been signed off without one.
+- **Fix:** `apt-get install --no-install-recommends libgomp1` in the app stage. The container now runs the pipeline in 17 s and serves the UI and API; a cold build plus run measured 228 s on this machine with a first-time image pull.
+- **Guard:** the CI `time-run` and container-serves-UI jobs; no local unit test can see this class of bug.

@@ -534,7 +534,11 @@ def value_rows(
                 has_anchor=anchored,
                 waterfall_step=_step_name(int(row["step"])),
                 residual_bp=float(predicted.median[i] - row["anchor"]),
-                contributions=tuple(model.contributions(calibration.models, frame.iloc[[i]]))
+                contributions=tuple(
+                    model.contributions(
+                        calibration.models, frame.iloc[[i]], s.model.top_contributions
+                    )
+                )
                 if explain
                 else (),
                 tier=tier,

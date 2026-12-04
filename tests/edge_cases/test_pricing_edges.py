@@ -11,7 +11,6 @@ from valuation.calendar import Calendar
 from valuation.config import Settings
 from valuation.daycount import accrued_interest
 from valuation.pricing import (
-    SEBI_DUE_DATE_RULE_FROM,
     cashflow_arrays,
     dirty_from_yield,
     round_price,
@@ -113,7 +112,7 @@ def test_price_beyond_the_bracket_is_flagged_not_nan(cfg: Settings) -> None:
 
 def test_due_date_rule_switch_is_18_aug_2025(cfg: Settings) -> None:
     assert use_payment_dates(date(2025, 8, 17), cfg.pricing)
-    assert not use_payment_dates(SEBI_DUE_DATE_RULE_FROM, cfg.pricing)
+    assert not use_payment_dates(cfg.pricing.due_date_rule_from, cfg.pricing)
 
 
 def test_rounding_is_half_even_to_four_places(cfg: Settings) -> None:

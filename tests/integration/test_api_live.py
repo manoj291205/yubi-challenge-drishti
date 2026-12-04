@@ -17,20 +17,17 @@ from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from valuation import engine, pipeline, state
+from valuation import engine, state
 from valuation.api import schemas
 from valuation.api.app import app
-from valuation.config import DEFAULT_CONFIG, load_settings
 from valuation.pricing import settlement_date
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
 @pytest.fixture(scope="module")
-def original(tmp_path_factory: pytest.TempPathFactory) -> Iterator[state.Snapshot]:
-    pipeline.run(load_settings(DEFAULT_CONFIG, {}), tmp_path_factory.mktemp("artifacts"))
-    snapshot = state.get()
-    yield snapshot
+def original(built_snapshot: state.Snapshot) -> Iterator[state.Snapshot]:
+    yield built_snapshot
     state._current = None  # noqa: SLF001
 
 

@@ -69,22 +69,22 @@ Shock 2018-09-21; rolling window of 50 trades; target 0.90.
 | bonds | 13915 |
 | backtest rows | 43428 |
 | shipped coverage | 0.915 |
-| pipeline seconds | 190.9 |
+| pipeline seconds | 89.0 |
 | bonds checked for band nesting | 2000 |
 
 ### alpha switch (no retrain)
 
 | metric | value |
 |---|---|
-| apply ms (95% CI) | 1004 [861, 1147] |
-| preview ms (95% CI) | 1026 [984, 1068] |
+| apply ms (95% CI) | 783 [536, 1030] |
+| preview ms (95% CI) | 737 [561, 914] |
 
 ### batch valuation
 
 | metric | value |
 |---|---|
 | bonds per request | 500 |
-| bonds/s (95% CI) | 1171 [1153, 1190] |
+| bonds/s (95% CI) | 1494 [1198, 1791] |
 
 ### dynamic workload (readers + adversary)
 
@@ -92,23 +92,23 @@ Shock 2018-09-21; rolling window of 50 trades; target 0.90.
 |---|---|
 | adversary checks passed | 16/16 |
 | errors | 0 |
-| p50 ms | 1566.8 |
-| p95 ms | 1794.2 |
-| p99 ms | 1864.5 |
+| p50 ms | 1192.8 |
+| p95 ms | 1350.0 |
+| p99 ms | 1407.8 |
 | reader clients | 8 |
 | requests | 200 |
-| throughput req/s | 5.0 |
+| throughput req/s | 6.6 |
 
 ### single valuation latency
 
 | metric | value |
 |---|---|
 | guard ms | 500.0 |
-| max ms | 264.8 |
-| p50 ms (95% CI over repeats) | 164.7 [164.1, 165.3] |
-| p95 ms (95% CI over repeats) | 176.2 [174.6, 177.8] |
+| max ms | 269.8 |
+| p50 ms (95% CI over repeats) | 123.2 [118.1, 128.2] |
+| p95 ms (95% CI over repeats) | 171.0 [152.1, 189.9] |
 | p99 basis | 40 requests per repeat |
-| p99 ms (95% CI over repeats) | 199.2 [163.6, 234.8] |
+| p99 ms (95% CI over repeats) | 194.5 [155.4, 233.7] |
 | requests | 200 |
 
 <!-- perf:end -->
