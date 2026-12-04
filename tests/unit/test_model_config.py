@@ -46,9 +46,29 @@ def test_an_outlier_table_missing_a_liquidity_class_is_rejected(cfg: Settings) -
         WaterfallCfg(**fields)
 
 
-def test_rating_buckets_must_cover_the_scale() -> None:
+def test_rating_buckets_must_cover_the_scale(cfg: Settings) -> None:
+    fields = cfg.conformal.model_dump() | {"rating_buckets": {"AAA": ("AAA",)}}
     with pytest.raises(ValidationError, match="every rating exactly once"):
-        ConformalCfg(rating_buckets={"AAA": ("AAA",)})
+        ConformalCfg(**fields)
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        ("conformal.staleness_edges_days", "[5, 20]"),
+        ("conformal.staleness_edges_days", "[0, 20, 10]"),
+        ("conformal.alpha", "0.6"),
+        ("eval.alphas", "[0.05, 0.1]"),
+        ("eval.alphas", "[0.2, 0.7]"),
+        ("fan.horizons_days", "[5, 20]"),
+        ("tiers.auto_bp", "80"),
+        ("tiers.auto_max_step", "5"),
+        ("flags.min_matrix_trades", "0"),
+    ],
+)
+def test_bad_conformal_tier_and_fan_values_are_rejected(path: str, value: str) -> None:
+    with pytest.raises(ValidationError):
+        _reload(path, value)
 
 
 def test_reload_classes_follow_the_spec() -> None:

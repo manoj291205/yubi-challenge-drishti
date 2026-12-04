@@ -320,14 +320,72 @@ class FeaturesCfg(Section):
         return self
 
 
+class TrackerCfg(Section):
+    enabled: bool = Field(json_schema_extra=_hot())
+    eta_factor: float = Field(gt=0, json_schema_extra=_hot())
+
+
 class ConformalCfg(Section):
+    alpha: float = Field(gt=0, lt=0.5, json_schema_extra=_hot())
+    min_cell: int = Field(ge=1, json_schema_extra=_hot())
+    staleness_edges_days: tuple[int, ...] = Field(min_length=1, json_schema_extra=_warm())
+    calibration_days: int = Field(ge=1, json_schema_extra=_warm())
+    tracker: TrackerCfg
     rating_buckets: dict[str, tuple[str, ...]] = Field(json_schema_extra=_warm())
+
+    @model_validator(mode="after")
+    def _staleness_edges_start_at_zero_and_increase(self) -> ConformalCfg:
+        edges = self.staleness_edges_days
+        if edges[0] != 0 or any(b <= a for a, b in zip(edges, edges[1:], strict=False)):
+            raise ValueError("conformal.staleness_edges_days must start at 0 and increase")
+        return self
 
     @model_validator(mode="after")
     def _buckets_partition_the_scale(self) -> ConformalCfg:
         listed = [name for names in self.rating_buckets.values() for name in names]
         if sorted(listed) != sorted(RATING_SCALE):
             raise ValueError("conformal.rating_buckets must list every rating exactly once")
+        return self
+
+
+class EvalCfg(Section):
+    alphas: tuple[float, ...] = Field(min_length=1, json_schema_extra=_warm())
+
+    @model_validator(mode="after")
+    def _levels_are_ordered(self) -> EvalCfg:
+        levels = self.alphas
+        if any(not 0 < a < 0.5 for a in levels) or any(
+            b >= a for a, b in zip(levels, levels[1:], strict=False)
+        ):
+            raise ValueError("eval.alphas must decrease and lie in (0, 0.5)")
+        return self
+
+
+class TiersCfg(Section):
+    challenge_bp: float = Field(gt=0, json_schema_extra=_hot())
+    auto_bp: float = Field(gt=0, json_schema_extra=_hot())
+    auto_max_step: int = Field(ge=1, le=4, json_schema_extra=_hot())
+
+    @model_validator(mode="after")
+    def _auto_is_tighter_than_challenge(self) -> TiersCfg:
+        if not self.auto_bp < self.challenge_bp:
+            raise ValueError("tiers.auto_bp must be below tiers.challenge_bp")
+        return self
+
+
+class FlagsCfg(Section):
+    min_matrix_trades: int = Field(ge=1, json_schema_extra=_hot())
+    priced_like_min_grades: int = Field(ge=1, json_schema_extra=_hot())
+
+
+class FanCfg(Section):
+    horizons_days: tuple[int, ...] = Field(min_length=1, json_schema_extra=_warm())
+
+    @model_validator(mode="after")
+    def _horizons_start_at_zero_and_increase(self) -> FanCfg:
+        days = self.horizons_days
+        if days[0] != 0 or any(b <= a for a, b in zip(days, days[1:], strict=False)):
+            raise ValueError("fan.horizons_days must start at 0 and increase")
         return self
 
 
@@ -424,6 +482,10 @@ class Settings(BaseSettings):
     events: EventsCfg
     features: FeaturesCfg
     conformal: ConformalCfg
+    eval: EvalCfg
+    tiers: TiersCfg
+    flags: FlagsCfg
+    fan: FanCfg
     waterfall: WaterfallCfg
     model: ModelCfg
     backtest: BacktestCfg

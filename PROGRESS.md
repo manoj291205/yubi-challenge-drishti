@@ -13,7 +13,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [x] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
 - [ ] CP1 Opus checkpoint · Fri 16:30–17:30
 - [x] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
-- [ ] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
+- [x] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
 - [ ] **Gate 1** (owner)
 
 ### Stage B · Proof + API → Gate 2
@@ -68,3 +68,4 @@ I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 
 ## Gate reports
 (append each §7 gate report summary)
+- M6 · `m6-conformal` · 335 tests pass (the 15 s generator timing test fails only while another heavy process loads the CPU), ruff + mypy strict clean · Opus step-auditor: FAIL then fixed (fan ignored an insufficient main band; I12 bound loosened to 2 eta; mis-named float-rank test; logged A-13) · I8 (unmerged cells, tracker off), I9, I12, I15 pass · holdout month Mar 2019: coverage 0.904 at the 90% target, mean width 138 bp, model MAE 32.5 bp vs B0 37.7, B1 58.3, B2 46.6 (smoke) · pipeline about 19 s

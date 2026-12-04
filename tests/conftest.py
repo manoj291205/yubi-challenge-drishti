@@ -3,15 +3,18 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
 from hypothesis import HealthCheck, settings
 
+from valuation.baselines import matrix_counts, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import DEFAULT_CONFIG, Settings, load_settings
-from valuation.features import History
+from valuation.curve import CurveFit
+from valuation.features import FloatArray, History
 from valuation.market.schema import MarketData, load_dir
 from valuation.pipeline import build_features
 from valuation.store import daily, eligible, fit_curves, trade_spreads
@@ -45,6 +48,9 @@ class Panel:
     hist: History
     rows: pd.DataFrame
     base: pd.DataFrame
+    curves: dict[date, CurveFit]
+    matrix: FloatArray
+    counts: FloatArray
 
 
 @pytest.fixture(scope="session")
@@ -52,7 +58,10 @@ def panel(cfg: Settings) -> Panel:
     """The committed sample market taken through curves, spreads and feature rows once."""
     market = load_dir(Path("data/sample"), cfg.data)
     cal = market.calendar()
-    priced = trade_spreads(market, fit_curves(market, cal, cfg), cal, cfg)
+    curves = fit_curves(market, cal, cfg)
+    priced = trade_spreads(market, curves, cal, cfg)
     spreads = daily(priced.spreads, eligible(priced.spreads, cal, cfg))
     hist, rows, base = build_features(market, cal, spreads, cfg)
-    return Panel(market, cal, spreads, hist, rows, base)
+    matrix = matrix_table(hist, cfg)
+    counts = matrix_counts(hist, cfg)
+    return Panel(market, cal, spreads, hist, rows, base, curves, matrix, counts)

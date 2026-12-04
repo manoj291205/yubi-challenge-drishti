@@ -100,3 +100,12 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus quant-reviewer leakage audit of M5, which rewrote later data and shuffled rows and compared model text.
 - **Fix:** running totals restart at each key and add in a fixed (key, pos, value) order; the leakage and shuffle tests compare exactly and also compare the trained model text.
 - **Guard:** `tests/unit/test_features.py::test_window_sum_ignores_other_keys_to_the_last_bit`, `::test_window_sum_is_invariant_to_input_order`, `tests/invariants/test_model_invariants.py::test_I5_rewriting_later_data_leaves_an_earlier_model_bit_identical`, `::test_I13_shuffled_daily_input_gives_a_bit_identical_model`.
+
+## A-13 · The fan and the I12 test hid weaknesses in the M6 engine
+- **Date:** 4 Dec 2026, M6
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) The fan re-predicted at later horizons even when the main band had too little evidence, so a fan could show numbers with no band behind them. (2) The tracker coverage test (I12) bound was loosened to pass; the proven bound is 2 eta. (3) A test named for float ranking did not test float ranking.
+- **Caught by:** the Opus step-auditor of M6.
+- **Fix:** fan entries are None when the main band is insufficient; the I12 bound is the stated 2 eta with its derivation in the test; the test was renamed and made to test what it names. A mutation check showed the nesting test fails without the running max.
+- **Guard:** `tests/unit/test_engine.py`, `tests/unit/test_conformal.py`.
+

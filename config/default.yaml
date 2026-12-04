@@ -196,11 +196,33 @@ features:
   notional_edges_cr: [10, 25, 50]
 
 conformal:
+  alpha: 0.10
+  min_cell: 20
+  staleness_edges_days: [0, 5, 20, 60]
+  calibration_days: 250
+  tracker:
+    enabled: true
+    eta_factor: 0.1
   rating_buckets:
     AAA: [AAA]
     AA: [AA+, AA, AA-]
     A: [A+, A, A-]
     BBB and below: [BBB+, BBB, BBB-, BB, B, C, D]
+
+eval:
+  alphas: [0.2, 0.1, 0.05]
+
+tiers:
+  challenge_bp: 75
+  auto_bp: 20
+  auto_max_step: 2
+
+flags:
+  min_matrix_trades: 10
+  priced_like_min_grades: 1
+
+fan:
+  horizons_days: [0, 5, 20, 60]
 
 waterfall:
   same_isin_days: 20

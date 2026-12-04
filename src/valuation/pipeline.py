@@ -14,11 +14,12 @@ import numpy as np
 import pandas as pd
 import uvicorn
 
-from valuation import log, model
-from valuation.baselines import baselines, matrix_table
+from valuation import engine, log, model
+from valuation.baselines import baselines, matrix_counts, matrix_table
 from valuation.calendar import Calendar
 from valuation.config import Settings, config_hash, settings_from_env
-from valuation.features import History, build_history, build_rows, make_universe
+from valuation.engine import Market
+from valuation.features import History, build_history, build_rows, make_universe, positions
 from valuation.market.generator import generate
 from valuation.market.schema import MarketData, load_dir
 from valuation.store import PitStore, daily, eligible, fit_curves, rating_events, trade_spreads
@@ -77,23 +78,42 @@ def build_features(
     return history, rows, baselines(rows, history, matrix_table(history, settings), settings)
 
 
-def _holdout_check(rows: pd.DataFrame, base: pd.DataFrame, settings: Settings) -> dict[str, float]:
-    """Fit before the first backtest month and score that month; a smoke number, not the
-    walk-forward backtest."""
-    start = pd.Timestamp(settings.backtest.start)
-    end = start + pd.offsets.MonthBegin(1)
-    train = rows[rows["date"] < start - pd.Timedelta(days=settings.backtest.embargo_days)]
-    test = (rows["date"] >= start) & (rows["date"] < end)
-    fitted = model.fit(train, settings, settings.seed)
-    predicted = model.predict(fitted, rows[test])
-    actual = (rows["y"] + rows["anchor"])[test].to_numpy()
-    result = {"model": float(np.mean(np.abs(actual - predicted.median)))}
+def _holdout_check(
+    rows: pd.DataFrame, base: pd.DataFrame, market: Market, settings: Settings
+) -> dict[str, float]:
+    """Fit, calibrate and score the first backtest month once: a smoke check of the whole chain
+    (model, conformal band, price map, tiers), not the walk-forward backtest."""
+    grid = market.uni.grid
+    when = positions(grid, rows["date"])
+    start = int(np.searchsorted(grid, np.datetime64(settings.backtest.start)))
+    embargo = settings.backtest.embargo_days
+    cal_end = start - embargo
+    cal_start = cal_end - settings.conformal.calibration_days
+    first = pd.Timestamp(settings.backtest.start)
+    in_test = (
+        (rows["date"] >= first) & (rows["date"] < first + pd.offsets.MonthBegin(1))
+    ).to_numpy()
+    fitted = model.fit(rows[when < cal_start - embargo], settings, settings.seed)
+    calibration = engine.calibrate(fitted, rows[(when >= cal_start) & (when < cal_end)], settings)
+    test = rows[in_test]
+    valued = engine.value_rows(test, calibration, market, settings, explain=False)
+    actual = (test["y"] + test["anchor"]).to_numpy()
+    median = np.array([v.spread_bp for v in valued])
+    banded = [(v, a) for v, a in zip(valued, actual, strict=True) if v.band is not None]
+    covered = [v.band.spread_bp[0] <= a <= v.band.spread_bp[1] for v, a in banded if v.band]
+    result = {"model": float(np.mean(np.abs(actual - median)))}
     for name in ("b0", "b1", "b2"):
-        result[name] = float(np.mean(np.abs(actual - base.loc[test, name].to_numpy())))
-    result["crossing_rate"] = predicted.crossing_rate
+        result[name] = float(np.mean(np.abs(actual - base.loc[in_test, name].to_numpy())))
+    result["coverage"] = float(np.mean(covered)) if covered else float("nan")
+    widths = [v.band.spread_bp[1] - v.band.spread_bp[0] for v, _ in banded if v.band]
+    result["mean_width_bp"] = float(np.mean(widths)) if widths else float("nan")
     return {key: round(value, 3) for key, value in result.items()} | {
-        "train_rows": len(train),
-        "test_rows": int(test.sum()),
+        "train_rows": int((when < cal_start - embargo).sum()),
+        "calibration_rows": int(((when >= cal_start) & (when < cal_end)).sum()),
+        "test_rows": int(in_test.sum()),
+        "auto": sum(v.tier == "auto" for v in valued),
+        "review": sum(v.tier == "review" for v in valued),
+        "challenge": sum(v.tier == "challenge" for v in valued),
     }
 
 
@@ -118,11 +138,14 @@ def run(settings: Settings, out_dir: Path) -> float:
         eligible=int(mask.sum()),
         bond_days=len(daily_spreads),
     )
-    _, rows, base = build_features(market, cal, daily_spreads, settings)
+    hist, rows, base = build_features(market, cal, daily_spreads, settings)
     mark = _stage(
         "features", mark, rows=len(rows), without_anchor=int((rows["has_anchor"] == 0).sum())
     )
-    mark = _stage("holdout_check", mark, **_holdout_check(rows, base, settings))
+    market_view = Market(
+        hist.uni, curves, cal, matrix_table(hist, settings), matrix_counts(hist, settings)
+    )
+    mark = _stage("holdout_check", mark, **_holdout_check(rows, base, market_view, settings))
     seconds = time.perf_counter() - started
     write_manifest(settings, seconds, out_dir)
     log.event(logger, "pipeline_done", seconds=round(seconds, 3))

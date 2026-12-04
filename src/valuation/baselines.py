@@ -154,3 +154,24 @@ def baselines(frame: pd.DataFrame, hist: History, matrix: FloatArray, s: Setting
         steps, [STEP_SAME_ISIN, STEP_SAME_ISSUER, STEP_SIMILAR_ISSUER], default=STEP_MATRIX
     )
     return pd.DataFrame({"b0": b0, "b1": b1, "b2": b2, "b2_step": step}, index=frame.index)
+
+
+def matrix_counts(hist: History, s: Settings) -> FloatArray:
+    """Eligible trades behind each matrix median: same grid and window as `matrix_table`."""
+    rows = hist.rows
+    n_tenor = len(s.waterfall.maturity_buckets) + 1
+    n_keys = len(s.waterfall.grades) * n_tenor
+    key = matrix_key(rows["grade"].to_numpy(np.int64), rows["tenor"].to_numpy(np.int64), s)
+    known = key >= 0
+    n_days = len(hist.uni.grid)
+    q_pos, q_key = np.meshgrid(np.arange(n_days), np.arange(n_keys))
+    total, _ = window_sum(
+        key[known],
+        rows["pos"].to_numpy(np.int64)[known],
+        rows["n_trades"].to_numpy(np.float64)[known],
+        q_key.ravel().astype(np.int64),
+        q_pos.ravel().astype(np.int64),
+        s.index.window_days,
+    )
+    counts: FloatArray = total.reshape(n_keys, n_days).T
+    return counts

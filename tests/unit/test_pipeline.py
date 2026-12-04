@@ -58,12 +58,17 @@ def test_run_logs_every_stage_with_its_counts(
     assert stages["holdout_check"]["test_rows"] > 50
 
 
-def test_the_holdout_check_scores_the_model_against_the_three_baselines(panel: object) -> None:
+def test_the_holdout_check_runs_model_band_and_tiers_on_the_first_backtest_month(
+    panel: object,
+) -> None:
     from conftest import Panel
+    from valuation.engine import Market
 
     assert isinstance(panel, Panel)
     settings = load_settings(DEFAULT_CONFIG, {})
-    scores = pipeline._holdout_check(panel.rows, panel.base, settings)
-    assert set(scores) >= {"model", "b0", "b1", "b2", "crossing_rate", "train_rows", "test_rows"}
-    assert scores["test_rows"] > 50
-    assert scores["model"] > 0
+    book = Market(panel.hist.uni, panel.curves, panel.cal, panel.matrix, panel.counts)
+    scores = pipeline._holdout_check(panel.rows, panel.base, book, settings)
+    assert set(scores) >= {"model", "b0", "b1", "b2", "coverage", "mean_width_bp", "auto", "review"}
+    assert scores["test_rows"] > 50 and scores["calibration_rows"] > 500
+    assert scores["auto"] + scores["review"] + scores["challenge"] == scores["test_rows"]
+    assert 0.5 < scores["coverage"] <= 1.0
