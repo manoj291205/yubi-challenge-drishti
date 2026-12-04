@@ -25,12 +25,12 @@ export function IntervalStrip({ low, high, point, marker }: {
   low: string;
   high: string;
   point: string;
-  marker?: { side: "left" | "right" | "inside"; label: string };
+  marker?: { side: "left" | "right" | "inside"; position?: number; label: string };
 }) {
   return <div className="interval-strip" aria-label={`Price interval ${low} to ${high}; point ${point}`}>
     <span className="interval-strip__band" />
     <span className="interval-strip__point" title={`Estimated price ${point}`} />
-    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} aria-label={marker.label}>{marker.label}</span>}
+    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} style={marker.side === "inside" && marker.position !== undefined ? { left: `${29 + marker.position * 42}%` } : undefined} aria-label={marker.label}>{marker.label}</span>}
     <div className="interval-strip__labels"><code>{low}</code><code>{high}</code></div>
   </div>;
 }

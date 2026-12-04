@@ -1,12 +1,27 @@
 import type { components } from "./types.gen";
 
 type Schema = components["schemas"];
+export const quoteFixtureNames = ["quote_check_rich", "quote_check_inside", "quote_check_cheap", "quote_check_no_band"] as const;
 const files = import.meta.glob("@fixtures/*.json", { import: "default" });
 
 export function fixture<T>(name: string): Promise<T> {
   const load = Object.entries(files).find(([path]) => path.endsWith(`/${name}.json`))?.[1];
   if (!load) return Promise.reject(new Error(`Missing fixture: ${name}`));
   return load() as Promise<T>;
+}
+
+export async function quoteExamples(isin: string) {
+  const examples = await Promise.all(quoteFixtureNames.map((name) => fixture<Schema["QuoteCheck"]>(name)));
+  return examples.filter((example) => example.isin === isin);
+}
+
+export async function recordedQuote(isin: string, mode: "price" | "yield", amount: number) {
+  const examples = await quoteExamples(isin);
+  const result = examples.find(({ quote, verdict }) => verdict === "no_band" ||
+    (mode === "price" && quote.input === "clean_price" && Number(quote.clean_price) === amount) ||
+    (mode === "yield" && quote.input === "yield_pct" && quote.yield_pct === amount));
+  if (!result) throw new Error("There is no recorded fixture for this quote. Try a sample quote.");
+  return result;
 }
 
 const valuationNames = ["valuation_liquid_aaa", "valuation_stale_bbb_nbfc", "valuation_insufficient"];

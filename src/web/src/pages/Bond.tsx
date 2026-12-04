@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFixture, type Schema } from "../api/hooks";
-import { fixture } from "../api/fixtures";
+import { fixture, recordedQuote } from "../api/fixtures";
 import { Button } from "../components/Button";
 import { Chart, FanChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
@@ -9,18 +9,6 @@ import { bp, days, price, range, yieldPct } from "../lib/format";
 
 const featuredBond = "INE9Q1A07NN2";
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
-
-export async function recordedQuote(valuation: Schema["Valuation"], mode: "price" | "yield", value: number) {
-  if (!valuation.band) {
-    const response = await fixture<Schema["QuoteCheck"]>("quote_check_no_band");
-    if (response.isin === valuation.bond.isin) return response;
-  }
-  const request = await fixture<Schema["QuoteCheckIn"]>("quote_check_in");
-  const matches = request.isin === valuation.bond.isin &&
-    (mode === "yield" ? request.yield_pct === value : request.clean_price != null && Number(request.clean_price) === value);
-  if (matches) return fixture<Schema["QuoteCheck"]>("quote_check_rich");
-  throw new Error(unavailable);
-}
 
 function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
   const [mode, setMode] = useState<"price" | "yield">("yield");
@@ -34,7 +22,7 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
     if (!Number.isFinite(value) || value <= 0) { setError("Enter a positive quote."); return; }
     setError("");
     setPending(true);
-    try { setResult(await recordedQuote(valuation, inputMode, value)); }
+    try { setResult(await recordedQuote(valuation.bond.isin, inputMode, value)); }
     catch (failure) { setError(failure instanceof Error ? failure.message : unavailable); }
     finally { setPending(false); }
   }
@@ -48,16 +36,19 @@ function BondQuote({ valuation }: { valuation: Schema["Valuation"] }) {
       <input aria-label={mode === "price" ? "Quoted price" : "Quoted yield (%)"} inputMode="decimal" disabled={pending} value={input} onChange={(event) => { setInput(event.target.value); setResult(undefined); setError(""); }} />
       <Button variant="primary" type="submit" disabled={pending}>Check</Button>
     </form>
-    {valuation.bond.isin === featuredBond && !result && <button className="tertiary" disabled={pending} onClick={() => {
-      void fixture<Schema["QuoteCheckIn"]>("quote_check_in").then((request) => {
-        if (request.yield_pct == null) return;
-        setMode("yield"); setInput(String(request.yield_pct)); void check(request.yield_pct, "yield");
-      });
-    }}>Check sample quote</button>}
+    {valuation.bond.isin === featuredBond && <div className="quote-examples" aria-label="Sample quotes">
+      {(["rich", "inside", "cheap"] as const).map((verdict) => <Button key={verdict} disabled={pending} onClick={() => {
+        void fixture<Schema["QuoteCheck"]>(`quote_check_${verdict}`).then(({ quote }) => {
+          const inputMode = quote.input === "clean_price" ? "price" : "yield";
+          const amount = inputMode === "price" ? quote.clean_price : String(quote.yield_pct);
+          setMode(inputMode); setInput(amount); void check(Number(amount), inputMode);
+        }).catch(() => setError(unavailable));
+      }}>{verdict[0].toUpperCase() + verdict.slice(1)} example</Button>)}
+    </div>}
     {error && <p role="alert">{error}</p>}
     {!result && !valuation.band && <p className="quote-result quote-result--no_band">— No band · No range to check against. Get a second quote.</p>}
     {result && <div role="status">
-      {band && <IntervalStrip low={price(band.clean_price[0])} high={price(band.clean_price[1])} point={price(result.point.clean_price)} marker={{ side: result.verdict === "rich" ? "right" : result.verdict === "cheap" ? "left" : "inside", label: `Quote ${price(result.quote.clean_price)}` }} />}
+      {band && <IntervalStrip low={price(band.clean_price[0])} high={price(band.clean_price[1])} point={price(result.point.clean_price)} marker={{ side: result.verdict === "rich" ? "right" : result.verdict === "cheap" ? "left" : "inside", position: result.band_position === null ? undefined : 1 - result.band_position, label: `Quote ${price(result.quote.clean_price)}` }} />}
       <p className={`quote-result quote-result--${result.verdict}`}><strong>{({ rich: "↑ Rich", cheap: "↓ Cheap", inside: "✓ Inside", no_band: "— No band" })[result.verdict]}</strong>{result.gap_bp !== null && <> · <code>{bp(result.gap_bp, true)}</code></>}</p>
       <p>{result.verdict === "rich" ? `This quote is ${bp(Math.abs(result.gap_bp ?? 0))} rich: you would overpay.` : result.verdict === "cheap" ? `This quote is ${bp(Math.abs(result.gap_bp ?? 0))} cheap versus the interval.` : result.verdict === "inside" ? "This quote is inside the interval." : "Not enough comparable trades to judge this quote. Get a second quote."}</p>
       {result.priced_like && result.priced_like.actual_grade !== result.priced_like.implied_grade && <p>This quote prices a {result.priced_like.actual_grade} bond like {result.priced_like.implied_grade}.</p>}

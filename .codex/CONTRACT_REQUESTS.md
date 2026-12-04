@@ -10,5 +10,5 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 
 ## C2 fixture coverage
 
-- Bond quote checker, `POST /quotes/check`: please supply paired request and response fixtures for `inside` and `cheap`. Current fixtures cover `rich` and `no_band`. An unmatched quote shows that a recorded response is unavailable.
+- Resolved in `5d0446c`: `POST /quotes/check` has recorded `inside`, `cheap`, `rich`, and `no_band` cases. An unmatched input explains that a recorded response is unavailable.
 - Bond history, `GET /bonds/{isin}/history`: the recorded history belongs to the stale BBB sample. Other known fixtures show the empty history state.

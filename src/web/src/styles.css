@@ -48,6 +48,8 @@
 .muted-price { color: var(--color-muted); }
 .priced-like--muted { color: var(--color-muted); border-style: dashed; border-color: var(--color-border-input); background: var(--color-subtle); }
 .quote-form { display: flex; gap: 8px; margin-block: 10px; }
+.quote-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.quote-examples .button { min-height: 26px; padding-inline: 8px; font-size: 11px; }
 .quote-form input { flex: 1; min-width: 0; padding-inline: 10px; border: 1px solid var(--color-border-input); border-radius: var(--radius-control); font-family: "JetBrains Mono", monospace; }
 .quote-mode [aria-pressed="true"] { background: var(--color-subtle); }
 .interval-strip { position: relative; padding-block: 24px 8px; }

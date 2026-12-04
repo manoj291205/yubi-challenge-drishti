@@ -1,6 +1,15 @@
 # Drishti frontend progress
 
-## Web C2 — Home and Bond Valuation: IN PROGRESS
+## Web C2 — Home and Bond Valuation: DONE
+
+- Merged the quote examples from `5d0446c`. Bond now checks the recorded rich, inside, cheap and no-band cases, with the marker on the correct side or at the inverted spread position inside the price band.
+- Lint, typecheck, 37 tests and build passed. Initial JavaScript is about 103 KB gzip. The ECharts runtime is lazy loaded.
+- Compared Home, Bond and the insufficient-evidence state at both reference sizes. PNGs are in `screenshots/`. Fixture values differ from mocked values. The bond history chart uses spread bp from the contract. The quote checker opens with selectable examples.
+- Scope is `src/web/` and `.codex/`; no dependency changes, no source suppressions, no invented data. Tests cover all four quote verdicts and the unavailable history case.
+- Audit file absent at preflight. No unresolved quote fixture request. See `CONTRACT_REQUESTS.md` for remaining data differences.
+- Next: C3 Calibration Lab and Batch Valuation.
+
+## Web C2 — Home and Bond Valuation: earlier checkpoint
 
 - The approved top bar and tokens were committed separately without a tag. Main is merged. The frontend uses generated OpenAPI 1.0.0 types and frozen JSON responses in fixtures mode.
 - Home reads market, calibration, crisis and health fixtures. The market heatmap filters the fixture bond list. Bond opens the requested ISIN and shows the price, waterfall, evidence, fan, history and quote checker. The insufficient fixture shows the point estimate with no interval.
