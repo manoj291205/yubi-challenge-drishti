@@ -28,7 +28,8 @@ export function QuoteVerdict({ quote }: { quote: QuoteCheck }) {
       <strong>{labels[verdict]}</strong>{gap_bp !== null && <> · <code>{bp(gap_bp, true)}</code></>}
     </p>
     <p>{messages[verdict]}</p>
-    {priced_like && priced_like.actual_grade !== priced_like.implied_grade && <p>
+    {priced_like?.flag === false && <p>Quote priced-like flag: none.</p>}
+    {priced_like?.flag && priced_like.actual_grade !== priced_like.implied_grade && <p>
       This quote prices a {priced_like.actual_grade} bond like {priced_like.implied_grade}.
     </p>}
   </div>;

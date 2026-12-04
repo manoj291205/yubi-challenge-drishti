@@ -6,6 +6,14 @@ import { QuoteVerdict } from "./QuoteVerdict";
 import { PricedLikeBadge } from "./Valuation";
 
 describe("fixture-backed quote verdicts", () => {
+  it("labels the rich quote's recorded false priced-like flag independently of the bond badge", async () => {
+    const recorded = await fixture<Schema["QuoteCheck"]>("quote_check_rich");
+    expect(recorded.priced_like?.flag).toBe(false);
+    const html = renderToStaticMarkup(<QuoteVerdict quote={recorded} />);
+    expect(html).toContain("Quote priced-like flag: none.");
+    expect(html).not.toContain("This quote prices");
+  });
+
   const expectations = [
     ["38 bp rich", "interval-strip__marker--right"],
     ["inside the 90% interval", "interval-strip__marker--inside"],
