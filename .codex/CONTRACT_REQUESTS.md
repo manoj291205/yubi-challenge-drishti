@@ -6,7 +6,7 @@
 - Calibration Lab, `GET /calibration/summary`: price-denominated typical width is absent. Use `mean_width_bp` as the headline width.
 - Live config, `POST /config/preview`: the preview does not return a bond band. Omit the per-bond row until the selected bond has an independently available valuation at the preview alpha.
 
-The rich quote fixture agrees with the Bond Valuation tier. Its priced-like classification describes the quote's own spread and can differ from the bond's valuation classification.
+The rich quote fixture has `priced_like.flag: false`. The quote checker labels that response as having no flag. The Bond Valuation badge describes the bond's own classification.
 
 ## C2 fixture coverage
 
@@ -16,6 +16,7 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 
 ## C3 fixture coverage
 
+- `GET /config`: expose `eval.alphas` so Calibration Lab can read the evaluated slider stops. Until then the slider uses the configured backend defaults of 80%, 90% and 95%.
 - Calibration Lab, `POST /config/preview`: one frozen preview covers the 95% preset. Other slider selections show an unavailable preview with Retry. The test period start is absent from `CalibrationSummary`, so the page shows the frozen as-of date and backtest sample size.
 - Batch, `POST /valuations/batch`: the frozen result covers the sample request. Other portfolios show a recoverable unavailable error in fixtures mode. Result rows provide holding value and value bounds. The table labels them as values and uses the bond-list fixture for issuer and rating.
 
@@ -25,6 +26,7 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 
 ## C5 config coverage
 
+- `GET /config`: supply an exact `command` for each cold field, including any prerequisite overrides. The drawer currently derives the override from the field key and current value.
 - `GET /config` exposes no rating filter for the “AA bonds only” preset. The owner approved showing it as unavailable for C5. The drawer explains why the preset is disabled.
 - `POST /config/preview` and `POST /config/apply` have recorded responses for the 95% preset. Lower lot size and custom changes send the appropriate fields, but do not have recorded previews. The fixture history provides the rollback hash, without elapsed time.
 - The revised alpha has no corresponding full Bond or Calibration fixture. Refreshing those panels under the new hash shows unavailable data rather than displaying the original 90% values as 95%.

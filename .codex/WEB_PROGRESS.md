@@ -1,5 +1,24 @@
 # Drishti frontend progress
 
+## Web C5 audit follow-up — six blocking items fixed
+
+Merged `main` through `m6-conformal` in `0c1d984`. Regenerated the OpenAPI types with no diff. The frontend remains in fixtures mode.
+
+| Audit item | Fix and regression test |
+|---|---|
+| 1 · Crisis replay | Reports equal and worse drawdowns and distinguishes coverage that never fell below target. Tested with copies of the frozen replay in `Crisis.test.tsx`. |
+| 2 · Calibration | Uses only the 80%, 90% and 95% evaluated stops. Tested in `CalibrationStops.test.tsx`. Requested `eval.alphas` in `/config`. |
+| 3 · Batch | The edge-to-edge NAV range states that it makes no coverage promise. `C3Pages.test.tsx` verifies the holding interval at submitted alpha 0.05 and the absence of the old 90% copy. |
+| 4 · Cold settings | Derives a command from each locked field's key and current value. `ConfigPanel.test.tsx` checks all four commands. Requested exact per-field commands in `/config`. |
+| 5 · Config metadata | Ignores the previous hash and accepts a third hash. Tested in `store.test.ts`. |
+| 6 · Keyboard | `App.test.tsx` covers Escape in Live config, search and the URL-backed tour. It checks search input focus and return focus to Live config. Native dialog handling also passed in Chromium. |
+
+Checks: lint ✓ · typecheck ✓ · 80 Vitest tests ✓ · build ✓ · C2–C5 Chromium and axe ✓. Updated the affected captures at both 1366×768 and 1920×1080. Initial JS 159.18 KB gzip.
+
+Contract requests: the existing batch elapsed-time, calibration spread-width and config per-bond range workarounds remain in use. The rich quote keeps its recorded false flag and identifies it as such. No quote fixtures were added or edited.
+
+AI bugs logged: W-12 through W-16. The original milestone tags identify their published snapshots. C6 waits for `m8-api`.
+
 ## Web C5 — Live config and panel states: DONE (web-c5)
 
 Built: the keyboard-trapped drawer, coverage and lot-size drafts, automatic preview, Apply, hash-triggered query refetch, rollback, history and locked settings. Loading, failure and empty states retain their panel context. The fixture quote checker still covers the four recorded verdicts and all three Priced-like states.

@@ -1,5 +1,35 @@
 # Frontend AI audit log
 
+## W-16 · Config metadata ignored updates from another client
+
+- Date: 4 Dec 2026 IST.
+- The C5 auditor identified that the post-apply response guard discarded third-party config hashes along with stale pre-apply responses.
+- The guard rejects the previous hash. A store test proves that a third hash reaches the status state without accepting the stale hash.
+
+## W-15 · Locked settings shared one hardcoded override example
+
+- Date: 4 Dec 2026 IST.
+- The audit found that only the NBFC multiplier displayed a command, with a fixed example value.
+- Each locked row shows an override based on its own key and value. A drawer test asserts all four recorded commands.
+
+## W-14 · Batch NAV copy fixed the requested interval at 90%
+
+- Date: 4 Dec 2026 IST.
+- The audit found a hardcoded percentage in the edge-to-edge NAV range description.
+- The range makes no coverage promise, and the holding interval uses the submitted alpha. A 95% batch test checks both labels.
+
+## W-13 · Calibration offered an unevaluated slider stop
+
+- Date: 4 Dec 2026 IST.
+- The audit found a 99% stop outside the configured evaluation rates.
+- The slider offers the three evaluated stops. Its range and labels are covered by a page test.
+
+## W-12 · Replay captions could overstate recovery and understate a drawdown
+
+- Date: 4 Dec 2026 IST.
+- The audit found that the replay did not call out a tracker that fell as far as the fixed range, and kept counting when the tracker stayed above target.
+- The caption distinguishes equal and deeper drawdowns, and the recovery panel reports a tracker that never dipped. Tests use copies of the recorded replay for all three outcomes.
+
 ## W-11 · Closing Live config could restore focus to Search
 
 - Date: 4 Dec 2026 IST.
