@@ -45,10 +45,23 @@ describe("Live config drawer", () => {
     expect(screen.getByText("Loading live settings")).toBeTruthy();
     await userEvent.click(await screen.findByText("Needs full rerun"));
     expect((screen.getByRole("spinbutton", { name: /NBFC spread multiplier/ }) as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText(/make run YUBI__data__source=synthetic/)).toBeTruthy();
+    expect(screen.getByText("make run YUBI__scenarios__ilfs__nbfc_mult=2")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Lower lot size" }));
     await screen.findByText(/no_sample_preview ·/);
     expect((screen.getByRole("button", { name: "Apply to all pages" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("renders a distinct override command using each cold field's current value", async () => {
+    renderDrawer();
+    await userEvent.click(await screen.findByText("Needs full rerun"));
+    for (const command of [
+      "make run YUBI__scenarios__ilfs__nbfc_mult=2",
+      "make run YUBI__scenarios__ilfs__ramp_days=40",
+      "make run YUBI__model__quantiles='[0.1,0.5,0.9]'",
+      "make run YUBI__seed=20261204",
+    ]) {
+      expect(screen.getByText(command)).toBeTruthy();
+    }
   });
 
   it("previews, applies, refetches a mounted page, expands history and rolls back the recorded change", async () => {

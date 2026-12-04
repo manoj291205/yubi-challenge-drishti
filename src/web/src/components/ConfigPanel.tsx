@@ -1,5 +1,5 @@
 import { ArrowRight, Clock, Lock, Zap } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
 import { type Schema, useConfigApply, useConfigPreview, useConfigRollback, useFixture } from "../api/hooks";
 import { autoShare, bp, clockTime, count, decimal, pct } from "../lib/format";
@@ -11,7 +11,6 @@ import { ErrorPanel } from "./Valuation";
 type Field = Schema["ConfigField"];
 const alphaKey = "conformal.alpha";
 const lotKey = "eligibility.min_lot_cr";
-const shockCommand = "make run YUBI__data__source=synthetic YUBI__scenarios__ilfs__nbfc_mult=3.0";
 const names: Record<string, string> = {
   [alphaKey]: "Coverage promise", [lotKey]: "Smallest trade that counts",
   "conformal.min_cell": "Minimum calibration sample", "conformal.tracker.enabled": "Online quantile tracker",
@@ -66,6 +65,13 @@ function FieldRow({ field, value, onEdit }: { field: Field; value: string; onEdi
 
 function configValue(field: Field): string {
   return typeof field.value === "string" ? field.value : JSON.stringify(field.value) ?? "";
+}
+
+function overrideCommand(field: Field): string {
+  const key = field.key.replaceAll(".", "__");
+  const value = JSON.stringify(field.value) ?? "null";
+  const argument = /^[A-Za-z0-9._-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+  return `make run YUBI__${key}=${argument}`;
 }
 
 function parseChanges(fields: readonly Field[], draft: Record<string, string>) {
@@ -179,12 +185,18 @@ function ConfigSettings({ config, initialAlpha, onClose, onCompleted }: PanelPro
       </details>
       <details className="config-field-group">
         <summary><span className="eyebrow"><Lock size={13} aria-hidden="true" /> Needs full rerun</span> <span className="caption">{count(cold.length)} locked</span></summary>
-        {cold.map(setting)}
-        {cold.some(({ key }) => key === "scenarios.ilfs.nbfc_mult") && <div className="config-command">
-          <p>Run this in a terminal to change the NBFC shock multiplier.</p>
-          <code>{shockCommand}</code>
-          <Button variant="quiet" onClick={() => void navigator.clipboard.writeText(shockCommand)}>Copy command</Button>
-        </div>}
+        {cold.length > 0 && <p className="caption">Run this in a terminal with the desired value.</p>}
+        {cold.map((field) => {
+          const command = overrideCommand(field);
+          return <Fragment key={field.key}>
+            {setting(field)}
+            <div className="config-command">
+              <code>{command}</code>
+              <Button variant="quiet" aria-label={`Copy command for ${names[field.key] ?? field.key}`}
+                onClick={() => void navigator.clipboard.writeText(command)}>Copy command</Button>
+            </div>
+          </Fragment>;
+        })}
         <p className="caption">These fields affect the training data or model and require a full rerun.</p>
       </details>
       <section className="config-preview-box" data-tour="config-preview">
