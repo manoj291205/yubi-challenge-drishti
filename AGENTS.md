@@ -42,9 +42,9 @@ You build the web UI for **Drishti**, an illiquid Indian corporate-bond valuatio
 ### 4.2 Design system: "Yubi-family light" (one Tailwind theme file + one ECharts theme file)
 - **Brand:** our own name and mark, **Drishti**. Never use Yubi's logo, name or wording as branding; we share only the colour family.
 - **Colour**
-  - ink `#121926`, muted `#5B6475`;
+  - ink `#1C1917`, muted `#57534E`;
   - page `#FFF7F3`, panels `#FFFFFF`, borders `#EDE7E3`;
-  - brand coral `#F86147` only for primary buttons, links, active nav and focus;
+  - brand coral `#F86147` only for the Guided demo button, links, active nav and focus; primary buttons are ink-filled;
   - signature stripe: 3 px `linear-gradient(90deg,#FE5104,#2B7EF7)` under the top bar only.
 - **Status colour is never coral:**
   - Auto = green + check icon;
@@ -54,7 +54,7 @@ You build the web UI for **Drishti**, an illiquid Indian corporate-bond valuatio
 
   Every status shows icon + word + colour (colour-blind safe).
 - **Charts:** ours/model = blue `#2B7EF7`; baseline / split conformal = orange; bands are tints of their series; gridlines and labels are muted.
-- **Type:** Inter for UI. JetBrains Mono with `tabular-nums` for every number. Headline price 32–40 px (projector-readable).
+- **Type:** Inter for UI. JetBrains Mono with `tabular-nums` for every number. Headline price 46 px (projector-readable); table rows 40 px.
 - **Shape and space:** card radius 14 px, 8-pt spacing grid, max content width 1440 px, generous padding.
 - **Motion** (Framer Motion):
   - 150–250 ms ease-out for panels;
@@ -66,7 +66,7 @@ You build the web UI for **Drishti**, an illiquid Indian corporate-bond valuatio
 - **Accessibility:** keyboard navigable, visible focus, WCAG AA contrast, Lighthouse a11y ≥ 95.
 
 ### 4.3 App shell (every page)
-- **Left sidebar:** the Drishti mark and the 5 pages with icons; collapsible to icons.
+- **Navigation in the top bar:** the Drishti mark and the 5 pages; there is no left sidebar (owner decision, 4 Dec; see `docs/design/tokens.md` §5).
 - **Top bar:** bond search (opens with `/` or Ctrl+K; jumps to Bond Valuation), the as-of date picker, a **⚙ Live config** button and a **Start guided demo** button.
 - **Live config panel** (slide-in from the right, ~480 px, available on every page, so a judge sees a change land on the page they are looking at):
   - **Judge presets** at the top: 95% coverage, AA-only cell, lower lot size.
