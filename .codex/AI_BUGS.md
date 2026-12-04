@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-28 · Crisis recovery ignored the live tolerance
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit found that both replay series used a fixed two-point threshold and the tour caption repeated that number after a config change.
+- The replay and tour now read `crisis.recovery_tol` through the shared config query. A regression with a 95% target and a three-point tolerance checks recovery at 92% and the matching copy.
+
 ## W-27 · Batch results looked current after rollback
 
 - Date: 4 Dec 2026 IST.

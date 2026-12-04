@@ -60,6 +60,11 @@ export function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+export function percentagePoints(value: number, unit: "short" | "long"): string {
+  const amount = decimal(value * 100, 4);
+  return `${amount} ${unit === "short" ? "pp" : amount === "1" ? "percentage point" : "percentage points"}`;
+}
+
 export function intervalLabel(level: number): string {
   return `${(level * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}% interval`;
 }

@@ -1,5 +1,30 @@
 # Drishti frontend progress
 
+## Web C9 — Configured Crisis recovery tolerance: DONE (pushed web, tag web-c9)
+
+Fixed the owner-selected non-blocking C8 finding. Crisis Replay and the Guided Demo now read `crisis.recovery_tol` from `GET /config`. Both coverage series use it for the recovery floor, and the recovery heading, captions and tour copy format the same value in percentage points. The legacy frozen configuration fixture lacks the field and retains its original two-point replay. Live responses without a valid tolerance keep the recorded summary and show generic recovery copy.
+
+Checks: clean `npm ci`, lint, typecheck, 96 Vitest tests and production build passed. The new regression proves that a configured 0.03 tolerance recovers at 92% for a 95% target and displays “3 pp.” Chromium verified the live two-point configuration in the replay and tour. Axe reported no violations, and live playback measured 58.4 fps. Initial JS is 162.10 KB gzip, plus the separate 190.61 KB gzip chart chunk.
+
+Visual review: `screenshots/c9-crisis-recovery-*.png` at 1366×768 and 1920×1080. With the live tolerance at two points, the reviewed layout and recovery wording match the C8 presentation. Live chart data differs from the design sample and coincident labels can overlap.
+
+Contract requests: none new. AI bug logged: W-28.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are limited to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, live browser and axe passed. Bundle sizes recorded above. |
+| C3 Pins | ✓ | Project dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint settings passed with no new suppressions. |
+| C5 W/W2 | ✓ | Uses the existing hash-keyed config query, shared formatting and existing tour anchors. |
+| C6 Contract | ✓ | Live threshold comes from the existing config field. Contract, generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing replay loading, retry and empty tests pass, alongside the new threshold regression. |
+| C8 Design | ✓ | Reviewed the recovery panel at both required viewport sizes. |
+| C9 Maintainability | ✓ | One config reader and one percentage-point formatter serve the replay and tour. |
+| C10 Reporting | ✓ | The compatibility fallback, test evidence and visual differences are recorded above. |
+
+Audit fixes done: the C8 hardcoded recovery tolerance item. Ready for the owner's final merge.
+
 ## Web C8 — Owner-requested audit fixes: DONE (pushed web, tag web-c8)
 
 Merged `origin/main` at `62e31fa` into `web`, including M10 Docker and E2E commit `47b21f7` and the ADRs. The C7 audit had no blocking findings. C8 changes are limited to the owner's list.

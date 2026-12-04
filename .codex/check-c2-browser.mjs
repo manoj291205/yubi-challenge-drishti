@@ -388,6 +388,26 @@ try {
     await capture("live-batch");
     process.stdout.write("C6 live browser checks passed\n");
   }
+  if (milestone === "C9") {
+    await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });
+    await visible("Guided demo · 7 of 9");
+    const config = await send("Runtime.evaluate", {
+      expression: "fetch('/v1/config').then(response => response.json()).then(config => config.fields.find(field => field.key === 'crisis.recovery_tol').value)",
+      awaitPromise: true, returnByValue: true,
+    });
+    const tolerance = config.result.value;
+    assert.equal(typeof tolerance, "number", "live recovery tolerance");
+    const points = (tolerance * 100).toLocaleString("en-IN", { maximumFractionDigits: 4 });
+    await visible(`Recovery means rolling coverage gets back to within ${points} percentage point`);
+    await waitFor(() => evaluate("Boolean(document.querySelector('button[aria-label=Pause]'))"), "live crisis playback");
+    await auditReplayFrameRate();
+    await click("Next");
+    await visible("Guided demo · 8 of 9");
+    await visible(`Within ${points} pp of`);
+    await auditAccessibility("Crisis recovery and guided demo");
+    await capture("c9-crisis-recovery");
+    process.stdout.write(`C9 live recovery tolerance verified (${points} pp)\n`);
+  }
   if (milestone === "C7" || milestone === "C8") {
     const prefix = milestone.toLowerCase();
     await send("Page.navigate", { url: appUrl });
