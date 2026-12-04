@@ -1,0 +1,347 @@
+# Drishti frontend progress
+
+## Web C6 — Live API and same-origin hosting: DONE (web-c6)
+
+Merged `origin/main` at `m8-api` (`63b780c`) in `94c7573`. Regenerated the frozen OpenAPI types with no diff. The default frontend and production bundle now use the relative `/v1` endpoints. The test runner retains fixtures and the live build emits no fixture chunks.
+
+Built: paginated live bond selection and Batch issuer lookup, live quote requests, server-provided Calibration slider levels, config preview/apply/rollback, and before/after bond ranges read from the valuation endpoint without changing the active config. The server classifies lot size as cold, so that preset shows a rerun command.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. Hosting commit `955d36e` was merged in `4a571db`. FastAPI on port 8000 serves the built HTML at `/`, `/bond`, a real ISIN deep link, `/calibration`, `/crisis` and `/batch`. Compiled JavaScript, CSS and fonts load. Missing assets and API routes return 404, and `/v1/health` returns live JSON.
+
+AI bugs logged: W-17.
+
+Checks: clean `npm ci` ✓ · lint ✓ · typecheck ✓ · 83 Vitest tests ✓ · production build ✓ · Chromium and axe through FastAPI on the same origin ✓. Home heatmap selection, a live quote, live calibration, crisis playback, batch valuation with issuer metadata, preview ranges, apply and rollback passed. Captures use 1366×768 and 1920×1080. Initial JS is 158.16 KB gzip and the lazy chart chunk is 190.61 KB gzip.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are under `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, direct HTTP checks, and production browser QA passed. |
+| C3 Pins | ✓ | Existing exact pins and lockfile retained. |
+| C4 Strictness | ✓ | TypeScript and ESLint rules unchanged. |
+| C5 W/W2 and hosting | ✓ | Live calls use the shared API boundary. FastAPI serves the same-origin frontend, and Chromium verified config-hash updates, refetch and rollback. |
+| C6 Contract | ✓ | Frozen types regenerated unchanged. C6 requests are recorded in `CONTRACT_REQUESTS.md`. |
+| C7 States | ✓ | Fixture regression suite retained, and live flows verified through FastAPI. |
+| C8 Design | ✓ | Live captures compared at both sizes. Actual issuer names, price data, statuses and config classes differ from mockup values. Coincident live replay traces can overlap their direct labels. |
+| C9 Maintainability | ✓ | Shared paginated catalog, mode-specific fixture loading and typed config preview queries. |
+| C10 Reporting | ✓ | The resolved hosting gap and same-origin verification are recorded. |
+
+Audit fixes done: the six C5 blockers were addressed before the M8 merge. No newer frontend audit was present at C6 preflight.
+
+Next: C7 — guided demo and polish.
+
+## Web C5 audit follow-up — six blocking items fixed
+
+Merged `main` through `m6-conformal` in `0c1d984`. Regenerated the OpenAPI types with no diff. The frontend remains in fixtures mode.
+
+| Audit item | Fix and regression test |
+|---|---|
+| 1 · Crisis replay | Reports equal and worse drawdowns and distinguishes coverage that never fell below target. Tested with copies of the frozen replay in `Crisis.test.tsx`. |
+| 2 · Calibration | Uses only the 80%, 90% and 95% evaluated stops. Tested in `CalibrationStops.test.tsx`. Requested `eval.alphas` in `/config`. |
+| 3 · Batch | The edge-to-edge NAV range states that it makes no coverage promise. `C3Pages.test.tsx` verifies the holding interval at submitted alpha 0.05 and the absence of the old 90% copy. |
+| 4 · Cold settings | Derives a command from each locked field's key and current value. `ConfigPanel.test.tsx` checks all four commands. Requested exact per-field commands in `/config`. |
+| 5 · Config metadata | Ignores the previous hash and accepts a third hash. Tested in `store.test.ts`. |
+| 6 · Keyboard | `App.test.tsx` covers Escape in Live config, search and the URL-backed tour. It checks search input focus and return focus to Live config. Native dialog handling also passed in Chromium. |
+
+Checks: lint ✓ · typecheck ✓ · 80 Vitest tests ✓ · build ✓ · C2–C5 Chromium and axe ✓. Updated the affected captures at both 1366×768 and 1920×1080. Initial JS 159.18 KB gzip.
+
+Contract requests: the existing batch elapsed-time, calibration spread-width and config per-bond range workarounds remain in use. The rich quote keeps its recorded false flag and identifies it as such. No quote fixtures were added or edited.
+
+AI bugs logged: W-12 through W-16. The original milestone tags identify their published snapshots. C6 waits for `m8-api`.
+
+## Web C5 — Live config and panel states: DONE (web-c5)
+
+Built: the keyboard-trapped drawer, coverage and lot-size drafts, automatic preview, Apply, hash-triggered query refetch, rollback, history and locked settings. Loading, failure and empty states retain their panel context. The fixture quote checker still covers the four recorded verdicts and all three Priced-like states.
+
+Checks: clean `npm ci` ✓ · lint ✓ · typecheck ✓ · 69 Vitest tests ✓ · build ✓ · Chromium C5 interactions, axe and all five page-state captures ✓. The preceding branch-wide browser pass also verified C2–C4 and measured 60.7 fps on Crisis Replay. Initial JS 158.92 KB gzip and lazy charts 190.61 KB gzip. Drawer and state captures are in `screenshots/` at 1366×768 and 1920×1080. State scenes use intercepted fixture responses in the QA script.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The owner approved showing the AA-only preset as unavailable because the frozen config view has no rating filter. The 95% preset has recorded preview/apply/history fixtures and can roll back to the baseline hash. The subsequent Bond and Calibration requests use the new alpha, for which no complete evaluation is recorded. Unsupported previews and valuations show their corresponding failure or empty state.
+
+Visual differences: config preview width is in bp, and it omits the mockup’s individual-bond diff. Locked settings use the fields in the contract and the recorded command. State fixtures begin without a prior response, so Bond and Batch errors do not show the artwork’s retained valuations or portfolio totals. The Bond error is a shared valuation panel, and Batch preserves the submitted editor alongside Retry.
+
+AI bugs logged: W-10 and W-11.
+
+Rules checklist: ✓ scope in `src/web/` and `.codex/` · ✓ strict TypeScript and ESLint with no suppressions · ✓ exact dependency pins and unchanged lockfile · ✓ loading, error, empty and insufficient states · ✓ style tokens and fixture-backed numbers · ✓ regression tests in `ConfigPanel.test.tsx` · ✓ approved layout comparisons and differences documented above.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Changes only under `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Pinned install, strict checks, fixture interaction and viewport QA. |
+| C3 Pins | ✓ | Existing approved exact test pins retained. |
+| C4 Strictness | ✓ | TS and ESLint rules unchanged. |
+| C5 W/W2 | ✓ | The owner approved the unavailable AA-only preset. A behavior test verifies the explanation and that the disabled control sends no request. Coverage preset, preview, apply, rollback, history, refetch and focus behavior are implemented. |
+| C6 Contract | ✓ | Config actions use typed fixture responses and published history. Missing values are documented. |
+| C7 States | ✓ | All five pages have browser state captures. Tests cover drawer load, retry, validation, apply, mounted refetch, history, rollback and keyboard dismissal. |
+| C8 Design | ✓ | Both target viewports compared and differences recorded above. |
+| C9 Maintainability | ✓ | One API boundary and shared state panels, removed the unwired drawer. |
+| C10 Reporting | ✓ | Approval, fixture limitations, design differences, and verification recorded here. |
+
+Audit fixes done: no new published audit findings at C5 preflight.
+
+Next: C6 — Waiting for `m8-api`.
+
+## Web C4 — Crisis Replay: DONE (web-c4)
+
+Built: one chart instance with paired coverage and width plots, rolling target and shock markers, direct series labels, before/shock/recovery phase captions, replay controls, and observed, predicted and fixed-range recovery. The scrubber also works in reduced-motion mode.
+
+Checks: lint ✓ · typecheck ✓ · 64 Vitest tests ✓ · build ✓ · Chromium interaction, reduced-motion and axe ✓ · approximately 60 fps while playing in Chromium · initial JS about 155 KB gzip.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The frozen replay specifies a 50-trade rolling window. The aggregate recovery counts are recorded, but the per-frame number of trades since shock and a numeric spread-jump caption are unavailable. The chart therefore uses the frozen coverage/width curves and leaves that per-frame count blank. Compared before, shock and recovered captures at both viewport sizes. The replay uses a dashed shock marker without the mockup’s shaded background.
+
+AI bugs logged: W-9.
+
+Rules checklist: ✓ scoped web diff · ✓ no TS/lint suppressions · ✓ same pinned dependencies · ✓ loading/error/empty scenes · ✓ frozen series and recovery counts · ✓ keyboard, reduced motion and renderer-reuse tests · ✓ both target viewport comparisons.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | All four scripts, Chromium QA and axe. |
+| C3 Pins | ✓ | Same exact lockfile from C2 clean install. |
+| C4 Strictness | ✓ | Strict TS and ESLint. |
+| C5 W/W2 | ✓ | One RAF clock and chart instance, two grids, recovery captions, speed, seek, keyboard and motion preference. |
+| C6 Contract | ✓ | Frozen crisis series and summary, missing frame counts recorded. |
+| C7 States | ✓ | Replay loading, Retry, empty, missing early coverage and reduced motion covered. |
+| C8 Design | ✓ | Figma comparison with recorded-value and chart-background differences above. |
+| C9 Maintainability | ✓ | Retired the scaffold and reused the existing chart wrapper. |
+| C10 Reporting | ✓ | Checks and fixture gaps listed. |
+
+Audit fixes done: no new findings at C4 preflight. The earlier C2/C1 findings were addressed on the branch.
+
+Next: C5 — Live config and panel states.
+
+## Web C3 — Calibration Lab and Batch Valuation: DONE (web-c3)
+
+Built: contract coverage, width, MAE, CI, interval score, reliability chart and confidence intervals, sortable cells/unions, hypothesis tests and 95% preview. Batch supports CSV upload/drop/paste, inline row errors and filtering, sample valuation, value/NAV ranges, exclusions and CSV export.
+
+Checks: lint ✓ · typecheck ✓ · 63 Vitest tests ✓ · build ✓ · Chromium with axe ✓. Initial JS 152.44 KB gzip, lazy charts 190.61 KB gzip. Used the clean install and unchanged lockfile from C2.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The batch table shows value rather than mockup clean prices, and reports total server time without a per-bond percentile. Calibration shows width in spread bp and a snapshot date. The 95% preview uses values from the frozen preview response. Captures at 1366×768 and 1920×1080 are in `screenshots/`.
+
+AI bugs logged: W-8.
+
+Rules checklist: ✓ scope under `src/web/` and `.codex/` · ✓ strictness and exact pins retained · ✓ fixture-backed values · ✓ states and behavior tests · ✓ tokens and approved page hierarchy · ✓ design differences recorded.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Scoped web-only diff. |
+| C2 Checks | ✓ | Tests, build, browser screenshots and axe from the pinned install. |
+| C3 Pins | ✓ | Unchanged exact package pins and lockfile. |
+| C4 Strictness | ✓ | TypeScript strictness and ESLint unchanged. |
+| C5 W/W2 | ✓ | Coverage sorting, DM sign test, preview-only rate slider, decimal-preserving CSV and shared formatters. |
+| C6 Contract | ✓ | Typed frozen responses and documented missing variants. |
+| C7 States | ✓ | C3 page tests cover loading, retry, empty, inline validation and insufficiency/exclusions. |
+| C8 Design | ✓ | Compared the approved Calibration and Batch layouts at both target sizes. Recorded data, supported preview options, and added W2 controls differ from the artwork. |
+| C9 Maintainability | ✓ | Typed kit, shared mutation hooks and one CSV parser. Removed the old Batch placeholder. |
+| C10 Reporting | ✓ | Checks, gaps and audit fixes recorded. |
+
+Audit fixes done: C1 item 2 now includes CoverageTable, TestCard and a dismissible Toast, with behavior tests. C2 fixes are on `web` at `9372f0d`.
+
+Next: C4 — Crisis Replay.
+
+## Web C2 — Home and Bond Valuation: audit fixes
+
+The owner approved moving `web-c2` from the provisional snapshot `b0138d3` to the audited follow-up `9372f0d`. GitHub reports the updated tag at `9372f0d`.
+
+Built: frozen Home and Bond responses, contract-shaped PriceHero, typed curve/history/contribution components, shared loading/error/empty panels, quote mutation with the current date and alpha, and fixture-only sample controls keyed by ISIN.
+
+Checks: `npm ci`, lint, typecheck, 54 Vitest tests, build, and Chromium interaction and axe checks. Initial JavaScript is about 147 KB gzip. The lazy ECharts chunk is 191 KB gzip.
+
+Contract requests: see `CONTRACT_REQUESTS.md` for missing valuation/history variants and approved mockup gaps.
+
+AI bugs logged: W-2 through W-7.
+
+Rules checklist: ✓ scope under `src/web/` and `.codex/` · ✓ no suppressions or explicit any · ✓ owner-approved exact Testing Library, jsdom and axe dev pins in `package.json` and `package-lock.json` · ✓ ready/loading/error/empty/insufficient states in `pages/` · ✓ status colours and CSS tokens in `styles.css` and `theme/echarts.ts` · ✓ fixture-backed metrics · ✓ behavior tests · ✓ ready and insufficient layouts compared at both viewport sizes.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Frontend diff is restricted to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, Chromium and axe. |
+| C3 Pins | ✓ | Exact test-only pins approved by owner and required by W2.7. |
+| C4 Strictness | ✓ | Strict compiler and lint rules retained. |
+| C5 W/W2 | ✓ | Shared number formatters, current date and alpha in quote requests, hash-keyed refetch test, correct quote marker direction. Later config and tour actions remain in C5/C7. |
+| C6 Contract | ✓ | Generated contract types and frozen fixtures, with absent cases logged. |
+| C7 States | ✓ | Home and Bond state tests, live-mode POST contract test, all four quote verdicts and three Priced-like variants in Chromium, shortcut and Escape checks. |
+| C8 Design | ✓ | Ready and insufficient screenshots in `screenshots/`. Fixture values and spread-bp history differ from the artwork. The quote panel starts with input rather than a precomputed verdict. |
+| C9 Maintainability | ✓ | Reused PriceHero and ErrorPanel, extracted typed local kit, deleted the old checker, hook and preview page, reformatted stylesheet. |
+| C10 Reporting | ✓ | Scope, tests, known visual differences and tag state recorded here. |
+
+Audit fixes done: C2 items 1–8 and C1 items 1–3 for the C2 surface. The remaining C1 kit items (CoverageTable, TestCard and Toast) are assigned to C3.
+
+Next: C3 — Calibration Lab and Batch Valuation.
+
+## Web C2 — Part C re-audit in progress after `32a5c28`
+
+Published `web-c2` points to `b0138d3`, the pre-audit snapshot. Treat that tag as provisional. The table below applies to the follow-up, with no replacement tag published.
+
+| Item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative frontend changes are under `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | `npm ci`, lint, typecheck, 52 Vitest tests, build and Chromium interaction checks passed. Initial JavaScript is 146.07 KB gzip, with ECharts lazy loaded. |
+| C3 Pins | ✓ | Existing exact pins and lockfile retained. Inter and JetBrains Mono are bundled from upstream tagged releases with their licenses. |
+| C4 Strictness | ✓ | Strict TS flags and lint rules retained. No suppressions added. |
+| C5 W/W2 | ✗ | Quote mutation, formatting, marker placement, route-backed tour anchors, and search focus are implemented. Config apply/hash propagation and the later tour actions remain unverified. |
+| C6 Contract | ✓ | Recorded Home and Bond values, quote verdicts, and band positions come from frozen fixtures. Contract differences are logged. |
+| C7 States | ✗ | Vitest covers loading, error, empty, insufficient, all quote verdicts and all priced-like variants. Chromium covers quote selection and keyboard dismissal. Testing Library and axe are absent from the lockfile and await approval. |
+| C8 Design | ✗ | Compared the Home and rich Bond screens at both sizes. Historic bands are in spread bp and use different axes from the mockup. State-frame comparison and accessibility verification are still open. |
+| C9 Maintainability | ✓ | Added named verdict and theme modules. Quote requests cross the API client and TanStack Query mutation boundary. |
+| C10 Reporting | ✓ | Check results are scoped to the follow-up. C2 remains open under the updated gate. |
+
+No external `WEB_AUDIT.md` was present at preflight. See `AI_BUGS.md` W-2 and W-3.
+
+## Web C2 — Home and Bond Valuation: published before the updated audit gate
+
+- Merged the quote examples from `5d0446c`. Bond now checks the recorded rich, inside, cheap and no-band cases, with the marker on the correct side or at the inverted spread position inside the price band.
+- Lint, typecheck, 37 tests and build passed. Initial JavaScript is about 103 KB gzip. The ECharts runtime is lazy loaded.
+- Compared Home, Bond and the insufficient-evidence state at both reference sizes. PNGs are in `screenshots/`. Fixture values differ from mocked values. The bond history chart uses spread bp from the contract. The quote checker opens with selectable examples.
+- Scope is `src/web/` and `.codex/`; no dependency changes, no source suppressions, no invented data. Tests cover all four quote verdicts and the unavailable history case.
+- Audit file absent at preflight. No unresolved quote fixture request. See `CONTRACT_REQUESTS.md` for remaining data differences.
+- Next: C3 Calibration Lab and Batch Valuation.
+
+## Web C2 — Home and Bond Valuation: earlier checkpoint
+
+- The approved top bar and tokens were committed separately without a tag. Main is merged. The frontend uses generated OpenAPI 1.0.0 types and frozen JSON responses in fixtures mode.
+- Home reads market, calibration, crisis and health fixtures. The market heatmap filters the fixture bond list. Bond opens the requested ISIN and shows the price, waterfall, evidence, fan, history and quote checker. The insufficient fixture shows the point estimate with no interval.
+- Compared Home, Bond and insufficient-evidence screenshots at 1366×768 and 1920×1080. Fixture numbers, bond names, heatmap labels and the display units of historical bands differ from the mockups because the contract supplies different values and gives historical bands in spread bp. The curve includes an RMSE caption and legend. The ready Bond frame initially offers a sample quote instead of displaying an already-submitted verdict.
+- C2 remains incomplete. The quote sample set cannot demonstrate inside or cheap with authoritative spread gaps. Other Bond samples have no recorded history. The guided tour is still a shell, and the loading/error variants have not received full visual parity review. See `CONTRACT_REQUESTS.md`.
+- Audit preflight found no `WEB_AUDIT.md` at either configured location. No milestone tag was created. C3 starts after C2 meets its completion gate. C6 and C7 wait for `m8-api`.
+
+C2–C8 are void. Their previous tags were withdrawn because those commits contain foundations only. The code remains in history. C2 restarts on the frozen M2 fixtures and approved design. C6–C7 wait for `m8-api`; C8 is reserved for owner-requested fixes. No C0/C1 tags will be moved without an audit request.
+
+I1: merged `main` at `4116e25`; generated OpenAPI 1.0.0 types. No `WEB_AUDIT.md` was present at C2 preflight.
+
+## Web C8 — Final verification: VOID (historical foundation)
+
+Built: no additional owner-requested changes; final scope, lint, typecheck, test, build, and forbidden-pattern verification.
+
+Checks: lint ✓ · typecheck ✓ · 32 Vitest tests ✓ · build ✓ · `git diff --check` ✓ · forbidden patterns none · worktree clean. Build output: 129.63 KB gzip initial app chunk, 190.61 KB gzip lazy ECharts chunk.
+
+Contract requests: none. `m2-contract`, `m8-api`, and `WEB_AUDIT.md` were not present during this session, so contract-backed fixture/live verification remains pending backend integration.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: none; `WEB_AUDIT.md` was absent.
+
+
+
+## Web C7 — Guided tour and accessibility polish: VOID (historical foundation)
+
+Built: 10-step URL-backed guided tour aligned to Home, Bond, Calibration, Crisis and Live Config anchors; target highlighting/scrolling with reduced-motion handling; dialog Escape handling; and explicit tour anchors on shell panels.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass. Initial app chunk is 129.63 KB gzip; ECharts remains lazy-loaded at 190.61 KB gzip.
+
+Contract requests: none. Live fixture data remains blocked on the missing backend tags; no numbers were fabricated.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+## Web C6 — API mode/status plumbing: VOID (historical foundation)
+
+Built: status bar now reflects the configured fixtures/live mode and shared response metadata (`config_hash`, `as_of`, `pipeline_seconds`); the API hook updates metadata on successful responses.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass.
+
+Contract requests: none. `m8-api` is not present, so live endpoint verification could not be claimed; fixture mode remains the honest default.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+
+
+## Web C5 — Config and quote foundations: VOID (historical foundation)
+
+Built: Live Config slide-in content with judge preset and alpha input, explicit unavailable/apply-disabled state, Quote Checker price/yield controls, rich/cheap/inside/no-band verdict logic, and Bond integration.
+
+Checks: lint, typecheck, 32 Vitest tests, and Vite build all pass. No dependency changes.
+
+Contract requests: none. `m2-contract` and `m8-api` are absent, so config mutations and quote responses remain safely unavailable.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+
+
+## Web C4 — Crisis Replay interaction shell: VOID (historical foundation)
+
+Built: typed replay state machine, play/pause/reset, 1×/2×/4× controls, scrubber, completion caption, coverage chart integration, and honest no-data state.
+
+Checks: lint, typecheck, 29 Vitest tests, and Vite build all pass. The ECharts runtime remains lazy-loaded.
+
+Contract requests: none. `m2-contract` is still absent; replay frames are supplied only through typed props.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+
+
+## Web C3 — Calibration and batch foundation: VOID (historical foundation)
+
+Built: client-side batch CSV parser with optional header support, 5,000-row guard, normalized ISINs, line-specific validation errors, Batch workspace, and explicit Calibration/Bond/Batch unavailable states.
+
+Checks: lint, typecheck, 27 Vitest tests, and Vite build all pass. Build output is 126.55 KB gzip for the initial app chunk and 190.61 KB gzip for the lazy ECharts chunk.
+
+Contract requests: none. `m2-contract` is still absent; no sample holdings or valuation metrics were fabricated.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+
+
+## Web C2 — Bond valuation foundation: VOID (historical foundation)
+
+Built: contract-independent API client boundary with fixture/live modes, structured API errors, metadata-aware `useApi`, shared decimal-safe display formatters, interval strip, priced-like badge, reusable empty/error states, and tests for the no-contract state.
+
+Checks: lint, typecheck, 23 Vitest tests, and Vite build all pass. Largest lazy ECharts chunk is 190.61 KB gzip; initial app chunk is 125.47 KB gzip.
+
+Contract requests: none. `m2-contract` is not present; fixture loaders remain explicit and empty, so no response data is invented.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+
+
+## Web C1 — Component kit: DONE (pushed `web`, tag `web-c1`)
+
+Built: typed local-prop valuation components, lazy ECharts wrapper, empty and insufficient-data states, route-backed component preview, and guided-tour controls.
+
+Checks: lint, typecheck, 16 Vitest tests, and Vite build all pass. The production build reports the expected lazy ECharts chunk; no new dependencies were added.
+
+Contract requests: none. The backend contract and fixtures are not present yet, so the UI keeps explicit disconnected states and does not fabricate metrics.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · exact pins ✓ · loading/error/empty/insufficient states ✓ · tokens only ✓ · no invented numbers ✓ · tests added ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
+
+## Web C0 — Shell: DONE (pushed `web`, tag `web-c0`)
+
+Built: Vite scaffold, pinned toolchain, Drishti shell, five URL-backed workspaces, collapsible sidebar, keyboard ISIN search, URL-backed as-of date, Live config drawer shell, status bar, routing, and project tokens.
+
+Checks: lint, typecheck, 16 Vitest tests, and Vite build all pass.
+
+Contract requests: none.
+
+AI bugs logged: W-1.
+
+Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓
+
+Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.

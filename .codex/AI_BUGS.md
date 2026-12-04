@@ -1,0 +1,105 @@
+# Frontend AI audit log
+
+## W-17 · Parallel band previews could hit a live 500
+
+- Date: 4 Dec 2026 IST.
+- The C6 browser check found that requesting two alpha valuations concurrently could fail inside the M8 point-in-time store.
+- The drawer now reads the current band and then the proposed band. The live browser check verifies the comparison. The backend concurrency issue is recorded in `CONTRACT_REQUESTS.md`.
+
+## W-16 · Config metadata ignored updates from another client
+
+- Date: 4 Dec 2026 IST.
+- The C5 auditor identified that the post-apply response guard discarded third-party config hashes along with stale pre-apply responses.
+- The guard rejects the previous hash. A store test proves that a third hash reaches the status state without accepting the stale hash.
+
+## W-15 · Locked settings shared one hardcoded override example
+
+- Date: 4 Dec 2026 IST.
+- The audit found that only the NBFC multiplier displayed a command, with a fixed example value.
+- Each locked row shows an override based on its own key and value. A drawer test asserts all four recorded commands.
+
+## W-14 · Batch NAV copy fixed the requested interval at 90%
+
+- Date: 4 Dec 2026 IST.
+- The audit found a hardcoded percentage in the edge-to-edge NAV range description.
+- The range makes no coverage promise, and the holding interval uses the submitted alpha. A 95% batch test checks both labels.
+
+## W-13 · Calibration offered an unevaluated slider stop
+
+- Date: 4 Dec 2026 IST.
+- The audit found a 99% stop outside the configured evaluation rates.
+- The slider offers the three evaluated stops. Its range and labels are covered by a page test.
+
+## W-12 · Replay captions could overstate recovery and understate a drawdown
+
+- Date: 4 Dec 2026 IST.
+- The audit found that the replay did not call out a tracker that fell as far as the fixed range, and kept counting when the tracker stayed above target.
+- The caption distinguishes equal and deeper drawdowns, and the recovery panel reports a tracker that never dipped. Tests use copies of the recorded replay for all three outcomes.
+
+## W-11 · Closing Live config could restore focus to Search
+
+- Date: 4 Dec 2026 IST.
+- The Chromium drawer test detected that focus failed to return to Live config after Escape.
+- The shell saves the actual control that opened the drawer and restores focus to it after closing. The browser check verifies the return target.
+
+## W-10 · Cold-config copy button had insufficient contrast
+
+- Date: 4 Dec 2026 IST.
+- Chromium axe identified that the quiet button inherited a light fill while its label used the on-ink text token.
+- The copy control now uses the approved dark fill and on-ink text. The expanded locked-settings browser scene guards contrast.
+
+## W-9 · Replay behavior tests launched the canvas renderer in jsdom
+
+- Date: 4 Dec 2026 IST.
+- The replay tests reached a real ECharts canvas initialization in a DOM environment without canvas support and emitted unhandled render errors.
+- Unit tests replace the renderer boundary and assert that seeking updates one chart instance. Chromium still exercises the real canvas and measures animation frame timing.
+
+## W-8 · Batch CSV footer had fewer columns than its header
+
+- Date: 4 Dec 2026 IST.
+- The export regression test exposed the footer’s inconsistent CSV shape.
+- The NAV row now uses the same column count as each holding. The test asserts the exact footer layout and the recorded NAV range.
+
+## W-7 · Price hero treated the contract coverage fraction as a percentage
+
+- Date: 4 Dec 2026 IST.
+- The external C1 audit identified that the kit would render a coverage fraction of 0.9 as 0.9%.
+- The Bond page now uses the kit hero with its generated Band type and the shared interval formatter. Kit tests assert the percentage label and absence of an interval for the insufficient fixture.
+
+## W-6 · Unused quote checker mislabeled a price change as basis points
+
+- Date: 4 Dec 2026 IST.
+- The external C2 audit found that the retired checker displayed a difference in clean price as a spread change.
+- Removed the unused checker. C2 page and quote tests use the recorded verdict and gap in basis points for the displayed quote.
+
+## W-5 · Market heatmap labels omitted visible spread changes
+
+- Date: 4 Dec 2026 IST.
+- Axe identified a mismatch between the visible numbers and accessible names. It also identified low contrast on the darkest cell.
+- Each cell now includes the visible numbers in its accessible name and uses the ink token on the color scale. Home's browser audit guards both rules.
+
+## W-4 · Status tints reduced small-text contrast
+
+- Date: 4 Dec 2026 IST.
+- Chromium axe flagged the amber badge and rich verdict at 4.48:1 on the review tint.
+- The labels retain their semantic colours and outlines over the approved panel surface. Chromium axe checks the ready and insufficient evidence scenes.
+
+## W-3 · Closing search could leave focus in the dialog
+
+- Date: 4 Dec 2026 IST.
+- The browser test could open search with slash but missed Ctrl+K immediately after Escape.
+- The shell now explicitly restores focus to the originating control. The browser check verifies focus restoration before reopening search.
+
+## W-2 · Quote verdict coverage stopped at lookup
+
+- Date: 4 Dec 2026 IST.
+- The earlier tests proved which fixture was selected. They did not catch the missing interval level in the inside and cheap verdict copy.
+- Found in the Part C review of the tagged C2 diff.
+- The shared verdict now reads the interval level from the quote response. Tests pin the four messages, marker sides, inverted inside position, and no-band omission.
+
+## W-1 · Scaffold displayed unsupported performance figures
+
+- Date: 4 Dec 2026 IST.
+- The discarded scaffold passed hardcoded values off as fixture-backed baseline gains, recovery time and market statistics.
+- Caught by comparing the old component source with the empty fixture directory.
+- The rebuild displays explicit disconnected states. Typed component tests verify that missing intervals and empty datasets produce messages instead of chart marks.
