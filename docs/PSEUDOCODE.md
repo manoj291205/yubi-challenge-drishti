@@ -378,7 +378,7 @@ def fit(Xtr, ytr, cfg.model, seed) → Models:
     for q in cfg.model.quantiles:
         params = {**cfg.model.lgbm, objective:"quantile", alpha:q, deterministic:True, force_col_wise:True,
                   seed, bagging_seed:seed, feature_fraction_seed:seed, num_threads:cfg.model.num_threads,
-                  monotone_constraints: +1 at rating_notch else 0, monotone_constraints_method:"intermediate"}
+                  }   # no monotone_constraints: LightGBM rejects them with the quantile objective (B-1)
         models[q] = lgb.train(params, Dataset(Xtr, ytr, categorical=["sector"]))
 def predict(models, X) → (lo, med, hi, crossing_rate):
     R = stack(models[q].predict(X)); crossing_rate = mean(not sorted); R = sort(R, axis=quantile)

@@ -1,4 +1,4 @@
-.PHONY: run local pipeline test lint time-run openapi
+.PHONY: run local pipeline test lint time-run openapi sample validate-data
 
 IMAGE ?= yubi-p2
 
@@ -28,3 +28,9 @@ time-run:
 
 openapi:
 	uv run python -m valuation.api.openapi_export
+
+sample:
+	uv run python -m valuation.datatools sample
+
+validate-data:
+	uv run python -m valuation.datatools validate

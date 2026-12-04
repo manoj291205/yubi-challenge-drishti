@@ -67,3 +67,45 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus step audit of M2 (two rounds), which cross-read fixtures against each other and probed the live error bodies.
 - **Fix:** the fixture generator derives half-widths, recovery counts and cell labels from the same numbers; error handlers return the contract `Error`.
 - **Guard:** the cross-fixture tests in `tests/integration/test_contract.py` (fan h0, tier thresholds, history vs evidence, covered flag, crisis recovery from the series, insufficient-cell merge, error shapes).
+
+## A-9 · Generator draft: G-secs issued after their own quotes, wrong ramp index, invalid log JSON, naive timestamps accepted
+- **Date:** 4 Dec 2026, M3
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) the first generator run crashed with "settlement before the issue date": G-secs were issued `maturity - 10y`, so the 2035 bond did not exist yet in 2017; (2) the stylized crisis check indexed the end of the ramp as `first + argmax(profile >= 1)` on an array that already started at day 0, so it read past the end; (3) `make validate-data` logged `Infinity` for an unbounded band, which is not valid JSON; (4) the data contract accepted `2019-03-04 11:30` as an IST timestamp although the contract requires an explicit offset.
+- **Caught by:** running the generator and the checks end to end before writing tests (1, 2, 3) and by the I16 parametrised test for a timestamp without an offset (4).
+- **Fix:** G-secs are issued before the market starts; the ramp end is `first + ramp_days`; unbounded bands log as null; timestamps need an offset.
+- **Guard:** `tests/integration/test_sample_data.py` (stylized facts, sample byte-identity), `tests/unit/test_market_schema.py::test_bad_values_raise_with_the_offending_column`.
+
+## A-10 · Stylized-fact checks that could not fail, and a contract with holes
+- **Date:** 4 Dec 2026, M3
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the first dispersion check pooled variance over all bonds, so the spread in intensity between bonds alone gave an index above 1 and a plain Poisson market (alpha = beta = 0) passed. The sector-correlation check rebuilt the generator's own innovations from its OU series and returned rho by construction (rho = 0.2 gave 0.19 against 0.2). The data contract accepted a percent coupon ("8.00"), a price of 9999, one issuer in two sectors, two ratings at one timestamp, an unrated issuer and empty tables, and an empty bonds table crashed with a raw `TypeError`. The first generator also used multiplicative log-spread dynamics where §3.5 specifies additive bp.
+- **Caught by:** the Opus step audit of M3, which re-ran the checks with a plain Poisson market and with other rho values and probed `load_dir` with malformed folders.
+- **Fix:** dispersion is measured around each bond's own mean; the correlation is taken on daily fair-spread changes outside the shock window, rating changes and regime flips; the contract rejects each case above with file, row and column; spreads are additive in bp.
+- **Also found by the re-audit:** `make validate-data` crashed with a raw `TypeError` on a folder with no defaulted issuer, and with an `IndexError` on trades outside the configured market window, because the first rewrite ran the file checks on `data.dir` against a grid from the config instead of the data.
+- **Guard:** `tests/integration/test_sample_data.py::test_a_plain_poisson_market_fails_the_dispersion_check`, `::test_a_wrong_rho_fails_the_sector_correlation_check`, `tests/unit/test_market_schema.py::test_I16_*`, `::test_stylized_checks_run_on_a_hand_made_folder_without_raising`.
+
+## A-11 · One expiring bond or G-sec quote stopped the whole pipeline
+- **Date:** 4 Dec 2026, M4 (found at CP1)
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** a trade or G-sec quote dated the day before the last cash flow passed the data contract, but after T+1 settlement no cash flow was left, so the solver raised for the entire batch. The generator never produced such rows, so only judge-supplied data would have hit it. The curve fit also picked the first tau silently when every fit was non-finite.
+- **Caught by:** the Opus CP1 review, which reproduced the crash with a two-bond folder.
+- **Fix:** such trades go to the rejected log with the reason "no cash flow after settlement", such quotes are left out of the curve inputs, and a curve with no finite fit raises.
+- **Guard:** `tests/unit/test_store.py::test_a_trade_settling_on_the_last_cash_flow_is_rejected_not_fatal`, `::test_a_gsec_quoted_on_its_last_cash_flow_is_left_out_of_the_curve_inputs`.
+
+## A-12 · A global running total let other keys and future dates change past features
+- **Date:** 4 Dec 2026, M5
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** `window_sum` took windowed sums as differences of one cumulative sum over all keys. Float rounding let rows of other keys, including rows dated after the query, move the issuer effect of earlier rows by about 1e-13 bp, and summation followed input row order. Those bits moved LightGBM bin thresholds, so rewriting future data or shuffling the input rows gave a different trained model. The first leakage test missed it because it compared with a tolerance. A second finding of the same audit: the first spec text for the model asked for LightGBM `monotone_constraints`, which the quantile objective rejects (B-1, resolved by owner-approved rearrangement).
+- **Caught by:** the Opus quant-reviewer leakage audit of M5, which rewrote later data and shuffled rows and compared model text.
+- **Fix:** running totals restart at each key and add in a fixed (key, pos, value) order; the leakage and shuffle tests compare exactly and also compare the trained model text.
+- **Guard:** `tests/unit/test_features.py::test_window_sum_ignores_other_keys_to_the_last_bit`, `::test_window_sum_is_invariant_to_input_order`, `tests/invariants/test_model_invariants.py::test_I5_rewriting_later_data_leaves_an_earlier_model_bit_identical`, `::test_I13_shuffled_daily_input_gives_a_bit_identical_model`.
+
+## A-13 · The fan and the I12 test hid weaknesses in the M6 engine
+- **Date:** 4 Dec 2026, M6
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** (1) The fan re-predicted at later horizons even when the main band had too little evidence, so a fan could show numbers with no band behind them. (2) The tracker coverage test (I12) bound was loosened to pass; the proven bound is 2 eta. (3) A test named for float ranking did not test float ranking.
+- **Caught by:** the Opus step-auditor of M6.
+- **Fix:** fan entries are None when the main band is insufficient; the I12 bound is the stated 2 eta with its derivation in the test; the test was renamed and made to test what it names. A mutation check showed the nesting test fails without the running max.
+- **Guard:** `tests/unit/test_engine.py`, `tests/unit/test_conformal.py`.
+

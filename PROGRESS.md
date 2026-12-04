@@ -9,11 +9,11 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [x] M0 skeleton · Thu 18:30–21:30 · `m0-skeleton`
 - [x] M1 pricing core · Thu 21:30–02:00 · `m1-pricing-core`
 - [x] M2 contract freeze · Fri 08:00–10:00 · `m2-contract` · **I1 10:00**
-- [ ] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
-- [ ] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
+- [x] M3 synthetic market + data contract · Fri 10:00–13:30 · `m3-market`
+- [x] M4 curve + PIT store · Fri 13:30–16:30 · `m4-curve-pit`
 - [ ] CP1 Opus checkpoint · Fri 16:30–17:30
-- [ ] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
-- [ ] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
+- [x] M5 baselines + features + model · Fri 17:30–21:30 · `m5-model`
+- [x] M6 conformal + engine · Fri 21:30–02:00 · `m6-conformal`
 - [ ] **Gate 1** (owner)
 
 ### Stage B · Proof + API → Gate 2
@@ -61,6 +61,11 @@ I1 [x] I2 [x] I3 [x] I4 [ ] I5 [ ] I6 [ ] I7 [ ] I8 [ ] I9 [ ] I10 [ ] I11 [ ] I
 - M0 · `m0-skeleton` · 29 tests, ruff + mypy strict clean, coverage 96% · Opus step audit: FAIL on first pass (config hash differed Windows vs Linux; fixed, logged A-5, plus non-blocking items), mandate-checker: only M-3 open (invariant tests start M1) · cold docker build + run 67 s, pipeline < 1 s
 - M1 · `m1-pricing-core` · 93 tests (ruff, mypy strict clean, coverage 97.7%) · Opus step audit: FAIL then PASS (NaN solver price, coupon_freq validation, 10k benchmark; logged A-7) · mandate-checker: nothing open at M1 · solver 10k bonds 0.046 s vs scalar Decimal 26.6 s = 581x · pipeline < 1 s
 - M2 · `m2-contract` · 136+ tests, ruff + mypy strict clean · Opus step audit: FAIL, FAIL (error shapes, fixture contradictions; logged A-8), then fixes verified by the new cross-fixture tests (third audit not re-run, the audit items are now tests) · mandate-checker: nothing due open · contract 1.0.0, additive owner-approved fields: BatchResponse.elapsed_ms, CrisisSummary.recovery_trades_split_observed
+- M3 · `m3-market` · 206 tests, ruff + mypy strict clean, coverage 97% · Opus step audit: FAIL, FAIL, then fixes verified by new tests (dispersion/correlation checks that could not fail, contract holes, additive bp dynamics, validate-data crash on judge-style data; logged A-10) · mandate-checker: data/sample to be committed with this tag, I16 tests named, literals moved to config; Docker time-run not measured (daemon down) · generator 5-8 s (budget 15), pipeline load_data 0.14 s · full suite 3.4 min here under coverage on a loaded machine (CI is the reference)
+- M4 · `m4-curve-pit` · 238 tests, ruff + mypy strict clean · CP1 Opus checkpoint: one blocking finding (expiring trade or quote crashed the run; fixed in the follow-up commit, A-11), rest non-blocking · I4 (on-grid recovery < 0.5 bp price error, DF in (0,1], deterministic) and I5 (strict ASOF equals merge_asof oracle, example and Hypothesis property, shuffle-invariant) pass · curves for 735 days 7.8 s, median fit RMSE 1.18 bp (max 2.43), 15,882 trade spreads 0 rejected, 8,503 eligible · pipeline about 11 s
+- M5 · `m5-model` · 289 tests, ruff + mypy strict clean · quant-reviewer leakage audit: FAIL (float rounding in window_sum let other keys and future dates change the model by a bit; logged A-12; fixed, exact-equality tests added); owner-approved B-1: LightGBM rejects monotone constraints for quantiles, replaced by monotone rearrangement over rating notch · I5 (exact), I6, I7, I13 pass · holdout month Mar 2019: model MAE 31.5 bp vs B0 37.7, B1 58.3, B2 46.6 (smoke number, not asserted) · features 3.2 s, pipeline about 14 s
+
 
 ## Gate reports
 (append each §7 gate report summary)
+- M6 · `m6-conformal` · 335 tests pass (the 15 s generator timing test fails only while another heavy process loads the CPU), ruff + mypy strict clean · Opus step-auditor: FAIL then fixed (fan ignored an insufficient main band; I12 bound loosened to 2 eta; mis-named float-rank test; logged A-13) · I8 (unmerged cells, tracker off), I9, I12, I15 pass · holdout month Mar 2019: coverage 0.904 at the 90% target, mean width 138 bp, model MAE 32.5 bp vs B0 37.7, B1 58.3, B2 46.6 (smoke) · pipeline about 19 s

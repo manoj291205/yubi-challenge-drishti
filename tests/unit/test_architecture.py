@@ -10,7 +10,7 @@ CORE = {
     "baselines", "model", "conformal", "engine", "stats", "portfolio",
 }  # fmt: skip
 DATA = {"market", "store"}
-ORCH = {"backtest", "crisis", "pipeline", "state", "agents", "log"}
+ORCH = {"backtest", "crisis", "pipeline", "state", "agents", "log", "datatools"}
 API = {"api"}
 LAYER_OF = {
     **dict.fromkeys(CORE, 1),
