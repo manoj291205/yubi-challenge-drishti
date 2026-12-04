@@ -26,7 +26,7 @@ Template:
 
 ---
 
-## B-1 · LightGBM rejects monotone_constraints with the quantile objective · OPEN
+## B-1 · LightGBM rejects monotone_constraints with the quantile objective · RESOLVED
 - Milestone / task: M5, `model.py` (§3.9 `monotone_constraints` +1 on rating notch, `monotone_constraints_method='intermediate'`, I7)
 - Time (IST): Fri 4 Dec 2026, about 11:30
 - What I was doing: first fit of the three quantile boosters on the sample feature rows.
@@ -36,12 +36,12 @@ Template:
 - Best guess at the cause: LightGBM does not implement monotone constraints for the quantile objective, so §3.9 cannot be met as written.
 - Why I stopped: §3 algorithm change needed (§9.5 rule 5). The invariant it was meant to give (I7: a one-notch downgrade never lowers the median spread) still has to hold.
 - Options for the owner:
-  A (recommended): monotone rearrangement at predict time. For each row, predict at its own notch and every worse notch with all other features fixed, then take the running maximum along the notch axis. This gives I7 exactly for any model, at up to 14 predictions per row (batch-friendly). The three quantiles are then sorted per row as before.
+  A (recommended): monotone rearrangement at predict time. For each row, predict at every notch with all other features fixed, then take the running maximum along the notch axis. This gives I7 exactly for any model, at up to 14 predictions per row (batch-friendly). The three quantiles are then sorted per row as before.
   B: train without the constraint and test I7 empirically. It is a metamorphic test and would fail on some rows, so I do not recommend it.
   C: drop I7 from the spec. Not recommended; it is a named invariant and a defense story.
 - Cut-list impact if unresolved: M5 and M6 cannot finish; the pricing, features and baseline code is written and waiting.
 ### Resolution (filled by fixer)
-- Root cause:
-- Fix (commit):
-- Guarding test:
+- Root cause: LightGBM does not implement monotone constraints for the quantile objective.
+- Fix (commit): owner approved option A on 4 Dec 2026. Each row is predicted at every notch and the residual quantiles take a running maximum from the best notch to the worst, so a worse rating never lowers a quantile. CLAUDE.md §3.9 and PSEUDOCODE M5 updated.
+- Guarding test: `tests/unit/test_model.py::test_I7_*`
 - AI-bug log entry: n/a

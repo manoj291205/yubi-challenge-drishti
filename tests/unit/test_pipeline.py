@@ -41,3 +41,29 @@ def test_load_market_generates_when_source_is_synthetic(
     market = pipeline.load_market(settings)
     assert (tmp_path / "generated" / "trades.csv").exists()
     assert len(market.bonds) >= 30
+
+
+def test_run_logs_every_stage_with_its_counts(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", logger="valuation")
+    pipeline.run(load_settings(DEFAULT_CONFIG, {}), tmp_path)
+    stages = {
+        record.fields["name"]: record.fields
+        for record in caplog.records
+        if record.getMessage() == "stage"
+    }
+    assert list(stages) == ["load_data", "curves", "trade_spreads", "features", "holdout_check"]
+    assert stages["features"]["rows"] > 7000
+    assert stages["holdout_check"]["test_rows"] > 50
+
+
+def test_the_holdout_check_scores_the_model_against_the_three_baselines(panel: object) -> None:
+    from conftest import Panel
+
+    assert isinstance(panel, Panel)
+    settings = load_settings(DEFAULT_CONFIG, {})
+    scores = pipeline._holdout_check(panel.rows, panel.base, settings)
+    assert set(scores) >= {"model", "b0", "b1", "b2", "crossing_rate", "train_rows", "test_rows"}
+    assert scores["test_rows"] > 50
+    assert scores["model"] > 0

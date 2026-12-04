@@ -226,6 +226,10 @@ model:
     lambda_l2: 1.0
     max_bin: 63
 
+backtest:
+  start: 2019-03-01
+  embargo_days: 5
+
 stylized:
   traded_fraction_tol: 0.003
   rho_tol: 0.05

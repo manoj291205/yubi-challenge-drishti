@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from valuation.config import Settings
+from valuation.config import RATING_SCALE, Settings
 from valuation.features import FEATURES, MONOTONE_FEATURE
 
 FloatArray = NDArray[np.float64]
@@ -54,8 +54,6 @@ def _params(alpha: float, s: Settings, seed: int) -> dict[str, object]:
         "bagging_seed": seed,
         "feature_fraction_seed": seed,
         "num_threads": s.model.num_threads,
-        "monotone_constraints": [1 if name == MONOTONE_FEATURE else 0 for name in FEATURES],
-        "monotone_constraints_method": "intermediate",
         "verbosity": -1,
     }
 
@@ -75,9 +73,36 @@ def fit(frame: pd.DataFrame, s: Settings, seed: int) -> Models:
     return Models(tuple(boosters))
 
 
-def predict(models: Models, frame: pd.DataFrame) -> Prediction:
+def _raw(models: Models, matrix: pd.DataFrame) -> FloatArray:
+    return np.stack([b.predict(matrix) for b in models.boosters], axis=1)
+
+
+def _monotone_in_notch(models: Models, frame: pd.DataFrame) -> FloatArray:
+    """Residual quantiles made non-decreasing in rating notch by a running maximum over notches.
+
+    LightGBM cannot constrain the quantile objective, so each row is predicted at every notch
+    with its other features fixed; the value at notch n is the largest raw prediction at
+    notches up to n. Rows without a rating keep their raw prediction.
+    """
     matrix = design_matrix(frame)
-    raw = np.stack([b.predict(matrix) for b in models.boosters], axis=1)
+    raw = _raw(models, matrix)
+    notch = matrix[MONOTONE_FEATURE].to_numpy()
+    known = np.isfinite(notch)
+    if not known.any():
+        return raw
+    own = notch[known].astype(np.int64)
+    swept = np.stack(
+        [
+            _raw(models, matrix[known].assign(**{MONOTONE_FEATURE: float(k)}))
+            for k in range(len(RATING_SCALE))
+        ]
+    )
+    raw[known] = np.maximum.accumulate(swept, axis=0)[own, np.arange(len(own))]
+    return raw
+
+
+def predict(models: Models, frame: pd.DataFrame) -> Prediction:
+    raw = _monotone_in_notch(models, frame)
     ordered = np.sort(raw, axis=1)
     crossing = float(np.mean(np.any(np.diff(raw, axis=1) < 0, axis=1))) if len(raw) else 0.0
     anchor = frame["anchor"].to_numpy(np.float64)

@@ -236,7 +236,8 @@ For a valuation of bond i on date d:
 
 ### 3.9 Spread model (`model.py`)
 - LightGBM with `objective='quantile'` at α ∈ `model.quantiles` = [0.1, 0.5, 0.9].
-- Settings: `deterministic=True`, `force_col_wise=True`, `seed`, `num_threads` = `model.num_threads` (4), `monotone_constraints` +1 on rating notch, `monotone_constraints_method='intermediate'`. Hyperparameters live in `model.lgbm`.
+- Settings: `deterministic=True`, `force_col_wise=True`, `seed`, `num_threads` = `model.num_threads` (4). Hyperparameters live in `model.lgbm`.
+- **Monotone in rating notch (I7).** LightGBM rejects `monotone_constraints` with the quantile objective (owner-approved change, B-1). Instead each row is predicted at every rating notch with its other features fixed, and the residual quantiles are rearranged by a running maximum from the best notch to the worst: the value at notch n is the largest raw prediction at notches ≤ n. A worse rating therefore never lowers a residual quantile, and the anchor is unchanged.
 - **Sort the three quantiles per row**, and log the pre-sort crossing rate.
 - Final spread quantile = A + residual quantile. Monotonicity is tested on **anchor + residual**.
 - Staleness enters only through the `Δt` features and the Mondrian staleness cells (§3.10); there is no separate staleness model.

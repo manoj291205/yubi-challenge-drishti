@@ -90,6 +90,7 @@ def windowed_medians(
             medians = pd.Series(value[lo:hi]).groupby(key[lo:hi]).median()
             chosen = np.flatnonzero(q_pos == day)
             out[chosen] = pd.Series(q_key[chosen]).map(medians).to_numpy()
+    out[q_key < 0] = np.nan
     return out
 
 
@@ -97,6 +98,8 @@ def _latest_in_window(
     key: IntArray, pos: IntArray, value: FloatArray, q_key: IntArray, q_pos: IntArray, window: int
 ) -> FloatArray:
     """Value of the latest row with the query's key and pos in [q_pos - window, q_pos)."""
+    if len(key) == 0:
+        return np.full(len(q_key), np.nan)
     span = int(max(pos.max(initial=0), q_pos.max(initial=0))) + 2
     flat = key * span + pos
     order = np.argsort(flat, kind="stable")

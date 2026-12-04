@@ -74,16 +74,21 @@ def window_sum(
     """Sum and count of `value` over rows with the query's key and pos in [q_pos - window, q_pos).
 
     `window` None means the whole history before the query. Positions must be non-negative.
+    Sums are running totals that restart at each key and add in a fixed (key, pos, value) order,
+    so no other key's rows, and no input row order, can change a result even in the last bit.
     """
     span = int(max(pos.max(initial=0), q_pos.max(initial=0))) + 2
     flat = key * span + pos
-    order = np.argsort(flat, kind="stable")
-    flat = flat[order]
-    cum = np.concatenate([[0.0], np.cumsum(value[order])])
+    order = np.lexsort((value, flat))
+    flat, value = flat[order], value[order]
+    running = pd.Series(value).groupby(flat // span).cumsum().to_numpy()
     first = 0 if window is None else np.maximum(q_pos - window, 0)
     lo = np.searchsorted(flat, q_key * span + first, side="left")
     hi = np.searchsorted(flat, q_key * span + q_pos, side="left")
-    return cum[hi] - cum[lo], (hi - lo).astype(np.int64)
+    top = np.where(hi > lo, running[np.maximum(hi - 1, 0)], 0.0)
+    own_before = (lo > 0) & (flat[np.maximum(lo - 1, 0)] // span == q_key)
+    base = np.where(own_before & (hi > lo), running[np.maximum(lo - 1, 0)], 0.0)
+    return top - base, (hi - lo).astype(np.int64)
 
 
 def median_table(
@@ -285,7 +290,7 @@ def _evidence(
     )
     in_cell = np.where(
         attrs["cell"].to_numpy() >= 0,
-        count(np.maximum(rows["cell"].to_numpy(), 0), np.maximum(attrs["cell"].to_numpy(), 0)),
+        count(rows["cell"].to_numpy(), np.maximum(attrs["cell"].to_numpy(), 0)),
         0,
     )
     step = np.select([own > 0, same_issuer_tenor > 0, in_cell > 0], [1, 2, 3], default=4)

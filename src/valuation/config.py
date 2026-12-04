@@ -386,6 +386,11 @@ class ModelCfg(Section):
         return self
 
 
+class BacktestCfg(Section):
+    start: date = Field(json_schema_extra=_cold())
+    embargo_days: int = Field(ge=0, json_schema_extra=_cold())
+
+
 class StylizedCfg(Section):
     traded_fraction_tol: float = Field(gt=0, json_schema_extra=_cold())
     rho_tol: float = Field(gt=0, json_schema_extra=_cold())
@@ -421,6 +426,7 @@ class Settings(BaseSettings):
     conformal: ConformalCfg
     waterfall: WaterfallCfg
     model: ModelCfg
+    backtest: BacktestCfg
     stylized: StylizedCfg
 
     @model_validator(mode="after")

@@ -92,3 +92,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus CP1 review, which reproduced the crash with a two-bond folder.
 - **Fix:** such trades go to the rejected log with the reason "no cash flow after settlement", such quotes are left out of the curve inputs, and a curve with no finite fit raises.
 - **Guard:** `tests/unit/test_store.py::test_a_trade_settling_on_the_last_cash_flow_is_rejected_not_fatal`, `::test_a_gsec_quoted_on_its_last_cash_flow_is_left_out_of_the_curve_inputs`.
+
+## A-12 · A global running total let other keys and future dates change past features
+- **Date:** 4 Dec 2026, M5
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** `window_sum` took windowed sums as differences of one cumulative sum over all keys. Float rounding let rows of other keys, including rows dated after the query, move the issuer effect of earlier rows by about 1e-13 bp, and summation followed input row order. Those bits moved LightGBM bin thresholds, so rewriting future data or shuffling the input rows gave a different trained model. The first leakage test missed it because it compared with a tolerance. A second finding of the same audit: the first spec text for the model asked for LightGBM `monotone_constraints`, which the quantile objective rejects (B-1, resolved by owner-approved rearrangement).
+- **Caught by:** the Opus quant-reviewer leakage audit of M5, which rewrote later data and shuffled rows and compared model text.
+- **Fix:** running totals restart at each key and add in a fixed (key, pos, value) order; the leakage and shuffle tests compare exactly and also compare the trained model text.
+- **Guard:** `tests/unit/test_features.py::test_window_sum_ignores_other_keys_to_the_last_bit`, `::test_window_sum_is_invariant_to_input_order`, `tests/invariants/test_model_invariants.py::test_I5_rewriting_later_data_leaves_an_earlier_model_bit_identical`, `::test_I13_shuffled_daily_input_gives_a_bit_identical_model`.
