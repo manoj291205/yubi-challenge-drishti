@@ -1,6 +1,10 @@
 # Drishti frontend progress
 
-## Web C8 — Final verification: DONE (pushed `web`, tag `web-c8`)
+C2–C8 are void. Their previous tags were withdrawn because those commits contain foundations only. The code remains in history. C2 restarts on the frozen M2 fixtures and approved design. C6–C7 wait for `m8-api`; C8 is reserved for owner-requested fixes. No C0/C1 tags will be moved without an audit request.
+
+I1: merged `main` at `4116e25`; generated OpenAPI 1.0.0 types. No `WEB_AUDIT.md` was present at C2 preflight.
+
+## Web C8 — Final verification: VOID (historical foundation)
 
 Built: no additional owner-requested changes; final scope, lint, typecheck, test, build, and forbidden-pattern verification.
 
@@ -14,9 +18,9 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: none; `WEB_AUDIT.md` was absent.
 
-Next: owner integration when `m2-contract`/`m8-api` and audit findings arrive.
 
-## Web C7 — Guided tour and accessibility polish: DONE (pushed `web`, tag `web-c7`)
+
+## Web C7 — Guided tour and accessibility polish: VOID (historical foundation)
 
 Built: 10-step URL-backed guided tour aligned to Home, Bond, Calibration, Crisis and Live Config anchors; target highlighting/scrolling with reduced-motion handling; dialog Escape handling; and explicit tour anchors on shell panels.
 
@@ -30,9 +34,7 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C8 — final verification and owner-requested fixes only; starting now.
-
-## Web C6 — API mode/status plumbing: DONE (pushed `web`, tag `web-c6`)
+## Web C6 — API mode/status plumbing: VOID (historical foundation)
 
 Built: status bar now reflects the configured fixtures/live mode and shared response metadata (`config_hash`, `as_of`, `pipeline_seconds`); the API hook updates metadata on successful responses.
 
@@ -46,9 +48,9 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C7 — guided tour and final accessibility/performance polish, starting now.
 
-## Web C5 — Config and quote foundations: DONE (pushed `web`, tag `web-c5`)
+
+## Web C5 — Config and quote foundations: VOID (historical foundation)
 
 Built: Live Config slide-in content with judge preset and alpha input, explicit unavailable/apply-disabled state, Quote Checker price/yield controls, rich/cheap/inside/no-band verdict logic, and Bond integration.
 
@@ -62,9 +64,9 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C6 — live API integration when `m8-api` appears; until then, harden states and accessibility.
 
-## Web C4 — Crisis Replay interaction shell: DONE (pushed `web`, tag `web-c4`)
+
+## Web C4 — Crisis Replay interaction shell: VOID (historical foundation)
 
 Built: typed replay state machine, play/pause/reset, 1×/2×/4× controls, scrubber, completion caption, coverage chart integration, and honest no-data state.
 
@@ -78,9 +80,9 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C5 — Live config and quote-checker foundations, starting now.
 
-## Web C3 — Calibration and batch foundation: DONE (pushed `web`, tag `web-c3`)
+
+## Web C3 — Calibration and batch foundation: VOID (historical foundation)
 
 Built: client-side batch CSV parser with optional header support, 5,000-row guard, normalized ISINs, line-specific validation errors, Batch workspace, and explicit Calibration/Bond/Batch unavailable states.
 
@@ -94,9 +96,9 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C4 — Crisis Replay interaction shell, starting now.
 
-## Web C2 — Bond valuation foundation: DONE (pushed `web`, tag `web-c2`)
+
+## Web C2 — Bond valuation foundation: VOID (historical foundation)
 
 Built: contract-independent API client boundary with fixture/live modes, structured API errors, metadata-aware `useApi`, shared decimal-safe display formatters, interval strip, priced-like badge, reusable empty/error states, and tests for the no-contract state.
 
@@ -110,7 +112,7 @@ Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-i
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
 
-Next: C3 — Calibration Lab and Batch Valuation, starting now.
+
 
 ## Web C1 — Component kit: DONE (pushed `web`, tag `web-c1`)
 
@@ -139,5 +141,3 @@ AI bugs logged: W-1.
 Rules checklist: scope only `src/web/**` and `.codex/**` ✓ · no `any` / `ts-ignore` / `eslint-disable` ✓ · no new dependency ✓ · exact pins ✓
 
 Audit fixes done: no `WEB_AUDIT.md` exists in the challenge checkout yet.
-
-Next: C2 — Bond Valuation and Home market card, starting now when the contract/fixtures integration point appears.

@@ -1,0 +1,9 @@
+# Frontend contract requests
+
+## Approved mockup gaps at I1
+
+- Batch, `POST /valuations/batch`: the frozen response now includes `elapsed_ms`. Use it for total runtime and omit the p99 per-bond caption until a measured per-bond percentile is supplied.
+- Calibration Lab, `GET /calibration/summary`: price-denominated typical width is absent. Use `mean_width_bp` as the headline width.
+- Live config, `POST /config/preview`: the preview does not return a bond band. Omit the per-bond row until the selected bond has an independently available valuation at the preview alpha.
+
+The rich quote fixture agrees with the Bond Valuation tier. Its priced-like classification describes the quote's own spread and can differ from the bond's valuation classification.
