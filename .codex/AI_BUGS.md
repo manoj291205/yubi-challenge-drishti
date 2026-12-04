@@ -1,5 +1,17 @@
 # Frontend AI audit log
 
+## W-30 · A rich chip showed the signed spread gap
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit noted that the chip showed a negative spread gap beside a sentence that described the same overpayment as positive.
+- The rich chip and verdict sentence now use the same magnitude. The verdict regression checks a −2.71 bp API gap renders as 3 bp in both places.
+
+## W-29 · The guided quote round trip lost large-price precision
+
+- Date: 4 Dec 2026 IST.
+- The C8 audit flagged conversion of a formatted quote back to a JavaScript number. The regression reproduced lost paise above the safe-integer range.
+- The tour offsets the band edge in integer paise and submits an ungrouped decimal string. The regression exercises both the tour button and manual resubmission of the populated price.
+
 ## W-28 · Crisis recovery ignored the live tolerance
 
 - Date: 4 Dec 2026 IST.

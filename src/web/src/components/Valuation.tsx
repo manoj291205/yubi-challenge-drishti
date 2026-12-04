@@ -45,15 +45,16 @@ export function IntervalStrip({ low, high, point, marker }: {
 function CountedPrice({ value }: { value: string }) {
   const reduceMotion = useReducedMotion();
   const target = Number(value);
-  const current = useMotionValue(Math.floor(target));
+  const canAnimate = Number.isSafeInteger(Math.round(target * 100));
+  const current = useMotionValue(canAnimate ? Math.floor(target) : 0);
   const display = useTransform(current, (amount) => price(amount.toFixed(2)));
   const exact = price(value);
   useEffect(() => {
-    if (reduceMotion || !Number.isFinite(target)) return;
+    if (reduceMotion || !canAnimate) return;
     const countUp = animate(current, target, { duration: 0.2, ease: "easeOut" });
     return () => countUp.stop();
-  }, [current, reduceMotion, target]);
-  return reduceMotion || !Number.isFinite(target) ? exact : <>
+  }, [canAnimate, current, reduceMotion, target]);
+  return reduceMotion || !canAnimate ? exact : <>
     <motion.span aria-hidden="true">{display}</motion.span>
     <span className="sr-only">{exact}</span>
   </>;

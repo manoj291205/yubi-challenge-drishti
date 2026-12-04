@@ -1,9 +1,19 @@
-export function price(value: string): string {
+function priceInPaise(value: string): bigint {
   const normalized = value.trim();
   const [whole, fraction = ""] = normalized.replace(/^-/, "").split(".");
   const cents = BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2)) +
     (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n);
-  return `${normalized.startsWith("-") && cents > 0n ? "−" : ""}${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  return normalized.startsWith("-") ? -cents : cents;
+}
+
+export function offsetPrice(value: string, paise: bigint): string {
+  const total = priceInPaise(value) + paise;
+  const magnitude = total < 0n ? -total : total;
+  return `${total < 0n ? "-" : ""}${magnitude / 100n}.${String(magnitude % 100n).padStart(2, "0")}`;
+}
+
+export function price(value: string): string {
+  return offsetPrice(value, 0n).replace("-", "−");
 }
 
 export function range(low: string, high: string): string {

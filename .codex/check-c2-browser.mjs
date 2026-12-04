@@ -67,16 +67,18 @@ try {
       return true;
     })()`), true, copy);
   }
-  async function capture(name) {
+  async function capture(name, readme = false) {
     const directory = new URL("./screenshots/", import.meta.url);
     await mkdir(directory, { recursive: true });
-    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+    const viewports = readme ? [[1366, 768]] : [[1366, 768], [1920, 1080]];
+    for (const [width, height] of viewports) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
       await evaluate("document.activeElement?.blur()");
       if (!/^c[78]-tour-/.test(name)) await evaluate("window.scrollTo(0, 0)");
       await delay(200);
       const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
-      await writeFile(new URL(`${name}-${width}x${height}.png`, directory), Buffer.from(screenshot.data, "base64"));
+      const filename = readme ? `${name}.png` : `${name}-${width}x${height}.png`;
+      await writeFile(new URL(filename, directory), Buffer.from(screenshot.data, "base64"));
     }
   }
 
@@ -387,6 +389,60 @@ try {
     await auditAccessibility("Live Batch");
     await capture("live-batch");
     process.stdout.write("C6 live browser checks passed\n");
+  }
+  if (milestone === "C10") {
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: appUrl });
+    await visible("Traded today");
+    await visible("Fixed range:");
+    await visible("API live");
+    await auditAccessibility("README Home");
+    await capture("home", true);
+
+    await send("Page.navigate", { url: `${appUrl}/bond?tour=3` });
+    await visible("Guided demo · 3 of 9");
+    await visible("Check a rich quote");
+    await click("Check a rich quote");
+    await visible("bp rich");
+    assert.match(await evaluate("document.querySelector('.quote-result--rich code').innerText"), /^\d+ bp$/);
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "tour dismissed");
+    await auditAccessibility("README Bond");
+    await capture("bond", true);
+
+    await send("Page.navigate", { url: `${appUrl}/calibration` });
+    await visible("We promised");
+    await visible("Point error (MAE)");
+    await auditAccessibility("README Calibration");
+    await capture("calibration", true);
+    await click("Live config");
+    await visible("Current promise");
+    await click("95% coverage");
+    await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Apply to all pages' && !node.disabled)"), "live config preview");
+    await auditAccessibility("README Live config");
+    await capture("live-config", true);
+
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Replay mode");
+    await visible("Within 2 pp of");
+    await click("Jump to shock");
+    await auditReplayFrameRate();
+    await evaluate("document.querySelector('[aria-label=\"Replay position\"]').focus()");
+    await press("End", "End", 35);
+    await waitFor(() => evaluate("document.querySelector('button[aria-label=Play]') !== null"), "replay paused");
+    await auditAccessibility("README Crisis");
+    await capture("crisis", true);
+
+    await send("Page.navigate", { url: `${appUrl}/batch` });
+    await visible("Value a portfolio of bonds");
+    await click("Load sample portfolio");
+    await visible("Value 12 bonds");
+    await click("Value 12 bonds");
+    await visible("Your portfolio is worth");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.batch-isin'))"), "portfolio issuer data");
+    await auditAccessibility("README Batch");
+    await capture("batch", true);
+    process.stdout.write("C10 README screenshots passed\n");
   }
   if (milestone === "C9") {
     await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });

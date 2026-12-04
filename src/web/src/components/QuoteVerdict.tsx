@@ -26,7 +26,7 @@ export function QuoteVerdict({ quote }: { quote: QuoteCheck }) {
       marker={{ side, position: band_position === null ? undefined : 1 - band_position, label: `Quote ${price(quote.quote.clean_price)}` }}
     />}
     <p className={`quote-result quote-result--${verdict}`}>
-      <strong>{labels[verdict]}</strong>{gap_bp !== null && <> · <code>{bp(gap_bp, true)}</code></>}
+      <strong>{labels[verdict]}</strong>{gap_bp !== null && <> · <code>{verdict === "rich" ? gap : bp(gap_bp, true)}</code></>}
     </p>
     <p>{messages[verdict]}</p>
     {priced_like?.flag === false && <p>Quote priced-like flag: none.</p>}

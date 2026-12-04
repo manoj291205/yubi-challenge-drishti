@@ -70,6 +70,25 @@ describe("Bond page states", () => {
     expect(await screen.findByText(/38 bp rich/)).toBeTruthy();
   });
 
+  it("submits a large guided quote as an exact, ungrouped decimal", async () => {
+    vi.stubEnv("VITE_API_MODE", "live");
+    const valuation = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    requests.set(valuationPath, completed({
+      ...valuation,
+      point: { ...valuation.point, clean_price: "123456789123456789.41" },
+      band: { ...valuation.band!, clean_price: ["94.81", "123456789123456789.42"] },
+    }));
+    checkQuote.mockResolvedValue(await fixture<Schema["QuoteCheck"]>("quote_check_rich"));
+    render(<Bond isin="INE9Z3Z07001" asOf="2019-06-28" openSearch={noop} demoQuote />);
+    expect(screen.getByText("123456789123456789.41")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Check a rich quote" }));
+    expect(await screen.findByText(/38 bp rich/)).toBeTruthy();
+    const expected = expect.objectContaining({ clean_price: "123456789123456789.52" });
+    expect(checkQuote).toHaveBeenNthCalledWith(1, expected);
+    await userEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(checkQuote).toHaveBeenNthCalledWith(2, expected);
+  });
+
   it("identifies a missing forecast band without hiding the other horizons", async () => {
     const valuation = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
     const fan = valuation.fan.map((horizon) => horizon.horizon_days === 20 ? { ...horizon, band: null } : horizon);

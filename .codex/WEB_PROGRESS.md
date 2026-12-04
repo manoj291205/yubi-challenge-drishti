@@ -1,5 +1,32 @@
 # Drishti frontend progress
 
+## Web C10 — Final quote fixes and README screenshots: DONE (pushed web, tag web-c10)
+
+Merged `origin/main` through `b3f8483`, including `9bc0f2b` for the Docker `libgomp1` fix and the published C9 audit. The audit passed with no blocking findings and independently verified another live recovery tolerance.
+
+- C9 already resolved the recovery tolerance finding. Its regression verifies that `crisis.recovery_tol = 0.03` from `/config` changes the recovery floor to 92% at a 95% target and shows “3 pp.”
+- The rich quote example offsets the live upper band in integer paise and submits an ungrouped decimal string. A regression submits and resubmits a large price without losing paise. The headline price uses exact decimal display when its value exceeds safe integer paise.
+- The rich verdict chip and sentence show the same unsigned gap. A regression checks the rendering of a −2.71 bp response.
+
+README captures at 1366×768: `screenshots/home.png`, `bond.png`, `calibration.png`, `crisis.png`, `batch.png` and `live-config.png`. Captured from the production frontend served by the merged FastAPI backend. Bond shows a real rich quote, Batch shows the valued sample, and Live config shows an unapplied 95% preview. The live sample differs from mockup figures, and the Crisis width labels overlap where the series finish close together.
+
+Checks: clean `npm ci`, lint, typecheck, 98 Vitest tests and production build passed. Live Chromium and axe passed on all six capture views. Crisis playback measured 61.0 fps. Initial JS is 162.19 KB gzip, plus the lazy chart chunk at 190.61 KB gzip. Contract requests: none new. AI bugs logged: W-29 and W-30.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Only `src/web/` and `.codex/` differ from the merged main tree. |
+| C2 Checks | ✓ | Clean install, all four scripts and six live capture checks passed. |
+| C3 Pins | ✓ | Exact dependencies and lockfiles are unchanged. |
+| C4 Strictness | ✓ | Existing strict TypeScript and ESLint checks passed without suppressions. |
+| C5 W/W2 | ✓ | Shared formatting and the existing quote request, verdict and tour anchors remain in use. |
+| C6 Contract | ✓ | Backend fields, generated types and fixtures are unchanged by C10. |
+| C7 States | ✓ | Existing state coverage passed alongside the quote and recovery regressions. |
+| C8 Design | ✓ | Reviewed the six requested captures at 1366×768. Live-data differences are documented above. |
+| C9 Maintainability | ✓ | The quote example and price display share exact paise conversion. |
+| C10 Reporting | ✓ | Audit scope, regression evidence, screenshot names and bundle sizes are recorded here. |
+
+Audit fixes done: the requested remaining C8 quote findings. C9's configured recovery tolerance was verified. Web frozen after `web-c10`, with further changes limited to blocking audit findings.
+
 ## Web C9 — Configured Crisis recovery tolerance: DONE (pushed web, tag web-c9)
 
 Fixed the owner-selected non-blocking C8 finding. Crisis Replay and the Guided Demo now read `crisis.recovery_tol` from `GET /config`. Both coverage series use it for the recovery floor, and the recovery heading, captions and tour copy format the same value in percentage points. The legacy frozen configuration fixture lacks the field and retains its original two-point replay. Live responses without a valid tolerance keep the recorded summary and show generic recovery copy.

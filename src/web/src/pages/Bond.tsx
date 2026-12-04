@@ -6,7 +6,7 @@ import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts"
 import { FixturePanel } from "../components/FixturePanel";
 import { ContributionList, EmptyState, ErrorPanel, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
 import { QuoteVerdict } from "../components/QuoteVerdict";
-import { bp, days, horizonDays, price, range, yieldPct } from "../lib/format";
+import { bp, days, horizonDays, offsetPrice, range, yieldPct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
@@ -21,17 +21,20 @@ function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; d
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const upperPrice = valuation.band?.clean_price[1];
-  const richExample = demoQuote && apiMode() === "live" && upperPrice !== undefined ? Number(upperPrice) + 0.1 : null;
-  async function check(value: number, inputMode: "price" | "yield") {
+  const richExample = demoQuote && apiMode() === "live" && upperPrice !== undefined ? offsetPrice(upperPrice, 10n) : null;
+  async function check(inputValue: string, inputMode: "price" | "yield") {
     setResult(undefined);
+    const trimmed = inputValue.trim();
+    const value = Number(trimmed);
     if (!Number.isFinite(value) || value <= 0) { setError("Enter a positive quote."); return; }
+    const cleanPrice = /^\d+(?:\.\d+)?$/.test(trimmed) ? trimmed : String(value);
     setError("");
     setPending(true);
     try {
       setResult(await quoteCheck.mutateAsync({
         isin: valuation.bond.isin, date: valuation.meta.as_of,
         alpha: alpha ?? undefined,
-        ...(inputMode === "price" ? { clean_price: String(value) } : { yield_pct: value }),
+        ...(inputMode === "price" ? { clean_price: cleanPrice } : { yield_pct: value }),
       }));
     }
     catch (failure) { setError(failure instanceof Error ? failure.message : unavailable); }
@@ -43,15 +46,14 @@ function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; d
       <div className="quote-mode" role="group" aria-label="Quote type">{(["price", "yield"] as const).map((key) =>
         <Button key={key} disabled={pending} aria-pressed={mode === key} onClick={() => { setMode(key); setInput(""); setResult(undefined); setError(""); }}>{key === "price" ? "Price" : "YTM"}</Button>)}</div>
     </div>
-    <form className="quote-form" onSubmit={(event) => { event.preventDefault(); void check(Number(input), mode); }}>
+    <form className="quote-form" onSubmit={(event) => { event.preventDefault(); void check(input, mode); }}>
       <input aria-label={mode === "price" ? "Quoted price" : "Quoted yield (%)"} inputMode="decimal" disabled={pending} value={input} onChange={(event) => { setInput(event.target.value); setResult(undefined); setError(""); }} />
       <Button variant="primary" type="submit" disabled={pending}>Check</Button>
     </form>
     {richExample !== null && <Button className="tour-quote-button" disabled={pending} onClick={() => {
-      const examplePrice = price(String(richExample));
       setMode("price");
-      setInput(examplePrice);
-      void check(Number(examplePrice), "price");
+      setInput(richExample);
+      void check(richExample, "price");
     }}>Check a rich quote</Button>}
     {examples.some(({ verdict }) => verdict !== "no_band") && <div className="quote-examples" aria-label="Sample quotes">
       {examples.filter(({ verdict }) => verdict !== "no_band").map(({ verdict, quote }) => {
@@ -60,7 +62,7 @@ function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; d
         return <Button key={verdict} disabled={pending} onClick={() => {
           setMode(inputMode);
           setInput(amount);
-          void check(Number(amount), inputMode);
+          void check(amount, inputMode);
         }}>{verdict[0].toUpperCase() + verdict.slice(1)} example</Button>;
       })}
     </div>}

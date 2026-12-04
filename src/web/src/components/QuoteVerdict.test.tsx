@@ -25,6 +25,14 @@ describe("fixture-backed quote verdicts", () => {
     expect(html).not.toContain("This quote prices");
   });
 
+  it("shows the same unsigned rich gap in the chip and the verdict sentence", async () => {
+    const recorded = await fixture<Schema["QuoteCheck"]>("quote_check_rich");
+    const html = renderToStaticMarkup(<QuoteVerdict quote={{ ...recorded, gap_bp: -2.71 }} />);
+    expect(html).toContain("<code>3 bp</code>");
+    expect(html).toContain("This quote is 3 bp rich");
+    expect(html).not.toContain("−3 bp");
+  });
+
   const expectations = [
     ["38 bp rich", "interval-strip__marker--right"],
     ["inside the 90% interval", "interval-strip__marker--inside"],
