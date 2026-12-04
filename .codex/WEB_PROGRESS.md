@@ -1,16 +1,18 @@
 # Drishti frontend progress
 
-## Web C5 — Live config and panel states: implemented, tag pending
+## Web C5 — Live config and panel states: DONE (web-c5)
 
 Built: the keyboard-trapped drawer, coverage and lot-size drafts, automatic preview, Apply, hash-triggered query refetch, rollback, history and locked settings. Loading, failure and empty states retain their panel context. The fixture quote checker still covers the four recorded verdicts and all three Priced-like states.
 
-Checks: lint ✓ · typecheck ✓ · 68 Vitest tests ✓ · build ✓ · Chromium C2–C5 interaction, axe and all five page-state captures ✓ · replay 60.7 fps. Initial JS 158.92 KB gzip and lazy charts 190.61 KB gzip. Drawer and state captures are in `screenshots/` at 1366×768 and 1920×1080. State scenes use intercepted fixture responses in the QA script.
+Checks: clean `npm ci` ✓ · lint ✓ · typecheck ✓ · 69 Vitest tests ✓ · build ✓ · Chromium C5 interactions, axe and all five page-state captures ✓. The preceding branch-wide browser pass also verified C2–C4 and measured 60.7 fps on Crisis Replay. Initial JS 158.92 KB gzip and lazy charts 190.61 KB gzip. Drawer and state captures are in `screenshots/` at 1366×768 and 1920×1080. State scenes use intercepted fixture responses in the QA script.
 
-Contract requests: see `CONTRACT_REQUESTS.md`. The missing AA-only rating filter needs an owner decision before tagging. The 95% preset has recorded preview/apply/history fixtures and can roll back to the baseline hash. The subsequent Bond and Calibration requests use the new alpha, for which no complete evaluation is recorded. Unsupported previews and valuations show their corresponding failure or empty state.
+Contract requests: see `CONTRACT_REQUESTS.md`. The owner approved showing the AA-only preset as unavailable because the frozen config view has no rating filter. The 95% preset has recorded preview/apply/history fixtures and can roll back to the baseline hash. The subsequent Bond and Calibration requests use the new alpha, for which no complete evaluation is recorded. Unsupported previews and valuations show their corresponding failure or empty state.
 
 Visual differences: config preview width is in bp, and it omits the mockup’s individual-bond diff. Locked settings use the fields in the contract and the recorded command. State fixtures begin without a prior response, so Bond and Batch errors do not show the artwork’s retained valuations or portfolio totals. The Bond error is a shared valuation panel, and Batch preserves the submitted editor alongside Retry.
 
 AI bugs logged: W-10 and W-11.
+
+Rules checklist: ✓ scope in `src/web/` and `.codex/` · ✓ strict TypeScript and ESLint with no suppressions · ✓ exact dependency pins and unchanged lockfile · ✓ loading, error, empty and insufficient states · ✓ style tokens and fixture-backed numbers · ✓ regression tests in `ConfigPanel.test.tsx` · ✓ approved layout comparisons and differences documented above.
 
 | Part C item | Result | Evidence |
 |---|---|---|
@@ -18,16 +20,16 @@ AI bugs logged: W-10 and W-11.
 | C2 Checks | ✓ | Pinned install, strict checks, fixture interaction and viewport QA. |
 | C3 Pins | ✓ | Existing approved exact test pins retained. |
 | C4 Strictness | ✓ | TS and ESLint rules unchanged. |
-| C5 W/W2 | ✗ | The AA-only judge preset has no contract field. Coverage preset, preview, apply, rollback, history, refetch and focus behavior are implemented. |
+| C5 W/W2 | ✓ | The owner approved the unavailable AA-only preset. A behavior test verifies the explanation and that the disabled control sends no request. Coverage preset, preview, apply, rollback, history, refetch and focus behavior are implemented. |
 | C6 Contract | ✓ | Config actions use typed fixture responses and published history. Missing values are documented. |
 | C7 States | ✓ | All five pages have browser state captures. Tests cover drawer load, retry, validation, apply, mounted refetch, history, rollback and keyboard dismissal. |
 | C8 Design | ✓ | Both target viewports compared and differences recorded above. |
 | C9 Maintainability | ✓ | One API boundary and shared state panels, removed the unwired drawer. |
-| C10 Reporting | ✓ | Milestone remains untagged while the preset is unresolved. |
+| C10 Reporting | ✓ | Approval, fixture limitations, design differences, and verification recorded here. |
 
 Audit fixes done: no new published audit findings at C5 preflight.
 
-Next: resolve the AA-only preset and publish `web-c5` after its audit passes. C6 waits for `m8-api`.
+Next: C6 — Waiting for `m8-api`.
 
 ## Web C4 — Crisis Replay: DONE (web-c4)
 
@@ -89,7 +91,7 @@ Next: C4 — Crisis Replay.
 
 ## Web C2 — Home and Bond Valuation: audit fixes
 
-Published `web-c2` still points to the provisional snapshot `b0138d3`. The results below apply to the follow-up commit.
+The owner approved moving `web-c2` from the provisional snapshot `b0138d3` to the audited follow-up `9372f0d`. GitHub reports the updated tag at `9372f0d`.
 
 Built: frozen Home and Bond responses, contract-shaped PriceHero, typed curve/history/contribution components, shared loading/error/empty panels, quote mutation with the current date and alpha, and fixture-only sample controls keyed by ISIN.
 

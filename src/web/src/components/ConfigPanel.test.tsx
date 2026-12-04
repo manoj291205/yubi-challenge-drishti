@@ -30,6 +30,16 @@ function renderDrawer() {
 }
 
 describe("Live config drawer", () => {
+  it("explains the unavailable AA-only preset without requesting a preview", async () => {
+    const preview = vi.spyOn(client, "previewConfig");
+    renderDrawer();
+    const preset = await screen.findByRole("button", { name: "AA bonds only" }) as HTMLButtonElement;
+    expect(preset.disabled).toBe(true);
+    expect(screen.getByText("This configuration has no AA-only rating filter.").id).toBe(preset.getAttribute("aria-describedby"));
+    await userEvent.click(preset);
+    expect(preview).not.toHaveBeenCalled();
+  });
+
   it("locks cold fields and displays the command and missing coverage for the lot-size preview", async () => {
     renderDrawer();
     expect(screen.getByText("Loading live settings")).toBeTruthy();
