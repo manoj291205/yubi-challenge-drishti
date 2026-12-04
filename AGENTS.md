@@ -123,6 +123,21 @@ Every number comes from these endpoints. No invented metrics.
 If you are ahead, do not invent features. Improve tests and a11y.
 
 ## 6. Build discipline (binding)
+- **Same quality bar as the Claude backend.** Everything in CLAUDE.md §0.2 (build discipline) and §9.5 (stop rules) applies to you too, adapted to the frontend. In particular:
+  - Never skip, delete, loosen or `.skip` a test to get green.
+  - Never weaken a lint or TS rule.
+  - Never stub a feature and call it done.
+  - Never tune fixture handling to make a screen look right.
+- **Self-audit before every tag.** Go through `.claude/AUDIT_CHECKLIST.md` Part C (C1–C10) item by item against your own diff, and paste the result into the WEB_PROGRESS entry. Any ✗ means the milestone is not done.
+- **Tests that prove behaviour,** not render-only smoke tests. Each page gets:
+  - its §W2.7 tests;
+  - each state (loading, error, empty, insufficient), asserted by visible text;
+  - every quote verdict and "priced like" state;
+  - keyboard and Esc behaviour.
+
+  A test must fail if the feature were removed.
+- **Root-cause fixes.** Reproduce a bug with a failing test first, then fix it. Log every bug you introduced and later caught in `.codex/AI_BUGS.md`.
+- **No time pressure shortcuts.** If a milestone won't fit its window, finish fewer items properly and say so in WEB_PROGRESS.md; never ship half-built items.
 - One step at a time. Each step: lint + typecheck + tests + build pass, then you re-read your own diff (dead code, unused props, hardcoded numbers that should come from the API, console logs, `any`). Then commit.
 - **At the start of every milestone,** re-read §1, §4 and §6 of this file and `docs/PSEUDOCODE.md` §W/§W2, then follow them exactly. A Claude Opus auditor (`web-auditor`) checks every `web-cN` tag against them and writes the result to `.claude/WEB_AUDIT.md`. **Before starting each milestone, read the newest entries there and fix every FAIL item first** (with a test for each, commit `fix(web): audit web-cN …`); note in WEB_PROGRESS.md which items you fixed.
 - **Looks hand-written, not vibe-coded.**
