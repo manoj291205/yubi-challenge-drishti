@@ -1,4 +1,4 @@
-.PHONY: run local pipeline benchmarks test lint stress bench adversary time-run openapi sample validate-data
+.PHONY: run local pipeline benchmarks test lint web stress bench adversary time-run openapi sample validate-data
 
 IMAGE ?= yubi-p2
 
@@ -6,7 +6,10 @@ run:
 	docker build -t $(IMAGE) .
 	docker run --rm -p 8000:8000 $(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
 
-local:
+web:
+	cd src/web && npm ci --no-audit --no-fund && npm run build
+
+local: web
 	uv sync --locked
 	uv run python -m valuation.pipeline
 
@@ -17,6 +20,7 @@ benchmarks:
 	uv run python -m valuation.pipeline --no-serve --docs
 
 test:
+	@test -f src/web/dist/index.html || $(MAKE) web
 	uv run pytest -q --hypothesis-profile=ci --cov
 
 stress:
