@@ -59,3 +59,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the Opus step audit of M1, which probed the solver with a NaN target and the schedule with freq 5.
 - **Fix:** `solve_yield`/`solve_zspread` reject non-finite or non-positive dirty prices and bonds with no flows left; `build_schedule` requires `coupon_freq` to divide 12.
 - **Guard:** `tests/edge_cases/test_pricing_edges.py::test_invalid_dirty_price_is_rejected_not_returned_as_nan`, `::test_coupon_frequency_must_divide_twelve`.
+
+## A-8 · Hand-built fixtures contradicted each other and the spec
+- **Date:** 4 Dec 2026, M2
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the first fixture set passed schema validation but disagreed with itself: the fan's 0-day band differed from the headline band, the stale bond's valuation said it last traded 74 days ago while its history ended 27 days ago and its last spread differed (541 vs 571), a trade inside the band was flagged `covered: false`, the crisis series ran past `as_of`, an `insufficient_evidence` cell was not merged to `all`, and a split-recovery figure of 118 trades never appeared in the series. The API also returned FastAPI's default `{detail: ...}` error bodies instead of `{code, message, detail}`.
+- **Caught by:** the Opus step audit of M2 (two rounds), which cross-read fixtures against each other and probed the live error bodies.
+- **Fix:** the fixture generator derives half-widths, recovery counts and cell labels from the same numbers; error handlers return the contract `Error`.
+- **Guard:** the cross-fixture tests in `tests/integration/test_contract.py` (fan h0, tier thresholds, history vs evidence, covered flag, crisis recovery from the series, insufficient-cell merge, error shapes).

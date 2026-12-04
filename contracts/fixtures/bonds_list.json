@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "total": 1840,
+  "items": [
+    {
+      "isin": "INE9P2E07OB3",
+      "issuer": "Northgrid Power Corporation",
+      "sector": "PSU",
+      "rating": "AAA",
+      "maturity_date": "2024-06-15",
+      "coupon_pct": 7.8,
+      "days_since_trade": 1,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE9Q1A07NN2",
+      "issuer": "Meridian Housing Credit",
+      "sector": "NBFC",
+      "rating": "BBB",
+      "maturity_date": "2022-03-15",
+      "coupon_pct": 10.5,
+      "days_since_trade": 74,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE9Z3Z07001",
+      "issuer": "Gulfstream Housing Finance",
+      "sector": "HFC",
+      "rating": "BB",
+      "maturity_date": "2023-09-30",
+      "coupon_pct": 11.75,
+      "days_since_trade": null,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE200B07030",
+      "issuer": "Issuer 11",
+      "sector": "PSU",
+      "rating": "AAA",
+      "maturity_date": "2021-01-15",
+      "coupon_pct": 8.0,
+      "days_since_trade": 1,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE201B07031",
+      "issuer": "Issuer 12",
+      "sector": "NBFC",
+      "rating": "AA+",
+      "maturity_date": "2021-04-22",
+      "coupon_pct": 8.45,
+      "days_since_trade": 8,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE202B07032",
+      "issuer": "Issuer 13",
+      "sector": "HFC",
+      "rating": "AA",
+      "maturity_date": "2021-07-28",
+      "coupon_pct": 8.9,
+      "days_since_trade": 15,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE203B07033",
+      "issuer": "Issuer 14",
+      "sector": "CORP",
+      "rating": "AA-",
+      "maturity_date": "2021-11-02",
+      "coupon_pct": 9.35,
+      "days_since_trade": 22,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE204B07034",
+      "issuer": "Issuer 15",
+      "sector": "PSU",
+      "rating": "A+",
+      "maturity_date": "2022-02-07",
+      "coupon_pct": 9.8,
+      "days_since_trade": 29,
+      "tier": "review"
+    },
+    {
+      "isin": "INE205B07035",
+      "issuer": "Issuer 16",
+      "sector": "NBFC",
+      "rating": "A",
+      "maturity_date": "2022-05-15",
+      "coupon_pct": 10.25,
+      "days_since_trade": 36,
+      "tier": "review"
+    },
+    {
+      "isin": "INE206B07036",
+      "issuer": "Issuer 17",
+      "sector": "HFC",
+      "rating": "A-",
+      "maturity_date": "2022-08-20",
+      "coupon_pct": 10.7,
+      "days_since_trade": 43,
+      "tier": "review"
+    },
+    {
+      "isin": "INE207B07037",
+      "issuer": "Issuer 18",
+      "sector": "CORP",
+      "rating": "BBB+",
+      "maturity_date": "2022-11-25",
+      "coupon_pct": 11.15,
+      "days_since_trade": 50,
+      "tier": "review"
+    },
+    {
+      "isin": "INE208B07038",
+      "issuer": "Issuer 19",
+      "sector": "PSU",
+      "rating": "BBB",
+      "maturity_date": "2023-03-02",
+      "coupon_pct": 11.6,
+      "days_since_trade": 57,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE209B07039",
+      "issuer": "Issuer 20",
+      "sector": "NBFC",
+      "rating": "BBB-",
+      "maturity_date": "2023-06-07",
+      "coupon_pct": 12.05,
+      "days_since_trade": 64,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE210B07040",
+      "issuer": "Issuer 21",
+      "sector": "HFC",
+      "rating": "BB",
+      "maturity_date": "2023-09-12",
+      "coupon_pct": 12.5,
+      "days_since_trade": 71,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE211B07041",
+      "issuer": "Issuer 22",
+      "sector": "CORP",
+      "rating": "AAA",
+      "maturity_date": "2023-12-18",
+      "coupon_pct": 8.0,
+      "days_since_trade": 78,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE212B07042",
+      "issuer": "Issuer 23",
+      "sector": "PSU",
+      "rating": "AA+",
+      "maturity_date": "2024-03-24",
+      "coupon_pct": 8.45,
+      "days_since_trade": 85,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE213B07043",
+      "issuer": "Issuer 24",
+      "sector": "NBFC",
+      "rating": "AA",
+      "maturity_date": "2024-06-29",
+      "coupon_pct": 8.9,
+      "days_since_trade": 2,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE214B07044",
+      "issuer": "Issuer 25",
+      "sector": "HFC",
+      "rating": "AA-",
+      "maturity_date": "2024-10-04",
+      "coupon_pct": 9.35,
+      "days_since_trade": 9,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE215B07045",
+      "issuer": "Issuer 26",
+      "sector": "CORP",
+      "rating": "A+",
+      "maturity_date": "2025-01-09",
+      "coupon_pct": 9.8,
+      "days_since_trade": 16,
+      "tier": "review"
+    },
+    {
+      "isin": "INE216B07046",
+      "issuer": "Issuer 27",
+      "sector": "PSU",
+      "rating": "A",
+      "maturity_date": "2025-04-16",
+      "coupon_pct": 10.25,
+      "days_since_trade": 23,
+      "tier": "review"
+    },
+    {
+      "isin": "INE217B07047",
+      "issuer": "Issuer 28",
+      "sector": "NBFC",
+      "rating": "A-",
+      "maturity_date": "2025-07-22",
+      "coupon_pct": 10.7,
+      "days_since_trade": 30,
+      "tier": "review"
+    },
+    {
+      "isin": "INE218B07048",
+      "issuer": "Issuer 29",
+      "sector": "HFC",
+      "rating": "BBB+",
+      "maturity_date": "2025-10-27",
+      "coupon_pct": 11.15,
+      "days_since_trade": 37,
+      "tier": "review"
+    },
+    {
+      "isin": "INE219B07049",
+      "issuer": "Issuer 30",
+      "sector": "CORP",
+      "rating": "BBB",
+      "maturity_date": "2026-02-01",
+      "coupon_pct": 11.6,
+      "days_since_trade": 44,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE220B07050",
+      "issuer": "Issuer 31",
+      "sector": "PSU",
+      "rating": "BBB-",
+      "maturity_date": "2026-05-09",
+      "coupon_pct": 12.05,
+      "days_since_trade": 51,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE221B07051",
+      "issuer": "Issuer 32",
+      "sector": "NBFC",
+      "rating": "BB",
+      "maturity_date": "2026-08-14",
+      "coupon_pct": 12.5,
+      "days_since_trade": 58,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE222B07052",
+      "issuer": "Issuer 33",
+      "sector": "HFC",
+      "rating": "AAA",
+      "maturity_date": "2026-11-19",
+      "coupon_pct": 8.0,
+      "days_since_trade": 65,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE223B07053",
+      "issuer": "Issuer 34",
+      "sector": "CORP",
+      "rating": "AA+",
+      "maturity_date": "2027-02-24",
+      "coupon_pct": 8.45,
+      "days_since_trade": 72,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE224B07054",
+      "issuer": "Issuer 35",
+      "sector": "PSU",
+      "rating": "AA",
+      "maturity_date": "2027-06-01",
+      "coupon_pct": 8.9,
+      "days_since_trade": 79,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE225B07055",
+      "issuer": "Issuer 36",
+      "sector": "NBFC",
+      "rating": "AA-",
+      "maturity_date": "2027-09-06",
+      "coupon_pct": 9.35,
+      "days_since_trade": 86,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE226B07056",
+      "issuer": "Issuer 37",
+      "sector": "HFC",
+      "rating": "A+",
+      "maturity_date": "2027-12-12",
+      "coupon_pct": 9.8,
+      "days_since_trade": 3,
+      "tier": "review"
+    },
+    {
+      "isin": "INE227B07057",
+      "issuer": "Issuer 38",
+      "sector": "CORP",
+      "rating": "A",
+      "maturity_date": "2028-03-18",
+      "coupon_pct": 10.25,
+      "days_since_trade": 10,
+      "tier": "review"
+    },
+    {
+      "isin": "INE228B07058",
+      "issuer": "Issuer 39",
+      "sector": "PSU",
+      "rating": "A-",
+      "maturity_date": "2028-06-23",
+      "coupon_pct": 10.7,
+      "days_since_trade": 17,
+      "tier": "review"
+    },
+    {
+      "isin": "INE229B07059",
+      "issuer": "Issuer 40",
+      "sector": "NBFC",
+      "rating": "BBB+",
+      "maturity_date": "2028-09-28",
+      "coupon_pct": 11.15,
+      "days_since_trade": 24,
+      "tier": "review"
+    },
+    {
+      "isin": "INE230B07060",
+      "issuer": "Issuer 41",
+      "sector": "HFC",
+      "rating": "BBB",
+      "maturity_date": "2029-01-03",
+      "coupon_pct": 11.6,
+      "days_since_trade": 31,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE231B07061",
+      "issuer": "Issuer 42",
+      "sector": "CORP",
+      "rating": "BBB-",
+      "maturity_date": "2029-04-10",
+      "coupon_pct": 12.05,
+      "days_since_trade": 38,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE232B07062",
+      "issuer": "Issuer 43",
+      "sector": "PSU",
+      "rating": "BB",
+      "maturity_date": "2029-07-16",
+      "coupon_pct": 12.5,
+      "days_since_trade": 45,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE233B07063",
+      "issuer": "Issuer 44",
+      "sector": "NBFC",
+      "rating": "AAA",
+      "maturity_date": "2029-10-21",
+      "coupon_pct": 8.0,
+      "days_since_trade": 52,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE234B07064",
+      "issuer": "Issuer 45",
+      "sector": "HFC",
+      "rating": "AA+",
+      "maturity_date": "2030-01-26",
+      "coupon_pct": 8.45,
+      "days_since_trade": 59,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE235B07065",
+      "issuer": "Issuer 46",
+      "sector": "CORP",
+      "rating": "AA",
+      "maturity_date": "2030-05-03",
+      "coupon_pct": 8.9,
+      "days_since_trade": 66,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE236B07066",
+      "issuer": "Issuer 47",
+      "sector": "PSU",
+      "rating": "AA-",
+      "maturity_date": "2030-08-08",
+      "coupon_pct": 9.35,
+      "days_since_trade": 73,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE237B07067",
+      "issuer": "Issuer 48",
+      "sector": "NBFC",
+      "rating": "A+",
+      "maturity_date": "2030-11-13",
+      "coupon_pct": 9.8,
+      "days_since_trade": 80,
+      "tier": "review"
+    },
+    {
+      "isin": "INE238B07068",
+      "issuer": "Issuer 49",
+      "sector": "HFC",
+      "rating": "A",
+      "maturity_date": "2031-02-18",
+      "coupon_pct": 10.25,
+      "days_since_trade": 87,
+      "tier": "review"
+    },
+    {
+      "isin": "INE239B07069",
+      "issuer": "Issuer 50",
+      "sector": "CORP",
+      "rating": "A-",
+      "maturity_date": "2031-05-26",
+      "coupon_pct": 10.7,
+      "days_since_trade": 4,
+      "tier": "review"
+    },
+    {
+      "isin": "INE240B07070",
+      "issuer": "Issuer 51",
+      "sector": "PSU",
+      "rating": "BBB+",
+      "maturity_date": "2031-08-31",
+      "coupon_pct": 11.15,
+      "days_since_trade": 11,
+      "tier": "review"
+    },
+    {
+      "isin": "INE241B07071",
+      "issuer": "Issuer 52",
+      "sector": "NBFC",
+      "rating": "BBB",
+      "maturity_date": "2031-12-06",
+      "coupon_pct": 11.6,
+      "days_since_trade": 18,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE242B07072",
+      "issuer": "Issuer 53",
+      "sector": "HFC",
+      "rating": "BBB-",
+      "maturity_date": "2032-03-12",
+      "coupon_pct": 12.05,
+      "days_since_trade": 25,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE243B07073",
+      "issuer": "Issuer 54",
+      "sector": "CORP",
+      "rating": "BB",
+      "maturity_date": "2032-06-17",
+      "coupon_pct": 12.5,
+      "days_since_trade": 32,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE244B07074",
+      "issuer": "Issuer 55",
+      "sector": "PSU",
+      "rating": "AAA",
+      "maturity_date": "2032-09-22",
+      "coupon_pct": 8.0,
+      "days_since_trade": 39,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE245B07075",
+      "issuer": "Issuer 56",
+      "sector": "NBFC",
+      "rating": "AA+",
+      "maturity_date": "2032-12-28",
+      "coupon_pct": 8.45,
+      "days_since_trade": 46,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE246B07076",
+      "issuer": "Issuer 57",
+      "sector": "HFC",
+      "rating": "AA",
+      "maturity_date": "2033-04-04",
+      "coupon_pct": 8.9,
+      "days_since_trade": 53,
+      "tier": "auto"
+    }
+  ]
+}

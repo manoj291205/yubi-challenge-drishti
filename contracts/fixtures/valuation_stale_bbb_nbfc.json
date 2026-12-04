@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "bond": {
+    "isin": "INE9Q1A07NN2",
+    "issuer": "Meridian Housing Credit",
+    "sector": "NBFC",
+    "rating": "BBB",
+    "maturity_date": "2022-03-15",
+    "coupon_pct": 10.5,
+    "days_since_trade": 74,
+    "tier": "challenge"
+  },
+  "status": "ok",
+  "point": {
+    "spread_bp": 585,
+    "yield_pct": 12.75,
+    "clean_price": "94.9370",
+    "dirty_price": "97.9576",
+    "accrued": "3.0205"
+  },
+  "band": {
+    "level": 0.9,
+    "spread_bp": [
+      470,
+      735
+    ],
+    "yield_pct": [
+      11.6,
+      14.25
+    ],
+    "clean_price": [
+      "91.8431",
+      "97.4112"
+    ]
+  },
+  "fan": [
+    {
+      "horizon_days": 0,
+      "band": {
+        "level": 0.9,
+        "spread_bp": [
+          470,
+          735.0
+        ],
+        "yield_pct": [
+          11.6,
+          14.25
+        ],
+        "clean_price": [
+          "91.8431",
+          "97.4112"
+        ]
+      }
+    },
+    {
+      "horizon_days": 5,
+      "band": {
+        "level": 0.9,
+        "spread_bp": [
+          445,
+          767.5
+        ],
+        "yield_pct": [
+          11.35,
+          14.57
+        ],
+        "clean_price": [
+          "91.1918",
+          "97.9613"
+        ]
+      }
+    },
+    {
+      "horizon_days": 20,
+      "band": {
+        "level": 0.9,
+        "spread_bp": [
+          420,
+          800.0
+        ],
+        "yield_pct": [
+          11.1,
+          14.9
+        ],
+        "clean_price": [
+          "90.5472",
+          "98.5158"
+        ]
+      }
+    },
+    {
+      "horizon_days": 60,
+      "band": {
+        "level": 0.9,
+        "spread_bp": [
+          395,
+          832.5
+        ],
+        "yield_pct": [
+          10.85,
+          15.22
+        ],
+        "clean_price": [
+          "89.9090",
+          "99.0749"
+        ]
+      }
+    }
+  ],
+  "explanation": {
+    "anchor_bp": 590.0,
+    "last_spread_bp": 571.0,
+    "index_move_bp": 19.0,
+    "has_anchor": true,
+    "waterfall_step": "matrix",
+    "residual_bp": -5.0,
+    "contributions": [
+      {
+        "feature": "log1p_days_since_trade",
+        "value_bp": 14.2
+      },
+      {
+        "feature": "issuer_effect",
+        "value_bp": -12.6
+      },
+      {
+        "feature": "rating_action_30d",
+        "value_bp": -6.6
+      }
+    ]
+  },
+  "tier": "challenge",
+  "tier_reason": "Range \u00b1293 bp of price is too wide. Rated BBB, priced like BB.",
+  "priced_like": {
+    "actual_grade": "BBB",
+    "implied_grade": "BB",
+    "gap_grades": 1,
+    "flag": true
+  },
+  "evidence": {
+    "own_trades": 0,
+    "days_since_trade": 74,
+    "issuer_trades": 3,
+    "cell_n": 63
+  },
+  "cell": {
+    "rating_bucket": "BBB+ and below",
+    "staleness_bucket": "60+d",
+    "merged_into": "BBB+ and below | all staleness",
+    "n_calibration": 63
+  }
+}

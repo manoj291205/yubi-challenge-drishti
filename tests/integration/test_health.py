@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from valuation.api import app as app_module
+from valuation.api import routes as routes_module
 from valuation.api.app import app
 
 client = TestClient(app)
@@ -47,7 +47,7 @@ def test_health_is_ok_when_a_manifest_exists(
 ) -> None:
     manifest = tmp_path / "manifest.json"
     manifest.write_text('{"as_of": "2019-06-28", "pipeline_seconds": 12.5}', encoding="utf-8")
-    monkeypatch.setattr(app_module, "MANIFEST_PATH", manifest)
+    monkeypatch.setattr(routes_module, "MANIFEST_PATH", manifest)
     body = client.get("/v1/health").json()
     assert body["status"] == "ok"
     assert body["meta"]["as_of"] == "2019-06-28"
@@ -57,5 +57,5 @@ def test_health_is_ok_when_a_manifest_exists(
 def test_health_is_degraded_without_a_manifest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MANIFEST_PATH", tmp_path / "missing.json")
+    monkeypatch.setattr(routes_module, "MANIFEST_PATH", tmp_path / "missing.json")
     assert client.get("/v1/health").json()["status"] == "degraded"

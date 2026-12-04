@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "bond": {
+    "isin": "INE9Z3Z07001",
+    "issuer": "Gulfstream Housing Finance",
+    "sector": "HFC",
+    "rating": "BB",
+    "maturity_date": "2023-09-30",
+    "coupon_pct": 11.75,
+    "days_since_trade": null,
+    "tier": "challenge"
+  },
+  "status": "insufficient_evidence",
+  "point": {
+    "spread_bp": 905,
+    "yield_pct": 15.95,
+    "clean_price": "87.4885",
+    "dirty_price": "96.2125",
+    "accrued": "8.7240"
+  },
+  "band": null,
+  "fan": [
+    {
+      "horizon_days": 0,
+      "band": null
+    },
+    {
+      "horizon_days": 5,
+      "band": null
+    },
+    {
+      "horizon_days": 20,
+      "band": null
+    },
+    {
+      "horizon_days": 60,
+      "band": null
+    }
+  ],
+  "explanation": {
+    "anchor_bp": 880.0,
+    "last_spread_bp": null,
+    "index_move_bp": 0.0,
+    "has_anchor": false,
+    "waterfall_step": "matrix",
+    "residual_bp": 25.0,
+    "contributions": [
+      {
+        "feature": "has_anchor",
+        "value_bp": 18.0
+      },
+      {
+        "feature": "rating_notch",
+        "value_bp": 9.5
+      }
+    ]
+  },
+  "tier": "challenge",
+  "tier_reason": "Not enough comparable trades in cell all (n=14).",
+  "priced_like": null,
+  "evidence": {
+    "own_trades": 0,
+    "days_since_trade": null,
+    "issuer_trades": 0,
+    "cell_n": 14
+  },
+  "cell": {
+    "rating_bucket": "BBB+ and below",
+    "staleness_bucket": "60+d",
+    "merged_into": "all",
+    "n_calibration": 14
+  }
+}

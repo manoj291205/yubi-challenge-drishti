@@ -1,0 +1,300 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "curve": {
+    "date": "2019-06-28",
+    "model": "NS",
+    "rmse_bp": 2.4,
+    "points": [
+      {
+        "tenor_years": 0.25,
+        "zero_pct": 6.172
+      },
+      {
+        "tenor_years": 0.5,
+        "zero_pct": 6.238
+      },
+      {
+        "tenor_years": 1,
+        "zero_pct": 6.355
+      },
+      {
+        "tenor_years": 2,
+        "zero_pct": 6.538
+      },
+      {
+        "tenor_years": 3,
+        "zero_pct": 6.669
+      },
+      {
+        "tenor_years": 5,
+        "zero_pct": 6.83
+      },
+      {
+        "tenor_years": 7,
+        "zero_pct": 6.913
+      },
+      {
+        "tenor_years": 10,
+        "zero_pct": 6.968
+      },
+      {
+        "tenor_years": 15,
+        "zero_pct": 6.994
+      }
+    ]
+  },
+  "curve_prev": {
+    "date": "2019-05-30",
+    "model": "NS",
+    "rmse_bp": 2.4,
+    "points": [
+      {
+        "tenor_years": 0.25,
+        "zero_pct": 6.292
+      },
+      {
+        "tenor_years": 0.5,
+        "zero_pct": 6.358
+      },
+      {
+        "tenor_years": 1,
+        "zero_pct": 6.475
+      },
+      {
+        "tenor_years": 2,
+        "zero_pct": 6.658
+      },
+      {
+        "tenor_years": 3,
+        "zero_pct": 6.789
+      },
+      {
+        "tenor_years": 5,
+        "zero_pct": 6.95
+      },
+      {
+        "tenor_years": 7,
+        "zero_pct": 7.033
+      },
+      {
+        "tenor_years": 10,
+        "zero_pct": 7.088
+      },
+      {
+        "tenor_years": 15,
+        "zero_pct": 7.114
+      }
+    ]
+  },
+  "spread_heatmap": [
+    {
+      "sector": "PSU",
+      "rating_bucket": "AAA",
+      "spread_bp": 51,
+      "change_bp": 0,
+      "n_bonds": 40
+    },
+    {
+      "sector": "PSU",
+      "rating_bucket": "AA",
+      "spread_bp": 128,
+      "change_bp": -1,
+      "n_bonds": 49
+    },
+    {
+      "sector": "PSU",
+      "rating_bucket": "A",
+      "spread_bp": 264,
+      "change_bp": -1,
+      "n_bonds": 58
+    },
+    {
+      "sector": "PSU",
+      "rating_bucket": "BBB+ and below",
+      "spread_bp": 442,
+      "change_bp": -2,
+      "n_bonds": 67
+    },
+    {
+      "sector": "NBFC",
+      "rating_bucket": "AAA",
+      "spread_bp": 75,
+      "change_bp": 2,
+      "n_bonds": 43
+    },
+    {
+      "sector": "NBFC",
+      "rating_bucket": "AA",
+      "spread_bp": 188,
+      "change_bp": 4,
+      "n_bonds": 52
+    },
+    {
+      "sector": "NBFC",
+      "rating_bucket": "A",
+      "spread_bp": 388,
+      "change_bp": 5,
+      "n_bonds": 61
+    },
+    {
+      "sector": "NBFC",
+      "rating_bucket": "BBB+ and below",
+      "spread_bp": 650,
+      "change_bp": 7,
+      "n_bonds": 70
+    },
+    {
+      "sector": "HFC",
+      "rating_bucket": "AAA",
+      "spread_bp": 69,
+      "change_bp": 2,
+      "n_bonds": 46
+    },
+    {
+      "sector": "HFC",
+      "rating_bucket": "AA",
+      "spread_bp": 172,
+      "change_bp": 4,
+      "n_bonds": 55
+    },
+    {
+      "sector": "HFC",
+      "rating_bucket": "A",
+      "spread_bp": 356,
+      "change_bp": 5,
+      "n_bonds": 64
+    },
+    {
+      "sector": "HFC",
+      "rating_bucket": "BBB+ and below",
+      "spread_bp": 598,
+      "change_bp": 7,
+      "n_bonds": 73
+    },
+    {
+      "sector": "CORP",
+      "rating_bucket": "AAA",
+      "spread_bp": 60,
+      "change_bp": 0,
+      "n_bonds": 49
+    },
+    {
+      "sector": "CORP",
+      "rating_bucket": "AA",
+      "spread_bp": 150,
+      "change_bp": -1,
+      "n_bonds": 58
+    },
+    {
+      "sector": "CORP",
+      "rating_bucket": "A",
+      "spread_bp": 310,
+      "change_bp": -1,
+      "n_bonds": 67
+    },
+    {
+      "sector": "CORP",
+      "rating_bucket": "BBB+ and below",
+      "spread_bp": 520,
+      "change_bp": -2,
+      "n_bonds": 76
+    }
+  ],
+  "traded_today": 27,
+  "universe_size": 1840,
+  "top_movers": [
+    {
+      "isin": "INE100A07011",
+      "issuer": "Issuer 1",
+      "rating": "AAA",
+      "sector": "PSU",
+      "spread_bp": 90,
+      "change_bp": 36.0,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE101A07012",
+      "issuer": "Issuer 2",
+      "rating": "AA",
+      "sector": "NBFC",
+      "spread_bp": 145,
+      "change_bp": 28.5,
+      "tier": "review"
+    },
+    {
+      "isin": "INE102A07013",
+      "issuer": "Issuer 3",
+      "rating": "AA-",
+      "sector": "HFC",
+      "spread_bp": 200,
+      "change_bp": 21.0,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE103A07014",
+      "issuer": "Issuer 4",
+      "rating": "A+",
+      "sector": "CORP",
+      "spread_bp": 255,
+      "change_bp": 13.5,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE104A07015",
+      "issuer": "Issuer 5",
+      "rating": "A",
+      "sector": "PSU",
+      "spread_bp": 310,
+      "change_bp": 6.0,
+      "tier": "review"
+    },
+    {
+      "isin": "INE105A07016",
+      "issuer": "Issuer 6",
+      "rating": "BBB+",
+      "sector": "NBFC",
+      "spread_bp": 365,
+      "change_bp": -1.5,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE106A07017",
+      "issuer": "Issuer 7",
+      "rating": "BBB",
+      "sector": "HFC",
+      "spread_bp": 420,
+      "change_bp": -9.0,
+      "tier": "auto"
+    },
+    {
+      "isin": "INE107A07018",
+      "issuer": "Issuer 8",
+      "rating": "BBB-",
+      "sector": "CORP",
+      "spread_bp": 475,
+      "change_bp": -16.5,
+      "tier": "review"
+    },
+    {
+      "isin": "INE108A07019",
+      "issuer": "Issuer 9",
+      "rating": "AA+",
+      "sector": "PSU",
+      "spread_bp": 530,
+      "change_bp": -24.0,
+      "tier": "challenge"
+    },
+    {
+      "isin": "INE109A07020",
+      "issuer": "Issuer 10",
+      "rating": "A-",
+      "sector": "NBFC",
+      "spread_bp": 585,
+      "change_bp": -31.5,
+      "tier": "auto"
+    }
+  ]
+}

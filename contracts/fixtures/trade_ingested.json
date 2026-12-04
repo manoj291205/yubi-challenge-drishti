@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-07-01"
+  },
+  "trade_id": "TRD-20190628-0412",
+  "duplicate": false,
+  "eligible": true,
+  "covered": false,
+  "cell": "AAA | 0-5d",
+  "tracker_q_lo": 3.4,
+  "tracker_q_hi": 4.1,
+  "valuation": {
+    "meta": {
+      "config_hash": "3f9c1a7be204",
+      "as_of": "2019-07-01"
+    },
+    "bond": {
+      "isin": "INE9P2E07OB3",
+      "issuer": "Northgrid Power Corporation",
+      "sector": "PSU",
+      "rating": "AAA",
+      "maturity_date": "2024-06-15",
+      "coupon_pct": 7.8,
+      "days_since_trade": 0,
+      "tier": "auto"
+    },
+    "status": "ok",
+    "point": {
+      "spread_bp": 72,
+      "yield_pct": 7.62,
+      "clean_price": "100.6766",
+      "dirty_price": "100.9544",
+      "accrued": "0.2778"
+    },
+    "band": {
+      "level": 0.9,
+      "spread_bp": [
+        67,
+        77
+      ],
+      "yield_pct": [
+        7.57,
+        7.67
+      ],
+      "clean_price": [
+        "100.4752",
+        "100.8784"
+      ]
+    },
+    "fan": [
+      {
+        "horizon_days": 0,
+        "band": {
+          "level": 0.9,
+          "spread_bp": [
+            67.0,
+            77.0
+          ],
+          "yield_pct": [
+            7.57,
+            7.67
+          ],
+          "clean_price": [
+            "100.4752",
+            "100.8784"
+          ]
+        }
+      },
+      {
+        "horizon_days": 5,
+        "band": {
+          "level": 0.9,
+          "spread_bp": [
+            65.5,
+            78.95
+          ],
+          "yield_pct": [
+            7.56,
+            7.69
+          ],
+          "clean_price": [
+            "100.3968",
+            "100.9391"
+          ]
+        }
+      },
+      {
+        "horizon_days": 20,
+        "band": {
+          "level": 0.9,
+          "spread_bp": [
+            64.0,
+            80.9
+          ],
+          "yield_pct": [
+            7.54,
+            7.71
+          ],
+          "clean_price": [
+            "100.3185",
+            "100.9998"
+          ]
+        }
+      },
+      {
+        "horizon_days": 60,
+        "band": {
+          "level": 0.9,
+          "spread_bp": [
+            62.5,
+            82.85
+          ],
+          "yield_pct": [
+            7.53,
+            7.73
+          ],
+          "clean_price": [
+            "100.2403",
+            "101.0606"
+          ]
+        }
+      }
+    ],
+    "explanation": {
+      "anchor_bp": 85.0,
+      "last_spread_bp": 85.0,
+      "index_move_bp": 1.0,
+      "has_anchor": true,
+      "waterfall_step": "same_isin",
+      "residual_bp": -13.0,
+      "contributions": [
+        {
+          "feature": "log1p_days_since_trade",
+          "value_bp": 0.4
+        },
+        {
+          "feature": "index_move",
+          "value_bp": 0.3
+        },
+        {
+          "feature": "rating_notch",
+          "value_bp": -0.2
+        }
+      ]
+    },
+    "tier": "auto",
+    "tier_reason": "Interval \u00b120 bp of price, same-ISIN trade today.",
+    "priced_like": {
+      "actual_grade": "AAA",
+      "implied_grade": "AAA",
+      "gap_grades": 0,
+      "flag": false
+    },
+    "evidence": {
+      "own_trades": 10,
+      "days_since_trade": 0,
+      "issuer_trades": 14,
+      "cell_n": 412
+    },
+    "cell": {
+      "rating_bucket": "AAA",
+      "staleness_bucket": "0-5d",
+      "merged_into": null,
+      "n_calibration": 412
+    }
+  }
+}

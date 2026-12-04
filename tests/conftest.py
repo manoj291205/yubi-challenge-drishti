@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
+
 import pytest
 from hypothesis import HealthCheck, settings
 
@@ -15,3 +18,12 @@ settings.load_profile("ci")
 @pytest.fixture(scope="session")
 def cfg() -> Settings:
     return load_settings(DEFAULT_CONFIG, {})
+
+
+@pytest.fixture(autouse=True)
+def isolated_valuation_logger() -> Iterator[None]:
+    """log.setup mutates the shared "valuation" logger; restore it after every test."""
+    logger = logging.getLogger("valuation")
+    saved = (list(logger.handlers), logger.level, logger.propagate)
+    yield
+    logger.handlers, logger.level, logger.propagate = saved

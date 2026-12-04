@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "config_hash": "3f9c1a7be204",
+    "as_of": "2019-06-28"
+  },
+  "new_config_hash": "b81d44c0e7a2",
+  "reload": "hot",
+  "coverage_before": 0.8998,
+  "coverage_after": 0.951,
+  "width_bp_before": 118.0,
+  "width_bp_after": 163.0,
+  "tier_counts_before": {
+    "auto": 612,
+    "review": 874,
+    "challenge": 354
+  },
+  "tier_counts_after": {
+    "auto": 488,
+    "review": 902,
+    "challenge": 450
+  },
+  "elapsed_ms": 61.4
+}
