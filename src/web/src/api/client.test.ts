@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, checkQuote, getQuoteExamples, mode } from "./client";
+import { ApiError, checkQuote, getQuoteExamples, mode, previewConfig } from "./client";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -22,5 +22,12 @@ describe("API boundary", () => {
     expect(fetchResponse).toHaveBeenCalledExactlyOnceWith("/v1/quotes/check", expect.objectContaining({
       method: "POST", body: JSON.stringify(request),
     }));
+  });
+  it("preserves the recorded command when a cold config edit is rejected", async () => {
+    await expect(previewConfig({ changes: { "scenarios.ilfs.nbfc_mult": 3 } })).rejects.toMatchObject({
+      code: "cold_change",
+      status: 409,
+      command: "make run YUBI__data__source=synthetic YUBI__scenarios__ilfs__nbfc_mult=3.0",
+    });
   });
 });

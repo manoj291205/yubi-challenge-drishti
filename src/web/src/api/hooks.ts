@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { checkQuote, get, getQuoteExamples, loadBatchSample, mode, previewConfig, valueBatch } from "./client";
+import { applyConfig, checkQuote, get, getQuoteExamples, loadBatchSample, mode, previewConfig, rollbackConfig, valueBatch } from "./client";
 import type { components } from "./types.gen";
-import { updateMeta, useAppState } from "../state/store";
+import { applyConfigMeta, getState, recordResponseMeta, useAppState } from "../state/store";
 
 export type Schema = components["schemas"];
 
 export function useQuoteCheck() {
-  return useMutation({ mutationFn: checkQuote, onSuccess: (quote) => updateMeta(quote.meta) });
+  return useMutation({ mutationFn: checkQuote, onSuccess: (quote) => recordResponseMeta(quote.meta) });
 }
 
 export function useQuoteExamples(isin: string) {
@@ -19,11 +19,24 @@ export function useQuoteExamples(isin: string) {
 }
 
 export function useConfigPreview() {
-  return useMutation({ mutationFn: previewConfig, onSuccess: (preview) => updateMeta(preview.meta) });
+  return useMutation({ mutationFn: previewConfig, onSuccess: (preview) => recordResponseMeta(preview.meta) });
+}
+
+export function useConfigApply() {
+  return useMutation({ mutationFn: applyConfig, onSuccess: (response, request) => {
+    const alpha = request.changes["conformal.alpha"];
+    applyConfigMeta(response.meta, response.previous_hash, typeof alpha === "number" ? alpha : getState().alpha);
+  } });
+}
+
+export function useConfigRollback() {
+  return useMutation({ mutationFn: rollbackConfig, onSuccess: (response) => {
+    applyConfigMeta(response.meta, response.previous_hash, null);
+  } });
 }
 
 export function useBatchValuation() {
-  return useMutation({ mutationFn: valueBatch, onSuccess: (portfolio) => updateMeta(portfolio.meta) });
+  return useMutation({ mutationFn: valueBatch, onSuccess: (portfolio) => recordResponseMeta(portfolio.meta) });
 }
 
 export function useBatchSample() {
@@ -42,7 +55,7 @@ export function useFixture<Key extends keyof Schema>(path: string | null, retain
   const response = query.data;
   useEffect(() => {
     if (response?.meta && !query.isPlaceholderData) {
-      updateMeta({ ...response.meta, ...(response.pipeline_seconds === undefined ? {} : { pipeline_seconds: response.pipeline_seconds }) });
+      recordResponseMeta({ ...response.meta, ...(response.pipeline_seconds === undefined ? {} : { pipeline_seconds: response.pipeline_seconds }) });
     }
   }, [response, query.isPlaceholderData]);
   return query;

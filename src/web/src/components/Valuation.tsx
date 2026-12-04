@@ -1,4 +1,4 @@
-import { Check, Eye, Flag, Info, TriangleAlert } from "lucide-react";
+import { Check, CircleHelp, Eye, Flag, Info, TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Schema } from "../api/hooks";
 import { bp, count, days, intervalLabel, price, range, yieldPct } from "../lib/format";
@@ -89,11 +89,17 @@ export function ContributionList({ contributions }: Pick<Schema["Valuation"]["ex
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
-  return <section className="panel empty-state"><h2>{title}</h2><p>{body}</p>{action}</section>;
+  return <section className="panel empty-state">
+    <CircleHelp size={24} aria-hidden="true" />
+    <h2>{title}</h2>
+    <p>{body}</p>
+    {action}
+  </section>;
 }
 
 export function ErrorPanel({ title, code, message, onRetry }: { title?: string; code: string; message: string; onRetry?: () => void }) {
   return <div className="fixture-error" role="alert">
+    <TriangleAlert className="state-icon" size={23} aria-hidden="true" />
     {title && <strong>{title}</strong>}
     <code>{code} · {message}</code>
     {onRetry && <Button onClick={onRetry}>Retry</Button>}
@@ -127,6 +133,6 @@ export function DataTable<Row>({ caption, columns, rows, keyFor }: {
   );
 }
 
-export function Skeleton({ label }: { label: string }) {
-  return <div className="skeleton" role="status"><span className="sr-only">{label}</span></div>;
+export function Skeleton({ label, large = false }: { label: string; large?: boolean }) {
+  return <div className={large ? "skeleton skeleton--large" : "skeleton"} role="status"><span className="sr-only">{label}</span></div>;
 }

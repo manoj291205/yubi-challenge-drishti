@@ -209,6 +209,115 @@ try {
     assert.equal(await evaluate("document.querySelector('button[aria-label=Play]') === null"), true);
     process.stdout.write("C4 browser checks passed\n");
   }
+  if (milestone === "C5") {
+    await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
+    await visible("Fair price today");
+    await evaluate("document.querySelector('.on-dark').focus()");
+    await click("Live config");
+    await waitFor(() => evaluate("document.querySelector('dialog').open"), "config dialog open");
+    await visible("Change a setting. Watch the page update.");
+    await click("95% coverage");
+    await visible("95.1%");
+    await auditAccessibility("Live config preview");
+    await capture("config-panel");
+    await evaluate("[...document.querySelectorAll('summary')].find(node => node.textContent.includes('Needs full rerun')).click()");
+    await visible("Run this in a terminal");
+    assert.equal(await evaluate("document.getElementById('scenarios.ilfs.nbfc_mult').disabled"), true);
+    await auditAccessibility("Live config locked settings");
+    await capture("config-panel-locked-rerun");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('dialog').open"), "config dismissal");
+    await waitFor(() => evaluate("document.activeElement.classList.contains('on-dark')"), "focus restored to Live config");
+    await click("Live config");
+    await visible("Judge presets");
+    await click("95% coverage");
+    await waitFor(() => evaluate("[...document.querySelectorAll('button')].some(node => node.innerText === 'Apply to all pages' && !node.disabled)"), "applicable preview");
+    await click("Apply to all pages");
+    await visible("Applied in 74.9 ms");
+    await visible("b81d44c0e7a2");
+    await visible("No sample valuation");
+    await capture("config-panel-applied");
+    await click("Live config");
+    await visible("95.0%");
+    await visible("Roll back latest change");
+    await click("Roll back latest change");
+    await visible("Rolled back to 3f9c1a7be204");
+    await visible("Fair price today");
+    process.stdout.write("C5 browser checks passed\n");
+  }
+  if (milestone === "states") {
+    await send("Network.enable");
+    await send("Network.setCacheDisabled", { cacheDisabled: true });
+    const scenarios = [
+      { page: "home", path: "/", file: "market_overview", loading: "loading market today",
+        empty: "No spreads for this date", emptyValue: (frozen) => ({ ...frozen, spread_heatmap: [] }) },
+      { page: "bond", path: "/bond/INE9Q1A07NN2", file: "valuation_stale_bbb_nbfc", loading: "loading fair price today",
+        emptyPath: "/bond/INE000X00000", empty: "No sample valuation for INE000X00000" },
+      { page: "calibration", path: "/calibration", file: "calibration_summary", loading: "loading promised vs actual",
+        empty: "No calibration results", emptyValue: (frozen) => ({ ...frozen, overall: { ...frozen.overall, n: 0 } }) },
+      { page: "crisis", path: "/crisis", file: "crisis_replay", loading: "loading share of recent trades inside the range",
+        empty: "No replay data", emptyValue: (frozen) => ({ ...frozen, series: [] }) },
+      { page: "batch", path: "/batch", file: "batch_response", loading: "loading valuation results",
+        empty: "Value a portfolio of bonds" },
+    ];
+    function pausedRequest() {
+      return new Promise((resolve) => {
+        function receive(event) {
+          const reply = JSON.parse(event.data);
+          if (reply.method !== "Fetch.requestPaused") return;
+          connection.removeEventListener("message", receive);
+          resolve(reply.params.requestId);
+        }
+        connection.addEventListener("message", receive);
+      });
+    }
+    function fulfill(requestId, module) {
+      return send("Fetch.fulfillRequest", {
+        requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: "Content-Type", value: "application/javascript" }],
+        body: Buffer.from(module).toString("base64"),
+      });
+    }
+    async function seeStatus(copy) {
+      await waitFor(() => evaluate(`[...document.querySelectorAll('[role=status]')].some(node =>
+        node.textContent.toLowerCase().includes(${JSON.stringify(copy)}))`), copy);
+    }
+    for (const scenario of scenarios) {
+      const { page, path, file, loading, empty, emptyPath, emptyValue } = scenario;
+      await send("Fetch.enable", { patterns: [{ urlPattern: `*${file}.json*` }] });
+      const paused = pausedRequest();
+      await send("Page.navigate", { url: `${appUrl}${path}` });
+      if (page === "batch") {
+        await visible("Value a portfolio of bonds");
+        await click("Load sample portfolio");
+        await visible("Value 12 bonds");
+        await click("Value 12 bonds");
+      }
+      const requestId = await Promise.race([paused, delay(9000).then(() => null)]);
+      assert.ok(requestId, `Paused fixture request: ${file}`);
+      await seeStatus(loading);
+      await capture(`${page}-state-loading`);
+      await fulfill(requestId, 'throw new Error("Recorded response could not be loaded.");');
+      await visible("fixture_error · Recorded response could not be loaded.");
+      await capture(`${page}-state-error`);
+      if (emptyValue) {
+        const request = pausedRequest();
+        await send("Page.navigate", { url: `${appUrl}${path}` });
+        const frozen = JSON.parse(await readFile(new URL(`../contracts/fixtures/${file}.json`, import.meta.url), "utf8"));
+        const id = await Promise.race([request, delay(9000).then(() => null)]);
+        assert.ok(id, `Paused fixture request for empty state: ${file}`);
+        await fulfill(id, `export default ${JSON.stringify(emptyValue(frozen))};`);
+      } else {
+        await send("Fetch.disable");
+        await send("Page.navigate", { url: `${appUrl}${emptyPath ?? path}` });
+      }
+      await visible(empty);
+      await capture(`${page}-state-empty`);
+      await send("Fetch.disable");
+    }
+    process.stdout.write("Panel state captures passed\n");
+  }
 } finally {
   connection?.close();
   browser.kill();

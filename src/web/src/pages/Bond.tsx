@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useFixture, useQuoteCheck, useQuoteExamples, type Schema } from "../api/hooks";
+import { ApiError } from "../api/client";
 import { Button } from "../components/Button";
 import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
-import { ContributionList, EmptyState, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
+import { ContributionList, EmptyState, ErrorPanel, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
 import { QuoteVerdict } from "../components/QuoteVerdict";
 import { bp, days, range, yieldPct } from "../lib/format";
 import { useAppState } from "../state/store";
@@ -84,8 +85,25 @@ export function Bond({ isin, asOf, openSearch }: { isin: string | null; asOf: st
     const error = valuation.error ?? market.error;
     if (!chosen && market.isSuccess) return <EmptyState title="Find a bond" body="The market snapshot has no featured bonds." action={<Button onClick={openSearch}>Search bonds</Button>} />;
     if (error && "status" in error && error.status === 404) return <EmptyState title={`No sample valuation for ${chosen ?? "this bond"}`} body={error.message} action={<Button onClick={openSearch}>Check another bond</Button>} />;
-    return <div className="bond-card card-row">{["Fair price today", "Why this price", "What this is based on"].map((title) =>
-      <section key={title}><FixturePanel title={title} pending={!error} error={error} retry={() => void (chosen ? valuation.refetch() : market.refetch())} /></section>)}</div>;
+    const retry = () => void (chosen ? valuation.refetch() : market.refetch());
+    return <>
+      <header className="page-heading">
+        <div><h1>Bond valuation</h1>{chosen && <code>{chosen}</code>}</div>
+        <Button onClick={openSearch}>Check another bond</Button>
+      </header>
+      {error ? <section className="panel standalone-error">
+        <ErrorPanel title="Could not price this bond" code={error instanceof ApiError ? error.code : "fixture_error"}
+          message={error.message} onRetry={retry} />
+      </section> : <div className="bond-card card-row panel-state-grid">
+        {["Fair price today", "Why this price", "What this is based on"].map((title) =>
+          <section key={title}><FixturePanel title={title} pending error={null} retry={retry} large /></section>)}
+      </div>}
+      {!error && <div className="bond-detail-row panel-state-grid">
+        {["Price range ahead", "Is this quote fair?"].map((title) => <section key={title} className="panel">
+          <FixturePanel title={title} pending error={null} retry={retry} large />
+        </section>)}
+      </div>}
+    </>;
   }
   const { bond, band, point, tier, tier_reason, evidence, cell, explanation, fan, priced_like } = bondValuation;
   const start = explanation.has_anchor ? explanation.last_spread_bp ?? explanation.anchor_bp : explanation.anchor_bp;

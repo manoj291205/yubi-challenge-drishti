@@ -31,7 +31,7 @@ describe("Home state isolation", () => {
   it("keeps proof loading independent and retries only the failed market query", async () => {
     const retryMarket = vi.fn();
     requests.set("/market/overview", { ...completed(undefined), refetch: retryMarket, error: new ApiError("market_failed", "Please retry.", 500) });
-    render(<Home asOf="" navigate={noop} startTour={noop} />);
+    render(<Home asOf="2019-06-28" navigate={noop} startTour={noop} />);
     expect(screen.getByText("Loading coverage")).toBeTruthy();
     expect(screen.getByText("market_failed · Please retry.")).toBeTruthy();
     expect(screen.queryByText("Traded today")).toBeNull();
@@ -42,7 +42,7 @@ describe("Home state isolation", () => {
     const overview = await fixture<Schema["MarketOverview"]>("market_overview");
     requests.set("/market/overview", completed({ ...overview, spread_heatmap: [] }));
     const navigate = vi.fn();
-    render(<Home asOf="" navigate={navigate} startTour={noop} />);
+    render(<Home asOf="2019-06-28" navigate={navigate} startTour={noop} />);
     expect(screen.getByText("No spreads for this date")).toBeTruthy();
     expect(screen.queryByRole("img", { name: /G-sec curve today/ })).toBeNull();
     const sampleActions = screen.getAllByRole("button", { name: "Open a sample bond" });
@@ -66,11 +66,14 @@ describe("Bond page states", () => {
     expect(screen.getByText("Loading fair price today")).toBeTruthy();
     expect(screen.getByText("Loading why this price")).toBeTruthy();
   });
-  it("shows an error with its code and retry action", () => {
-    requests.set(valuationPath, { ...completed(undefined), error: new ApiError("valuation_failed", "Please retry.", 500) });
+  it("shows one error and retries the single request shared by the valuation panels", async () => {
+    const retry = vi.fn();
+    requests.set(valuationPath, { ...completed(undefined), refetch: retry, error: new ApiError("valuation_failed", "Please retry.", 500) });
     renderBond();
-    expect(screen.getAllByText("valuation_failed · Please retry.")).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(3);
+    expect(screen.getByRole("alert").textContent).toContain("valuation_failed · Please retry.");
+    expect(screen.getByText("Could not price this bond")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
   });
   it("opens search for a missing sample instead of prompting a retry", async () => {
     requests.set(valuationPath, { ...completed(undefined), error: new ApiError("not_found", "No recorded valuation.", 404) });

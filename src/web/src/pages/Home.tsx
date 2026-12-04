@@ -6,6 +6,7 @@ import { CurveMini, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
 import { bp, count, date, pct } from "../lib/format";
+import { useAppState } from "../state/store";
 
 const method = [
   ["Last trade", "Start from the bond’s own last eligible trade."],
@@ -15,8 +16,9 @@ const method = [
 ] as const;
 
 export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: () => void; navigate: (path: string) => void }) {
-  const market = useFixture<"MarketOverview">(`/market/overview?date=${asOf}`);
-  const calibration = useFixture<"CalibrationSummary">("/calibration/summary");
+  const { alpha } = useAppState();
+  const market = useFixture<"MarketOverview">(asOf ? `/market/overview?date=${asOf}` : null);
+  const calibration = useFixture<"CalibrationSummary">(alpha === null ? "/calibration/summary" : `/calibration/summary?alpha=${alpha}`);
   const crisis = useFixture<"CrisisReplay">("/crisis/replay");
   const [selection, setSelection] = useState<{ sector: string; rating: string } | null>(null);
   const listing = useFixture<"BondList">(selection ? `/bonds?${new URLSearchParams(selection)}` : null, false);
@@ -58,7 +60,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
       </ol></section>
     </div>
     <section className="panel market-card">
-      <FixturePanel title="Market today" pending={market.isPending} error={market.error} retry={() => void market.refetch()}>
+      <FixturePanel title="Market today" pending={market.isPending} error={market.error} retry={() => void market.refetch()} large>
         {overview && (widest ? <><header className="card-heading"><h2>{widest.sector} · {widest.rating_bucket} spreads are the widest.</h2><code>{date(overview.meta.as_of)}</code></header>
           <Heatmap cells={overview.spread_heatmap.map((cell) => ({ sector: cell.sector, rating: cell.rating_bucket, spread: cell.spread_bp, change: cell.change_bp }))} onCell={(sector, rating) => setSelection({ sector, rating })} />
           <p className="caption">Spread over G-sec, bp. Select a cell to list its bonds.</p>

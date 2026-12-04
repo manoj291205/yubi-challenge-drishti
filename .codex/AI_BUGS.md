@@ -1,5 +1,17 @@
 # Frontend AI audit log
 
+## W-11 · Closing Live config could restore focus to Search
+
+- Date: 4 Dec 2026 IST.
+- The Chromium drawer test detected that focus failed to return to Live config after Escape.
+- The shell saves the actual control that opened the drawer and restores focus to it after closing. The browser check verifies the return target.
+
+## W-10 · Cold-config copy button had insufficient contrast
+
+- Date: 4 Dec 2026 IST.
+- Chromium axe identified that the quiet button inherited a light fill while its label used the on-ink text token.
+- The copy control now uses the approved dark fill and on-ink text. The expanded locked-settings browser scene guards contrast.
+
 ## W-9 · Replay behavior tests launched the canvas renderer in jsdom
 
 - Date: 4 Dec 2026 IST.

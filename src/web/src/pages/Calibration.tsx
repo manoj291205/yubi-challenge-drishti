@@ -5,7 +5,7 @@ import { baselineNames, CoverageTable, modelWins, TestCard } from "../components
 import { ReliabilityChart } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, ErrorPanel } from "../components/Valuation";
-import { bp, count, date, decimal, pct } from "../lib/format";
+import { autoShare, bp, count, date, decimal, pct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const coverageAlphas = [0.2, 0.1, 0.05, 0.01] as const;
@@ -16,10 +16,6 @@ function AlphaPreview({ currentAlpha, openConfig }: { currentAlpha: number; open
   const alpha = coverageAlphas[index];
   const request = { changes: { "conformal.alpha": alpha } };
   const result = preview.data;
-  const autoRate = (tiers: Schema["ConfigPreview"]["tier_counts_before"]) => {
-    const total = tiers.auto + tiers.review + tiers.challenge;
-    return total === 0 ? "—" : pct(tiers.auto / total);
-  };
   return <div className="alpha-preview">
     <div className="slider-copy"><label className="eyebrow" htmlFor="alpha-preview">Try a stricter promise</label><span>Preview only</span></div>
     <p className="caption">Live {pct(1 - currentAlpha)}</p>
@@ -37,7 +33,7 @@ function AlphaPreview({ currentAlpha, openConfig }: { currentAlpha: number; open
       <div className="preview-values">
         <div>Inside <strong>{pct(result.coverage_after)}</strong><small>was {pct(result.coverage_before)}</small></div>
         <div>Width <strong>{bp(result.width_bp_after)}</strong><small>was {bp(result.width_bp_before)}</small></div>
-        <div>Auto <strong>{autoRate(result.tier_counts_after)}</strong><small>was {autoRate(result.tier_counts_before)}</small></div>
+        <div>Auto <strong>{autoShare(result.tier_counts_after)}</strong><small>was {autoShare(result.tier_counts_before)}</small></div>
       </div>
       <Button onClick={() => openConfig(alpha)}>Apply in Live config</Button>
     </>}
@@ -63,7 +59,7 @@ function CalibrationResults({ summary, openConfig }: { summary: Schema["Calibrat
       </div>
       <span className="sample-tag">Sample data</span>
     </div>
-    <section className="kpi-strip" aria-label="Calibration results">
+    <section className="kpi-strip" aria-label="Calibration results" data-tour="calibration-kpis">
       <Metric title="Trades inside the range" value={pct(overall.coverage)}
         detail={`Promised ${pct(1 - alpha)} · 95% CI ${pct(overall.ci_low)} – ${pct(overall.ci_high)}`} />
       <Metric title="Typical range width" value={bp(overall.mean_width_bp)}
@@ -124,12 +120,15 @@ export function Calibration({ openConfig }: { openConfig: (alpha: number) => voi
   return <section aria-label="Calibration Lab">
     {summary.data && !summary.error
       ? summary.data.overall.n > 0 ? <CalibrationResults summary={summary.data} openConfig={openConfig} />
-        : <EmptyState title="No calibration results" body="No trades were available for this backtest."
-          action={<a href="/">Return home</a>} />
+        : <>
+          <header className="page-heading"><h1>Calibration Lab</h1></header>
+          <EmptyState title="No calibration results" body="No trades were available for this backtest."
+            action={<a href="/" className="button button--primary">Return home</a>} />
+        </>
       : <>
         <header className="page-heading"><h1>Calibration Lab</h1></header>
-        <div className="cal-grid">{fallback.map((title) => <section key={title} className="panel">
-          <FixturePanel title={title} pending={summary.isPending} error={summary.error} retry={() => void summary.refetch()} />
+        <div className="cal-grid panel-state-grid">{fallback.map((title) => <section key={title} className="panel">
+          <FixturePanel title={title} pending={summary.isPending} error={summary.error} retry={() => void summary.refetch()} large />
         </section>)}</div>
       </>}
   </section>;

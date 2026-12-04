@@ -1,5 +1,34 @@
 # Drishti frontend progress
 
+## Web C5 — Live config and panel states: implemented, tag pending
+
+Built: the keyboard-trapped drawer, coverage and lot-size drafts, automatic preview, Apply, hash-triggered query refetch, rollback, history and locked settings. Loading, failure and empty states retain their panel context. The fixture quote checker still covers the four recorded verdicts and all three Priced-like states.
+
+Checks: lint ✓ · typecheck ✓ · 68 Vitest tests ✓ · build ✓ · Chromium C2–C5 interaction, axe and all five page-state captures ✓ · replay 60.7 fps. Initial JS 158.92 KB gzip and lazy charts 190.61 KB gzip. Drawer and state captures are in `screenshots/` at 1366×768 and 1920×1080. State scenes use intercepted fixture responses in the QA script.
+
+Contract requests: see `CONTRACT_REQUESTS.md`. The missing AA-only rating filter needs an owner decision before tagging. The 95% preset has recorded preview/apply/history fixtures and can roll back to the baseline hash. The subsequent Bond and Calibration requests use the new alpha, for which no complete evaluation is recorded. Unsupported previews and valuations show their corresponding failure or empty state.
+
+Visual differences: config preview width is in bp, and it omits the mockup’s individual-bond diff. Locked settings use the fields in the contract and the recorded command. State fixtures begin without a prior response, so Bond and Batch errors do not show the artwork’s retained valuations or portfolio totals. The Bond error is a shared valuation panel, and Batch preserves the submitted editor alongside Retry.
+
+AI bugs logged: W-10 and W-11.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Changes only under `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Pinned install, strict checks, fixture interaction and viewport QA. |
+| C3 Pins | ✓ | Existing approved exact test pins retained. |
+| C4 Strictness | ✓ | TS and ESLint rules unchanged. |
+| C5 W/W2 | ✗ | The AA-only judge preset has no contract field. Coverage preset, preview, apply, rollback, history, refetch and focus behavior are implemented. |
+| C6 Contract | ✓ | Config actions use typed fixture responses and published history. Missing values are documented. |
+| C7 States | ✓ | All five pages have browser state captures. Tests cover drawer load, retry, validation, apply, mounted refetch, history, rollback and keyboard dismissal. |
+| C8 Design | ✓ | Both target viewports compared and differences recorded above. |
+| C9 Maintainability | ✓ | One API boundary and shared state panels, removed the unwired drawer. |
+| C10 Reporting | ✓ | Milestone remains untagged while the preset is unresolved. |
+
+Audit fixes done: no new published audit findings at C5 preflight.
+
+Next: resolve the AA-only preset and publish `web-c5` after its audit passes. C6 waits for `m8-api`.
+
 ## Web C4 — Crisis Replay: DONE (web-c4)
 
 Built: one chart instance with paired coverage and width plots, rolling target and shock markers, direct series labels, before/shock/recovery phase captions, replay controls, and observed, predicted and fixed-range recovery. The scrubber also works in reduced-motion mode.

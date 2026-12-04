@@ -37,7 +37,7 @@ function BatchResults({ portfolio, alpha, reset }: { portfolio: Schema["BatchRes
         <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out.</p></div>
       <div className="batch-actions"><Button onClick={download}>Export CSV</Button><Button variant="quiet" onClick={reset}>New batch</Button><span className="sample-tag">Sample data</span></div>
     </header>
-    <section className="kpi-strip batch-kpis" aria-label="Portfolio totals">
+    <section className="kpi-strip batch-kpis" aria-label="Portfolio totals" data-tour="batch-kpis">
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
       <div className="kpi"><h2 className="eyebrow">Range if every bond hit its edge</h2><div className="num-xl">
         <Money value={nav.range_inr[0]} unit="crore" /> – {rupees(nav.range_inr[1], "crore").slice(1)}

@@ -77,3 +77,14 @@ export function date(value: string): string {
 export function shortMonth(value: string): string {
   return new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
+
+export function clockTime(value: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
+}
+
+export function autoShare(tiers: Record<string, number>): string {
+  const total = Object.values(tiers).reduce((sum, value) => sum + value, 0);
+  return total === 0 ? "—" : pct((tiers.auto ?? 0) / total);
+}

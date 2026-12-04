@@ -22,3 +22,9 @@ The rich quote fixture agrees with the Bond Valuation tier. Its priced-like clas
 ## C4 fixture coverage
 
 - Crisis Replay, `GET /crisis/replay`: frames are dated aggregate observations. They do not contain the total number of trades since the shock, nor the spread jump shown in the mockup. Show the recorded observed and predicted recovery counts and mark the per-frame count unavailable. Locate recovery on the dated series when it returns to target after dipping.
+
+## C5 config coverage
+
+- `GET /config` exposes no rating filter for the “AA bonds only” preset. The drawer explains the disabled preset pending owner direction on the supported key or workaround.
+- `POST /config/preview` and `POST /config/apply` have recorded responses for the 95% preset. Lower lot size and custom changes send the appropriate fields, but do not have recorded previews. The fixture history provides the rollback hash, without elapsed time.
+- The revised alpha has no corresponding full Bond or Calibration fixture. Refreshing those panels under the new hash shows unavailable data rather than displaying the original 90% values as 95%.

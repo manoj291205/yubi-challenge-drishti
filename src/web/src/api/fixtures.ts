@@ -1,6 +1,45 @@
 import type { components } from "./types.gen";
 
 type Schema = components["schemas"];
+type ConfigPhase = "initial" | "apply" | "rollback";
+let configPhase: ConfigPhase = "initial";
+
+export async function fixtureConfigHistory() {
+  const history = await fixture<Schema["ConfigHistory"]>("config_history");
+  const through = history.entries.findIndex(({ action }) => action === configPhase);
+  const entries = through < 0 ? [] : history.entries.slice(0, through + 1);
+  const hash = entries.at(-1)?.config_hash;
+  return { ...history, entries, meta: { ...history.meta, config_hash: hash ?? history.meta.config_hash } };
+}
+
+export async function fixtureConfigView() {
+  const view = await fixture<Schema["ConfigView"]>("config");
+  if (configPhase !== "apply") return view;
+  const history = await fixtureConfigHistory();
+  const changes = history.entries.at(-1)?.changes ?? {};
+  return { meta: history.meta, fields: view.fields.map((field) =>
+    Object.hasOwn(changes, field.key) ? { ...field, value: changes[field.key] } : field) };
+}
+
+export async function applyFixtureConfig() {
+  const applied = await fixture<Schema["ConfigApplied"]>("config_applied");
+  configPhase = "apply";
+  return applied;
+}
+
+export async function rollbackFixtureConfig() {
+  if (configPhase !== "apply") return null;
+  const history = await fixture<Schema["ConfigHistory"]>("config_history");
+  const applied = history.entries.find(({ action }) => action === "apply");
+  const rollback = history.entries.find(({ action }) => action === "rollback");
+  if (!applied || !rollback) return null;
+  configPhase = "rollback";
+  return {
+    meta: { ...history.meta, config_hash: rollback.config_hash },
+    previous_hash: applied.config_hash,
+    elapsed_ms: null,
+  };
+}
 export const quoteFixtureNames = ["quote_check_rich", "quote_check_inside", "quote_check_cheap", "quote_check_no_band"] as const;
 const files = import.meta.glob("@fixtures/*.json", { import: "default" });
 
@@ -34,6 +73,18 @@ const ratingBuckets: Record<string, readonly string[]> = {
 
 export async function lookupFixture(path: string): Promise<unknown> {
   const { pathname, searchParams } = new URL(path, "http://fixture.local");
+  if (pathname === "/config") return fixtureConfigView();
+  if (pathname === "/config/history") return fixtureConfigHistory();
+  if (pathname === "/market/overview") {
+    const overview = await fixture<Schema["MarketOverview"]>("market_overview");
+    const date = searchParams.get("date");
+    return !date || date === overview.meta.as_of ? overview : undefined;
+  }
+  if (pathname === "/calibration/summary") {
+    const summary = await fixture<Schema["CalibrationSummary"]>("calibration_summary");
+    const alpha = searchParams.get("alpha");
+    return alpha === null || Number(alpha) === summary.alpha ? summary : undefined;
+  }
   if (pathname === "/bonds") {
     const listing = await fixture<Schema["BondList"]>("bonds_list");
     const term = searchParams.get("q")?.trim().toLowerCase();
@@ -53,15 +104,17 @@ export async function lookupFixture(path: string): Promise<unknown> {
       return history.isin === bondPath[1] ? history : undefined;
     }
     const valuations = await Promise.all(valuationNames.map((name) => fixture<Schema["Valuation"]>(name)));
-    return valuations.find(({ bond }) => bond.isin === bondPath[1]);
+    const alpha = searchParams.get("alpha");
+    const recordedConfig = await fixture<Schema["ConfigView"]>("config");
+    const recordedAlpha = recordedConfig.fields.find(({ key }) => key === "conformal.alpha")?.value;
+    return valuations.find(({ bond, meta }) => bond.isin === bondPath[1] &&
+      (!alpha || Number(alpha) === recordedAlpha) &&
+      (!searchParams.get("date") || searchParams.get("date") === meta.as_of));
   }
   const routes: Record<string, string> = {
-    "/market/overview": "market_overview",
     "/model/info": "model_info",
     "/health": "health",
-    "/calibration/summary": "calibration_summary",
     "/crisis/replay": "crisis_replay",
-    "/config": "config",
   };
   const name = routes[pathname];
   return name ? fixture(name) : undefined;

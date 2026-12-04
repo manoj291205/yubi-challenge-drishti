@@ -8,8 +8,8 @@ export const tourSteps = [
   { path: "/calibration", anchor: "reliability", title: "Promised vs actual", copy: "Compare promised coverage with observed trades." },
   { path: "/calibration", anchor: "config", title: "Live config", copy: "Preview a stricter coverage promise." },
   { path: "/calibration", anchor: "calibration-kpis", title: "Calibration results", copy: "The config hash identifies the promise used to compute these metrics." },
-  { path: "/crisis", anchor: "replay-chart", title: "Coverage race", copy: "See how each approach behaves after the shock." },
-  { path: "/crisis", anchor: "replay-recovery", title: "Back to target", copy: "Compare observed recovery with the prediction." },
+  { path: "/crisis", anchor: "crisis-race", title: "Coverage race", copy: "See how each approach behaves after the shock." },
+  { path: "/crisis", anchor: "recovery", title: "Back to target", copy: "Compare observed recovery with the prediction." },
   { path: "/batch", anchor: "batch-kpis", title: "Portfolio valuation", copy: "See the valuation range and which bonds were left out." },
 ] as const;
 

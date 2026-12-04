@@ -2,6 +2,7 @@ import { Activity, CalendarDays, Play, Search, Settings2, X } from "lucide-react
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./components/Button";
 import { ConfigPanel } from "./components/ConfigPanel";
+import { Toast } from "./components/Toast";
 import { TierBadge } from "./components/Valuation";
 import { normalizeIsin, resolveRoute } from "./routes";
 import { setAlpha, useAppState } from "./state/store";
@@ -21,13 +22,13 @@ function Logo() {
 }
 
 function StatusBar() {
-  const { meta } = useAppState();
+  const { meta, previousHash } = useAppState();
   return <footer className="statusbar">
     <span><i className="status-dot" />API <code>{meta.api_mode}</code></span>
     <span>Config <button className="tertiary" disabled={meta.config_hash === "—"}
       aria-label={`Copy config hash ${meta.config_hash}`}
       onClick={() => void navigator.clipboard.writeText(meta.config_hash)}
-    ><code>{meta.config_hash}</code></button></span>
+    ><code>{meta.config_hash}</code></button>{previousHash && <> (applied <code>{previousHash}</code>)</>}</span>
     <span>As of <code>{meta.as_of}</code></span>
     <span>Pipeline <code>{seconds(meta.pipeline_seconds)}</code></span>
   </footer>;
@@ -37,11 +38,13 @@ export function App() {
   const [url, setUrl] = useState(() => new URL(window.location.href));
   const [modal, setModal] = useState<"config" | "search" | null>(null);
   const [previewedAlpha, setPreviewedAlpha] = useState<number>();
+  const [notification, setNotification] = useState("");
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [lastIsin, setLastIsin] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
+  const configTrigger = useRef<HTMLButtonElement>(null);
   const dialogTrigger = useRef<HTMLElement | null>(null);
   const resolvedRoute = resolveRoute(url.pathname);
   const route = resolvedRoute ?? "/";
@@ -66,13 +69,16 @@ export function App() {
   }, []);
   useEffect(() => {
     if (modal && !dialog.current?.open) {
-      dialogTrigger.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
-        ? document.activeElement : searchTrigger.current;
+      const active = document.activeElement;
+      const trigger = modal === "config" ? configTrigger.current : searchTrigger.current;
+      dialogTrigger.current ??= active instanceof HTMLElement && active !== document.body && !dialog.current?.contains(active)
+        ? active : trigger;
       dialog.current?.showModal();
     }
     if (!modal && dialog.current?.open) {
       dialog.current.close();
       dialogTrigger.current?.focus();
+      dialogTrigger.current = null;
     }
   }, [modal]);
   useEffect(() => {
@@ -180,7 +186,11 @@ export function App() {
             changeUrl(next);
           }} />
         </label>
-        <Button className="on-dark" onClick={() => { setPreviewedAlpha(undefined); setModal("config"); }}><Settings2 size={15} /> Live config</Button>
+        <Button className="on-dark" ref={configTrigger} onClick={(event) => {
+          dialogTrigger.current = event.currentTarget;
+          setPreviewedAlpha(undefined);
+          setModal("config");
+        }}><Settings2 size={15} /> Live config</Button>
         <Button className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
       </div>
     </header>
@@ -194,7 +204,8 @@ export function App() {
       aria-label={modal === "config" ? "Live config" : "Search bonds"}
       onCancel={(event) => { event.preventDefault(); setModal(null); }}>
       <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button>
-      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha} onClose={() => setModal(null)} /> :
+      {modal === "config" ? <ConfigPanel initialAlpha={previewedAlpha} onClose={() => setModal(null)}
+        onCompleted={(message) => { setNotification(message); setModal(null); }} /> :
         <form className="search-dialog" onSubmit={submitSearch}>
           <div className="eyebrow">Search bonds</div>
           <h2>Find a bond by ISIN</h2>
@@ -208,6 +219,7 @@ export function App() {
               <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
         </form>}
     </dialog>
+    {notification && <Toast message={notification} dismiss={() => setNotification("")} />}
     {tour >= 0 && <GuidedTour index={tour} exit={() => goToTour(-1)} next={() => goToTour(tour + 1)} back={() => goToTour(tour - 1)} />}
   </div>;
 }

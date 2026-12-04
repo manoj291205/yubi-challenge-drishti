@@ -145,9 +145,61 @@ button {
   border-radius: var(--radius-sm);
   background: var(--color-subtle);
 }
-.empty-state,
-.error-panel {
+.empty-state {
+  min-height: min(55vh, 540px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
   padding: 24px;
+  text-align: center;
+}
+.empty-state h2 {
+  font-size: 15px;
+}
+.empty-state p {
+  max-width: 42ch;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.empty-state svg {
+  color: var(--color-muted);
+}
+.skeleton--large {
+  position: relative;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-2);
+  min-height: clamp(140px, 26vh, 290px);
+}
+.skeleton--large::before,
+.skeleton--large::after {
+  position: absolute;
+  left: 0;
+  height: var(--space-1);
+  content: "";
+  border-radius: var(--radius-sm);
+  background: var(--color-subtle);
+}
+.skeleton--large::before {
+  top: calc(-1 * var(--space-2));
+  width: min(260px, 75%);
+}
+.skeleton--large::after {
+  bottom: calc(-1 * var(--space-2));
+  width: min(180px, 55%);
+}
+.panel-state-grid > section {
+  padding: var(--space-2);
+}
+.panel-state-grid .fixture-error {
+  min-height: 200px;
+}
+.standalone-error .fixture-error {
+  min-height: min(41vh, 380px);
+  justify-items: center;
+  align-content: center;
+  padding-inline: var(--space-2);
+  text-align: center;
 }
 .market-card .table-scroll table {
   width: 100%;
@@ -200,6 +252,15 @@ button {
   justify-items: start;
   gap: 8px;
   padding-block: 12px;
+}
+.fixture-error .state-icon {
+  color: var(--color-challenge);
+}
+.fixture-error code {
+  overflow-wrap: anywhere;
+  padding-inline: var(--space-half);
+  border-radius: var(--radius-sm);
+  background: var(--color-subtle);
 }
 .fixture-error code,
 .no-interval {
@@ -1671,10 +1732,16 @@ code,
 .dialog::backdrop {
   background: rgb(28 25 23 / 32%);
 }
+.dialog.drawer::backdrop {
+  clip-path: inset(59px 0 0);
+}
 .dialog.drawer {
-  inset: 0 0 0 auto;
-  width: min(480px, 100vw);
-  height: 100%;
+  inset: 59px 0 0 auto;
+  width: min(clamp(440px, 27vw, 480px), 100vw);
+  max-width: 100%;
+  height: calc(100dvh - 59px);
+  max-height: calc(100dvh - 59px);
+  padding: 0;
   margin: 0;
   border-radius: 0;
   box-shadow: -8px 0 32px rgb(18 26 38 / 16%);
@@ -1706,141 +1773,201 @@ code,
 }
 .config-panel-content {
   display: grid;
-  gap: 16px;
-  padding-top: 12px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
 }
-.config-panel-content fieldset {
+.config-heading,
+.config-scroll,
+.config-footer {
+  padding-inline: var(--space-3);
+}
+.config-heading {
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.config-heading > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--space-4);
+}
+.config-heading .sample-tag {
+  display: inline-flex;
+  gap: var(--space-half);
+}
+.config-panel-content .button:disabled {
+  opacity: 0.65;
+}
+.config-heading h2 {
+  margin: var(--space-1) 0 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.config-scroll {
   display: grid;
-  gap: 9px;
+  align-content: start;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  overflow: auto;
+}
+.config-presets {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
+  padding: 0;
+  border: none;
 }
 .presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: var(--space-1);
 }
-.config-setting input {
-  width: 130px;
-  min-height: 36px;
-  padding: 6px;
-  border: 1px solid var(--color-border-input);
-  border-radius: 6px;
-  font-family: "JetBrains Mono", monospace;
-}
-.config-setting small {
-  color: var(--color-muted);
-}
-.config-actions {
-  display: flex;
-  justify-content: end;
-  gap: 8px;
-}
-.config-panel-content h2 {
+.config-presets .caption {
   margin: 0;
-  font-size: 18px;
 }
-.config-title {
+.drawer-section-heading,
+.config-field-group summary {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-.config-title code {
-  padding: 4px 7px;
-  border-radius: 4px;
-  background: var(--color-subtle);
-  font-size: 12px;
-}
-.preset-selected {
-  color: var(--color-on-ink);
-  background: var(--color-ink);
-}
-.config-section-heading {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
-  font-size: 12px;
-  font-weight: 700;
+  gap: var(--space-1);
 }
-.config-section-heading span {
+.config-field-group summary {
+  cursor: pointer;
+}
+.config-field-group .eyebrow {
   display: inline-flex;
+  gap: var(--space-1);
   align-items: center;
-  gap: 5px;
 }
-.config-section-heading span svg {
-  color: var(--color-coral);
-}
-.config-section-heading small,
-.config-field p,
-.preview-box small {
-  color: var(--color-muted);
-  font-weight: 400;
-}
-.config-field {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px;
+.config-field-group {
+  padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--color-border);
 }
-.config-field p {
-  margin: 4px 0 0;
+.config-field-group .button--quiet,
+.drawer-section-heading .button {
+  min-height: 22px;
+  padding-block: 0;
   font-size: 12px;
 }
-.config-field code {
-  white-space: nowrap;
+.coverage-current {
+  margin: var(--space-half) 0;
 }
-.preview-box {
-  padding: 13px;
-  border-radius: 10px;
-  background: var(--color-subtle);
-  font-size: 12px;
-}
-.preview-box p {
+.setting-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+.setting-row label,
+.setting-row span {
+  display: block;
+}
+.setting-row label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.setting-row label svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.setting-row span {
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-muted);
 }
-.preview-box p span {
-  color: var(--color-ink);
+.setting-value {
+  flex: 0 0 84px;
+  width: 84px;
+  min-height: 32px;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control);
   font-family: "JetBrains Mono", monospace;
 }
-.config-history {
-  font-size: 12px;
-}
-.config-history p {
-  display: flex;
-  gap: 10px;
+.setting-value:disabled {
+  background: var(--color-subtle);
   color: var(--color-muted);
 }
-.config-history p span {
+.config-command,
+.config-preview-box {
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: 12px;
+}
+.config-command {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+.config-command .button--quiet {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  border-color: var(--color-on-ink-muted);
+}
+.config-command .button--quiet:hover {
+  background: var(--color-ink-hover);
+  color: var(--color-on-ink);
+}
+.config-preview-box {
+  background: var(--color-subtle);
+}
+.config-diff {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+.config-diff > div,
+.config-diff dd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.config-history {
+  padding: 0;
+  margin: var(--space-1) 0;
+  list-style: none;
+  font-size: 12px;
+}
+.config-history li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-half) 0;
+}
+.config-history li > :last-child {
   margin-left: auto;
+}
+.config-live {
+  border: 1px solid var(--color-auto);
+  border-radius: var(--radius-control);
+  padding-inline: var(--space-half);
   color: var(--color-auto);
 }
 .config-footer {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-top: 14px;
+  gap: var(--space-1);
   border-top: 1px solid var(--color-border);
-  font-size: 12px;
+  padding-block: var(--space-2);
 }
-.config-footer button:first-child,
 .config-footer > span {
-  border: 0;
-  color: var(--color-muted);
-  background: none;
-}
-.config-footer .button {
   margin-left: auto;
 }
-.config-close-link {
-  display: none;
+@keyframes config-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog.drawer[open] {
+    animation: config-enter 200ms ease-out;
+  }
 }
 
 @media (max-width: 1100px) {

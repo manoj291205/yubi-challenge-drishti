@@ -163,16 +163,22 @@ function CrisisReplay({ replay }: { replay: Schema["CrisisReplay"] }) {
 export function Crisis() {
   const replay = useFixture<"CrisisReplay">("/crisis/replay");
   if (replay.data && !replay.error) {
-    if (!replay.data.series.length) return <EmptyState title="No replay data" body="There are no rolling coverage observations for this event."
-      action={<a href="/calibration">Open Calibration Lab</a>} />;
+    if (!replay.data.series.length) return <>
+      <header className="page-heading"><h1>Crisis Replay</h1></header>
+      <EmptyState title="No replay data" body="There are no rolling coverage observations for this event."
+        action={<a href="/calibration" className="button button--primary">Open Calibration Lab</a>} />
+    </>;
     return <CrisisReplay key={replay.data.meta.config_hash} replay={replay.data} />;
   }
   return <>
     <header className="page-heading"><h1>Crisis Replay</h1></header>
-    <div className="crisis-grid">
+    <div className="crisis-grid panel-state-grid">
       {["Share of recent trades inside the range", "Back to target after"].map((title) => <section key={title} className="panel crisis-chart">
-        <FixturePanel title={title} pending={replay.isPending} error={replay.error} retry={() => void replay.refetch()} />
+        <FixturePanel title={title} pending={replay.isPending} error={replay.error} retry={() => void replay.refetch()} large />
       </section>)}
     </div>
+    {replay.isPending && <div className="caption-cards">
+      {["Before", "The shock", "Recovery"].map((phase) => <div key={phase}><strong>{phase}</strong></div>)}
+    </div>}
   </>;
 }

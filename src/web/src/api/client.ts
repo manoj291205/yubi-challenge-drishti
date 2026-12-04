@@ -1,4 +1,4 @@
-import { fixture, lookupFixture, quoteExamples, recordedQuote } from "./fixtures";
+import { applyFixtureConfig, fixture, lookupFixture, quoteExamples, recordedQuote, rollbackFixtureConfig } from "./fixtures";
 import type { components } from "./types.gen";
 
 type Schema = components["schemas"];
@@ -8,12 +8,14 @@ export type ApiMeta = { config_hash: string; as_of: string; pipeline_seconds?: n
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
+  readonly command?: string;
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string, status: number, command?: string) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
+    this.command = command;
   }
 }
 
@@ -22,8 +24,15 @@ function mode(): "fixtures" | "live" {
 }
 
 async function readError(response: Response): Promise<ApiError> {
-  const body = await response.json().catch(() => ({})) as { code?: string; message?: string };
-  return new ApiError(body.code ?? "HTTP_ERROR", body.message ?? response.statusText, response.status);
+  const body = await response.json().catch(() => ({})) as Partial<Schema["Error"]>;
+  const command = readCommand(body.detail);
+  return new ApiError(body.code ?? "HTTP_ERROR", body.message ?? response.statusText, response.status,
+    typeof command === "string" ? command : undefined);
+}
+
+function readCommand(detail: unknown): string | undefined {
+  return detail !== null && typeof detail === "object" && "command" in detail &&
+    typeof detail.command === "string" ? detail.command : undefined;
 }
 
 export async function get<T>(path: string, init?: RequestInit): Promise<T> {
@@ -43,7 +52,7 @@ export function getQuoteExamples(isin: string) {
   return mode() === "fixtures" ? quoteExamples(isin) : Promise.resolve([]);
 }
 
-export function post<Response>(path: string, request: object) {
+export function post<Response>(path: string, request?: object) {
   return get<Response>(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -62,10 +71,32 @@ export function checkQuote(request: components["schemas"]["QuoteCheckIn"]) {
 
 export async function previewConfig(request: Schema["ConfigChange"]): Promise<Schema["ConfigPreview"]> {
   if (mode() === "live") return post("/config/preview", request);
+  const config = await fixture<Schema["ConfigView"]>("config");
+  const cold = config.fields.find(({ key, reload }) => reload === "cold" && Object.hasOwn(request.changes, key));
+  if (cold) {
+    const error = await fixture<Schema["Error"]>("error_cold_change");
+    if (cold.key === "scenarios.ilfs.nbfc_mult" && request.changes[cold.key] === 3) {
+      throw new ApiError(error.code, error.message, 409, readCommand(error.detail));
+    }
+    throw new ApiError("cold_change", cold.description, 409);
+  }
   if (Object.keys(request.changes).length === 1 && request.changes["conformal.alpha"] === 0.05) {
     return fixture("config_preview");
   }
   throw new ApiError("no_sample_preview", "The recorded preview is available for 95% coverage.", 404);
+}
+
+export async function applyConfig(request: Schema["ConfigChange"]): Promise<Schema["ConfigApplied"]> {
+  if (mode() === "live") return post("/config/apply", request);
+  await previewConfig(request);
+  return applyFixtureConfig();
+}
+
+export async function rollbackConfig(): Promise<Omit<Schema["ConfigApplied"], "elapsed_ms"> & { elapsed_ms: number | null }> {
+  if (mode() === "live") return post("/config/rollback");
+  const response = await rollbackFixtureConfig();
+  if (response) return response;
+  throw new ApiError("no_rollback", "There is no applied change to roll back.", 409);
 }
 
 export function loadBatchSample(): Promise<Schema["BatchRequest"]> {
