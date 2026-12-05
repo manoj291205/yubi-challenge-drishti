@@ -1,5 +1,41 @@
 # Drishti frontend progress
 
+## Web C15 — RangeLens: DONE (pushed web, tag web-c15)
+
+Merged `origin/main` at `cbd2664`. The newest audit, web-c14, passed with no blockers. The owner approved the four contract-backed variants.
+
+- Bond shows the clean-price interval and fair price on the same SVG axis. The quote checker places its marker on that lens and keeps the verdict in the checker. A null band shows the dashed pupil and the insufficient-data message.
+- The fan uses the recorded clean-price bounds and today’s fair price as the reference on a shared axis. Historical lenses use recorded spread bands, medians and same-day prints. Filled and hollow dots distinguish trades inside and outside those bands.
+- Batch uses a common INR scale across holding rows and a separate scale for the portfolio total. Live config shows the selected bond’s before and after ranges on a shared clean-price axis. Crisis compares recorded tracker and fixed widths on one basis-point scale as playback or scrubbing changes the frame.
+- RangeLens opens in 200 ms when the data changes, respects reduced motion, and uses the existing tier tokens and word/icon badges where tiers exist. Crisis widths update directly during playback to keep pace with the chart.
+
+### Checks
+
+`npm ci`, lint, typecheck, all 125 tests in 17 files, and the production build passed. Initial JS is 164.72 KB gzip, and the lazy chart chunk is 190.61 KB gzip. Tests cover proportional widths, exact decimal pupil placement, all quote marker sides, null bands, historical caught/missed dots and pupil-free replay widths.
+
+Chromium and axe verified Bond, the before/after drawer, Batch and Crisis. Browser checks covered a live rich quote, the fan and history, reduced-motion CSS and frame-driven width changes. Replay QA measured 56.6–61.6 fps across the final capture runs.
+
+### Screenshots
+
+Twelve `screenshots/c15-*.png` captures at 1366×768 and 1920×1080 cover Bond, Bond history, the bond config preview, Batch and two Crisis frames. The live Bond capture pairs a 1.70-point current interval with a 9.78-point 60-day interval and a historical date with both a caught and a missed trade. At 1366×768, the separate Bond history capture scrolls to the full horizon and history panels.
+
+Contract requests: the approved variants are documented in `CONTRACT_REQUESTS.md`. Heatmap cells and movers have spread summaries without intervals. AI bugs logged: W-41, W-42.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | The main-relative diff contains only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, typecheck, Vitest, production build, Chromium and axe passed. |
+| C3 Pins | ✓ | The package manifest and lockfile are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint rules passed without suppressions. |
+| C5 W/W2 | ✓ | Uses the shared number formatters, W2 quote direction, hash-keyed queries and existing tour anchors. |
+| C6 Contract | ✓ | Scales use contract values throughout. The replay width comparison has no pupil and historical bands use spread units. Generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing loading and error regressions pass. Partial and empty fan data, missing history, null bands and the no-band quote are covered. |
+| C8 Design | ✓ | The owner-approved SVG replaces range visuals inside the existing panels. Reviewed both desktop sizes, tier labels, history symbols and reduced motion. |
+| C9 Maintainability | ✓ | The views share one SVG renderer and one scale implementation. The prior interval strip and fan chart rendering were replaced. |
+| C10 Reporting | ✓ | The contract decisions, checks, screenshots and scope are recorded here. |
+
+Audit fixes done: none blocking in web-c14. Next: await the web-c15 audit.
+
 ## Web C14 — Pre-submission audit fixes: DONE (pushed web, tag web-c14)
 
 Merged `origin/main` at `b5a5a51` into `web`. The newest audit, web-c13, passed with no blockers.

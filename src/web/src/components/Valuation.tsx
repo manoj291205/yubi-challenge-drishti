@@ -2,8 +2,9 @@ import { Check, CircleHelp, Eye, Flag, Info, TriangleAlert } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
 import type { Schema } from "../api/hooks";
-import { bp, count, days, intervalLabel, price, range, yieldPct } from "../lib/format";
+import { bp, count, days, intervalLabel, price, yieldPct } from "../lib/format";
 import { Button } from "./Button";
+import { RangeLens, type LensQuote } from "./RangeLens";
 
 type Tier = "auto" | "review" | "challenge";
 const tiers = {
@@ -28,20 +29,6 @@ export function PricedLikeBadge({ pricedLike }: { pricedLike: { flag: boolean; a
   </span>;
 }
 
-export function IntervalStrip({ low, high, point, marker }: {
-  low: string;
-  high: string;
-  point: string;
-  marker?: { side: "left" | "right" | "inside"; position?: number; label: string };
-}) {
-  return <div className="interval-strip" aria-label={`Price interval ${low} to ${high}; point ${point}`}>
-    <span className="interval-strip__band" />
-    <span className="interval-strip__point" title={`Estimated price ${point}`} />
-    {marker && <span className={`interval-strip__marker interval-strip__marker--${marker.side}`} style={marker.side === "inside" && marker.position !== undefined ? { left: `${(29 + marker.position * 42).toFixed(3)}%` } : undefined} aria-label={marker.label}>{marker.label}</span>}
-    <div className="interval-strip__labels"><code>{low}</code><code>{high}</code></div>
-  </div>;
-}
-
 function CountedPrice({ value }: { value: string }) {
   const reduceMotion = useReducedMotion();
   const target = Number(value);
@@ -60,22 +47,28 @@ function CountedPrice({ value }: { value: string }) {
   </>;
 }
 
-export function PriceHero({ point, band, tier, reason }: {
+export function PriceHero({ point, band, tier, reason, quote }: {
   point: Schema["Valuation"]["point"];
   band: Schema["Band"] | null;
   tier: Tier;
   reason: string;
+  quote?: LensQuote;
 }) {
   return (
     <section className="bond-price" data-tour="price-hero">
       <h2 className="eyebrow">Fair price today</h2>
       <div className={band ? "price-hero" : "price-hero muted-price"}><span className="rupee">₹</span><CountedPrice value={point.clean_price} /></div>
-      {band ? <p>{intervalLabel(band.level)} <code>{range(...band.clean_price)}</code></p> : <p className="no-interval">No interval: not enough comparable trades.</p>}
+      <div className="price-lens-heading">
+        {band && <span>{intervalLabel(band.level)}</span>}
+        <TierBadge tier={tier} />
+      </div>
+      <RangeLens label="Fair price and interval" point={point.clean_price} band={band?.clean_price ?? null} tone={tier} quote={quote} />
+      {quote && quote.verdict !== "no_band" && band &&
+        <p className="lens-quote-label">◇ Quote <code>{price(quote.quote.clean_price)}</code> · {quote.verdict}</p>}
       <div className="metric-pair">
         <span>Yield <code>{yieldPct(point.yield_pct)}</code></span>
         <span>Spread <code>{bp(point.spread_bp)}</code></span>
       </div>
-      <TierBadge tier={tier} />
       <p className="reason">{reason}</p>
     </section>
   );

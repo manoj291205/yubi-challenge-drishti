@@ -2,11 +2,12 @@ import { ArrowRight, Clock, Lock, Zap } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
 import { type Schema, useBondBandPreview, useConfigApply, useConfigPreview, useConfigRollback, useFixture } from "../api/hooks";
-import { autoShare, bp, clockTime, count, decimal, pct, range } from "../lib/format";
+import { autoShare, bp, clockTime, count, decimal, pct } from "../lib/format";
 import { useAppState } from "../state/store";
 import { Button } from "./Button";
 import { FixturePanel } from "./FixturePanel";
-import { ErrorPanel } from "./Valuation";
+import { lensAxis, RangeLens } from "./RangeLens";
+import { ErrorPanel, TierBadge } from "./Valuation";
 
 type Field = Schema["ConfigField"];
 const alphaKey = "conformal.alpha";
@@ -28,16 +29,30 @@ function ConfigFailure({ error, retry }: { error: Error; retry: () => void }) {
   </>;
 }
 
-function ConfigDiff({ preview, bands }: { preview: Schema["ConfigPreview"]; bands?: { before?: [string, string]; after?: [string, string] } }) {
+type BondBandPreview = NonNullable<ReturnType<typeof useBondBandPreview>["data"]>;
+
+function ConfigDiff({ preview, bands }: { preview: Schema["ConfigPreview"]; bands?: BondBandPreview }) {
   const rows = [
     ["Trades inside range", pct(preview.coverage_before), pct(preview.coverage_after)],
     ["Typical range width", bp(preview.width_bp_before), bp(preview.width_bp_after)],
     ["Auto-approved bonds", autoShare(preview.tier_counts_before), autoShare(preview.tier_counts_after)],
   ];
-  if (bands?.before && bands.after) rows.push(["This bond’s range", range(...bands.before), range(...bands.after)]);
-  return <dl className="config-diff">{rows.map(([label, before, after]) => <div key={label}>
-    <dt>{label}</dt><dd><code>{before}</code><ArrowRight size={12} aria-label="to" /><strong><code>{after}</code></strong></dd>
-  </div>)}</dl>;
+  const comparison = bands?.before && bands.after ? [["Before", bands.before], ["After", bands.after]] as const : null;
+  const axis = comparison ? lensAxis(comparison.flatMap(([, value]) => [value.point, ...value.band])) : undefined;
+  return <>
+    <dl className="config-diff">{rows.map(([label, before, after]) => <div key={label}>
+      <dt>{label}</dt><dd><code>{before}</code><ArrowRight size={12} aria-label="to" /><strong><code>{after}</code></strong></dd>
+    </div>)}</dl>
+    {comparison && <div role="group" aria-label="This bond’s range">
+      <p className="caption">This bond’s range</p>
+      <div className="config-range-lenses">
+        {comparison.map(([label, value]) => <div key={label}>
+          <span className="caption">{label}</span> <TierBadge tier={value.tier} size="sm" />
+          <RangeLens label={`${label} price range`} band={value.band} point={value.point} tone={value.tier} axis={axis} size="inline" />
+        </div>)}
+      </div>
+    </div>}
+  </>;
 }
 
 function FieldRow({ field, value, onEdit }: { field: Field; value: string; onEdit: (value: string) => void }) {

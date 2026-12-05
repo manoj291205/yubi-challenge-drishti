@@ -1,5 +1,17 @@
 # Frontend AI audit log
 
+## W-42 · The history date picker used an array method outside the TypeScript target
+
+- Date: 5 Dec 2026 IST.
+- Typecheck rejected `toSorted` in the draft history-date picker.
+- The filtered list is sorted in place, so the frozen history remains unchanged and the existing TypeScript target passes.
+
+## W-41 · A quote marker tooltip supplied multiple children to SVG title
+
+- Date: 5 Dec 2026 IST.
+- The quote fixture tests surfaced a React warning when rendering the new marker tooltip.
+- The marker now renders one title string, and the quote fixture tests run without the warning.
+
 ## W-40 · Restoring tour step five could keep the manual drawer’s draft
 
 - Date: 5 Dec 2026 IST.

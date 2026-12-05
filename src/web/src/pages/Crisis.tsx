@@ -1,10 +1,11 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCrisisRecoveryTolerance, useFixture, type Schema } from "../api/hooks";
 import { Button } from "../components/Button";
 import { CoverageRace } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
+import { lensAxis, RangeLens } from "../components/RangeLens";
 import { EmptyState } from "../components/Valuation";
 import { bp, count, date, decimal, pct, percentagePoints, rollingCoverageFloor } from "../lib/format";
 import { isMissingCrisisReplay, noShock } from "./crisisReplayState";
@@ -40,6 +41,7 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
 }) {
   const reduceMotion = useReducedMotion();
   const { series, summary, target, shock_date: shockDate } = replay;
+  const widthAxis = useMemo(() => lensAxis([0, ...series.flatMap((point) => [point.tracker_width_bp, point.split_width_bp])]), [series]);
   const last = series.length - 1;
   const shock = Math.max(0, series.findIndex((point) => point.date >= shockDate));
   const [frame, setFrame] = useState(demo === "recovery" ? last : demo === "crisis-race" ? shock : Math.max(0, shock - 1));
@@ -144,10 +146,14 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
       <aside className="panel crisis-side" aria-label="Replay statistics">
         <div className="kpi"><h2 className="eyebrow series-title series-title--tracker">Drishti</h2>
           <div className="num-xl">{current.tracker_coverage === null ? "—" : pct(current.tracker_coverage)}</div>
-          <p>{stayedWithinFloor(tracker, displayedFrame) ? `Stayed within ${toleranceShort} of target` : "Adaptive range"}</p></div>
+          <p>{stayedWithinFloor(tracker, displayedFrame) ? `Stayed within ${toleranceShort} of target` : "Adaptive range"}</p>
+          <RangeLens label="Drishti range width on a common basis-point scale" band={[0, current.tracker_width_bp]}
+            unit="width" tone="tracker" axis={widthAxis} animate={!playing} /></div>
         <div className="kpi"><h2 className="eyebrow series-title series-title--fixed">Fixed range</h2>
           <div className="num-xl">{current.split_coverage === null ? "—" : pct(current.split_coverage)}</div>
-          <p>Split conformal</p></div>
+          <p>Split conformal</p>
+          <RangeLens label="Fixed range width on a common basis-point scale" band={[0, current.split_width_bp]}
+            unit="width" tone="fixed" axis={widthAxis} animate={!playing} /></div>
         <section className="back-to" data-tour="recovery">
           <div role="group" aria-labelledby="replay-quantile-title">
             <h2 className="eyebrow" id="replay-quantile-title">Tracker quantile adaptation</h2>

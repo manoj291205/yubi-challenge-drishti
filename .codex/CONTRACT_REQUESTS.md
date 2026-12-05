@@ -42,3 +42,12 @@ The rich quote fixture has `priced_like.flag: false`. The quote checker labels t
 
 - `GET /config` does not expose `scenarios.*` or `market.*`. The drawer can explain reruns for the fields it receives, and the merged backend now forwards their overrides. A live drawer walkthrough of the NBFC shock multiplier would require exposing its field and rerun command.
 - `GET /crisis/replay` still does not return a per-frame trade count. The replay omits that metric and shows recorded observed, predicted and fixed-range recovery counts.
+
+## C15 RangeLens contract gaps
+
+- Crisis Replay, `GET /crisis/replay`: each frame returns tracker and split widths in basis points and rolling coverage. It has no interval endpoints or point estimates in either clean-price or spread units. With the contract frozen, a width-only glyph on a shared bp scale can show the comparison through the scrubber, with the model names and without a pupil or endpoint prices.
+- Trades vs past intervals, `GET /bonds/{isin}/history`: historical intervals have only spread endpoints and median (`lower_bp`, `upper_bp`, `median_bp`). Trades have both spread and clean price, but only the spread can be tested against the recorded intervals. The history lens can use a shared spread axis and classify trade dots against the matching recorded band. The response has no historical tier.
+- Batch, `POST /valuations/batch`: valued rows have `value_inr` and `value_band_inr`, not clean prices. The inline lens can use the returned holding value and bounds on a labeled INR axis.
+- Price range ahead, `GET /bonds/{isin}/valuation`: fan horizons supply price bounds but no horizon-specific point estimate. A shared clean-price axis can use the known current fair price as the explicitly labeled reference.
+
+The owner approved these four variants on 5 Dec 2026 IST. The heatmap and movers expose spreads or spread moves without price intervals, so their summaries carry no lens. No API changes requested.

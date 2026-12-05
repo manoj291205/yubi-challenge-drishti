@@ -393,48 +393,51 @@ button {
 .quote-mode [aria-pressed="true"] {
   background: var(--color-subtle);
 }
-.interval-strip {
-  position: relative;
-  padding-block: 24px 8px;
+.range-lens {
+  --lens-stroke: var(--color-muted);
+  --lens-fill: var(--color-subtle);
+  min-width: 0;
 }
-.interval-strip__band {
-  display: block;
-  width: 42%;
-  height: 12px;
-  margin: auto;
-  background: var(--color-chart-ours-tint);
-  border-inline: 1px solid var(--color-chart-ours);
+.range-lens--auto { --lens-stroke: var(--color-auto); --lens-fill: var(--color-auto-tint); }
+.range-lens--review { --lens-stroke: var(--color-review); --lens-fill: var(--color-review-tint); }
+.range-lens--challenge { --lens-stroke: var(--color-challenge); --lens-fill: var(--color-challenge-tint); }
+.range-lens--tracker { --lens-stroke: var(--color-chart-ours); --lens-fill: var(--color-chart-ours-tint-2); }
+.range-lens--fixed { --lens-stroke: var(--color-chart-base); --lens-fill: var(--color-chart-base-tint); }
+.range-lens svg { display: block; width: 100%; height: var(--space-5); }
+.range-lens--inline { width: 124px; max-width: 100%; }
+.range-lens--inline svg { height: var(--space-3); }
+.range-lens--mini { width: var(--space-6); }
+.range-lens--mini svg { height: var(--space-2); }
+.range-lens__axis,
+.range-lens__edge { stroke: var(--color-border-input); vector-effect: non-scaling-stroke; }
+.range-lens__opening { fill: var(--lens-fill); fill-opacity: 0.8; stroke: var(--lens-stroke); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.range-lens__opening--animate { transform-origin: var(--lens-origin); animation: lens-open 200ms ease-out; }
+@keyframes lens-open { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .range-lens__opening--animate { animation: none; }
 }
-.interval-strip__point {
-  position: absolute;
-  top: 19px;
-  left: 50%;
-  height: 22px;
-  border-left: 2px solid var(--color-ink);
-}
-.interval-strip__labels {
-  display: flex;
-  justify-content: space-between;
-  margin-inline: 27%;
-  font-size: 11px;
-}
-.interval-strip__marker {
-  position: absolute;
-  top: 0;
-  color: var(--color-ink);
-  font:
-    11px "JetBrains Mono",
-    monospace;
-}
-.interval-strip__marker--right {
-  right: 2%;
-}
-.interval-strip__marker--left {
-  left: 2%;
-}
-.interval-strip__marker--inside {
-  left: 50%;
-}
+.range-lens__pupil { fill: var(--lens-stroke); }
+.range-lens__pupil--unavailable { fill: none; stroke: var(--lens-stroke); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.range-lens__trade,
+.range-lens__quote { fill: var(--color-ink); stroke: var(--color-ink); vector-effect: non-scaling-stroke; }
+.range-lens__trade--missed { fill: var(--color-panel); }
+.range-lens__quote { stroke: var(--color-panel); }
+.range-lens__prices { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-half); color: var(--color-muted); font-size: 11px; }
+.range-lens__prices--positioned { position: relative; min-height: var(--space-2); }
+.range-lens__prices--positioned code { position: absolute; white-space: nowrap; }
+.range-lens__rupee { font-family: Inter, sans-serif; }
+.range-lens--inline .range-lens__prices { font-size: 10px; }
+.range-lens .no-interval { font-size: 12px; }
+.fan-lenses { display: grid; gap: var(--space-half); }
+.fan-lens { display: grid; grid-template-columns: 4ch minmax(0, 1fr); align-items: center; gap: var(--space-1); }
+.fan-lens > code { font-size: 11px; }
+.fan-lens svg { height: var(--space-3); }
+.history-lens-date { display: flex; align-items: center; gap: var(--space-half); color: var(--color-muted); font-size: 12px; }
+.history-lens-date select { max-width: 100%; padding: var(--space-half); border: 1px solid var(--color-border-input); border-radius: var(--radius-control); color: var(--color-ink); background: var(--color-panel); }
+.price-lens-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-half); color: var(--color-muted); font-size: 13px; }
+.price-lens-heading .tier { margin-left: auto; }
+.bond-price > .lens-quote-label { margin-top: var(--space-half); }
+.config-range-lenses { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
 @media (max-width: 900px) {
   .bond-detail-row {
     grid-template-columns: 1fr;
@@ -543,9 +546,6 @@ button {
   }
   .quote-card .quote-result {
     padding: 4px 8px;
-  }
-  .quote-card .interval-strip {
-    padding-bottom: 0;
   }
 }
 .charts-row:has(.range-empty) {
@@ -1352,6 +1352,7 @@ code,
   margin-block: var(--space-half);
   line-height: 1.12;
 }
+.crisis-side .range-lens svg { height: var(--space-3); }
 .series-title {
   display: flex;
   align-items: center;

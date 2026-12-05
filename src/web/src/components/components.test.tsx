@@ -6,7 +6,7 @@ import type { Schema } from "../api/hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Batch } from "../pages/Batch";
 import { TourStep } from "./TourStep";
-import { ContributionList, DataTable, EvidenceList, EmptyState, ErrorPanel, IntervalStrip, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
+import { ContributionList, DataTable, EvidenceList, EmptyState, ErrorPanel, KpiTile, PriceHero, PricedLikeBadge, ProofTile, Skeleton, TierBadge } from "./Valuation";
 
 describe("valuation components", () => {
   it.each(["auto", "review", "challenge"] as const)("labels the %s tier", (tier) => {
@@ -14,10 +14,9 @@ describe("valuation components", () => {
     expect(markup).toContain(`tier--${tier}`);
     expect(markup).toContain(`</svg>${tier[0].toUpperCase() + tier.slice(1)}`);
   });
-  it("renders priced-like states and quote markers without changing the interval", () => {
+  it("renders the priced-like states", () => {
     expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={null} />)).toContain("n/a");
     expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={{ flag: true, actualGrade: "BBB", impliedGrade: "BB", gapGrades: 1 }} />)).toContain("Priced like BB");
-    expect(renderToStaticMarkup(<IntervalStrip low="97.30" high="99.20" point="98.12" marker={{ side: "right", label: "Rich" }} />)).toContain("Rich");
   });
   it("renders reusable error and empty states", () => {
     const view = renderToStaticMarkup(<><EmptyState title="No bond" body="Search for an ISIN." /><ErrorPanel code="OFFLINE" message="Try again." /></>);
@@ -35,7 +34,7 @@ describe("valuation components", () => {
     if (!band) throw new Error("Expected a recorded interval");
     const view = renderToStaticMarkup(<PriceHero point={point} band={{ ...band, clean_price: ["97.30", "99.20"], level: 0.95 }} tier="review" reason="Manual review" />);
     expect(view).toContain("95% interval");
-    expect(view).toContain("97.30 – 99.20");
+    expect(view).toContain("Fair price and interval. 97.30 to 99.20");
   });
   it("renders an unsafe paise amount directly in the visible price", async () => {
     const { point } = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");

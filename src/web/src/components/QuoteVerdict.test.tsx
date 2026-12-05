@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fixture, quoteFixtureNames } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
 import { QuoteVerdict } from "./QuoteVerdict";
-import { PricedLikeBadge } from "./Valuation";
+import { PriceHero, PricedLikeBadge } from "./Valuation";
 
 describe("fixture-backed quote verdicts", () => {
   it.each([["AA", "an"], ["A", "an"], ["A+", "an"], ["BBB", "a"]])("uses the spoken article for %s", async (grade, article) => {
@@ -34,19 +34,22 @@ describe("fixture-backed quote verdicts", () => {
   });
 
   const expectations = [
-    ["38 bp rich", "interval-strip__marker--right"],
-    ["inside the 90% interval", "interval-strip__marker--inside"],
-    ["45 bp cheap", "interval-strip__marker--left"],
+    ["38 bp rich", "range-lens__quote--rich"],
+    ["inside the 90% interval", "range-lens__quote--inside"],
+    ["45 bp cheap", "range-lens__quote--cheap"],
     ["Get a second quote", null],
   ] as const;
   it.each(quoteFixtureNames)("renders the recorded verdict from %s", async (name) => {
     const recorded = await fixture<Schema["QuoteCheck"]>(name);
     const [copy, marker] = expectations[quoteFixtureNames.indexOf(name)];
-    const html = renderToStaticMarkup(<QuoteVerdict quote={recorded} />);
+    const valuation = await fixture<Schema["Valuation"]>("valuation_stale_bbb_nbfc");
+    const html = renderToStaticMarkup(<>
+      <PriceHero {...valuation} reason={valuation.tier_reason} band={recorded.band} quote={recorded} />
+      <QuoteVerdict quote={recorded} />
+    </>);
     expect(html).toContain(copy);
     if (marker) expect(html).toContain(marker);
-    else expect(html).not.toContain("interval-strip__marker");
-    if (recorded.verdict === "inside") expect(html).toContain("left:47.228%");
+    else expect(html).not.toContain("range-lens__quote");
   });
 });
 
