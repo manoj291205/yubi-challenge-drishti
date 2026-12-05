@@ -288,7 +288,7 @@ try {
     await capture("crisis-shock");
     await evaluate("document.querySelector('input[type=range]').focus()");
     await press("End", "End", 35);
-    await visible("Drishti recovers to within 2 percentage points of the target");
+    await visible("Drishti returned to within 2 pp of target on");
     await visible("110 trades");
     await capture("crisis-recovered");
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -524,6 +524,61 @@ try {
       await visible("trades to reach the post-shock level.");
     }
     process.stdout.write(`${milestone} README Crisis screenshot passed\n`);
+  }
+  if (milestone === "C14") {
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `${appUrl}/?tour=5` });
+    await visible("Guided demo · 5 of 9");
+    assert.equal(await evaluate("location.pathname"), "/calibration");
+    await send("Page.reload");
+    await waitFor(() => evaluate(`document.querySelector('dialog.drawer[open] [aria-pressed="true"]')?.innerText === "95% coverage"`),
+      "restored preset after reload");
+    await waitFor(() => evaluate(`[...document.querySelectorAll('dialog button')].some(button => button.innerText === "Apply to all pages" && !button.disabled)`),
+      "95% preview is ready");
+    await auditAccessibility("restored fifth tour step");
+    await capture("c14-tour-step5-restored", true);
+
+    await click("Apply to all pages");
+    await visible("Applied in");
+    try {
+      await send("Page.navigate", { url: `${appUrl}/crisis` });
+      await visible("Within 2 pp of 95.0% after");
+      const result = await send("Runtime.evaluate", {
+        expression: "fetch('/v1/crisis/replay').then(response => response.json())",
+        awaitPromise: true, returnByValue: true,
+      });
+      const replay = result.result.value;
+      const floor = replay.target - 0.02;
+      const dip = replay.series.findIndex(point => point.date >= replay.shock_date && point.tracker_coverage !== null && point.tracker_coverage < floor);
+      const recovery = replay.series.findIndex((point, index) => index > dip && point.tracker_coverage !== null && point.tracker_coverage >= floor);
+      assert.ok(dip >= 0 && recovery > dip);
+      const expectedDate = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+        .format(new Date(`${replay.series[recovery].date}T00:00:00Z`));
+      await evaluate(`(() => {
+        const slider = document.querySelector('[aria-label="Replay position"]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, ${recovery});
+        slider.dispatchEvent(new Event("input", { bubbles: true }));
+      })()`);
+      await visible(`Drishti returned to within 2 pp of target on ${expectedDate}.`);
+      assert.equal(await evaluate("document.querySelector('.crisis-heading').innerText.includes('below')"), false);
+      await capture("c14-crisis-within-floor", true);
+      await evaluate("document.querySelector('[aria-label=\"Replay position\"]').focus()");
+      await press("End", "End", 35);
+      await visible("below the 93.0% recovery threshold");
+      await visible(`Drishti returned to within 2 pp of target on ${expectedDate}.`);
+      await auditAccessibility("Crisis below the threshold");
+      await capture("c14-crisis-below-floor", true);
+    } finally {
+      await click("Live config");
+      await visible("Roll back latest change");
+      await click("Roll back latest change");
+      await visible("rolled back from");
+    }
+    assert.match(await evaluate(`document.querySelector('.statusbar [role="group"]').getAttribute("aria-label")`),
+      /^Config \S+ \(rolled back from \S+\)$/);
+    await auditAccessibility("rollback status");
+    await capture("c14-status-rollback", true);
+    process.stdout.write("C14 restored tour, dated Crisis recovery and rollback status verified in Chromium\n");
   }
   if (milestone === "C9") {
     await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });

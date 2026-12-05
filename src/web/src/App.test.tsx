@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { applyFixtureConfig, rollbackFixtureConfig } from "./api/fixtures";
 
 vi.mock("./components/chartRuntime", () => ({
   init: () => ({ setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }),
@@ -81,13 +82,43 @@ it("removes the guided demo step from the URL on Escape", async () => {
 
 it("restores the fifth step from the URL and opens its preset preview", async () => {
   const user = userEvent.setup();
-  renderApp("/calibration?tour=5");
+  renderApp("/?tour=5&asof=2019-06-28");
   const drawer = screen.getByRole("dialog", { name: "Live config" });
+  expect(location.pathname).toBe("/calibration");
+  expect(new URLSearchParams(location.search).get("asof")).toBe("2019-06-28");
   expect(within(drawer).getByText("Guided demo · 5 of 9")).toBeTruthy();
   expect(await within(drawer).findByText("95.1%")).toBeTruthy();
+  expect(within(drawer).getByRole("button", { name: "95% coverage", pressed: true })).toBeTruthy();
+  expect((within(drawer).getByRole("button", { name: "Apply to all pages" }) as HTMLButtonElement).disabled).toBe(false);
   await user.click(within(drawer).getByRole("button", { name: "Back" }));
   expect(new URLSearchParams(location.search).get("tour")).toBe("4");
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("restores the fifth-step preset even if the manual config drawer is already open", async () => {
+  const user = userEvent.setup();
+  renderApp("/calibration");
+  await user.click(screen.getByRole("button", { name: "Live config" }));
+  const drawer = screen.getByRole("dialog", { name: "Live config" });
+  await within(drawer).findByRole("button", { name: "95% coverage", pressed: false });
+  window.history.pushState(null, "", "/calibration?tour=5");
+  fireEvent.popState(window);
+  expect(await within(drawer).findByRole("button", { name: "95% coverage", pressed: true })).toBeTruthy();
+  expect(await within(drawer).findByText("95.1%")).toBeTruthy();
+});
+
+it("highlights the fifth-step preset even when 95% coverage is already active", async () => {
+  await applyFixtureConfig();
+  try {
+    renderApp("/calibration?tour=5");
+    const drawer = within(screen.getByRole("dialog", { name: "Live config" }));
+    expect(await drawer.findByRole("button", { name: "95% coverage", pressed: true })).toBeTruthy();
+    expect(drawer.getByText("95% coverage is already active.")).toBeTruthy();
+    expect(drawer.queryByRole("button", { name: "Apply to all pages" })).toBeNull();
+  } finally {
+    cleanup();
+    await rollbackFixtureConfig();
+  }
 });
 
 it("shows the sample size and AMFI test from the Home responses", async () => {
@@ -107,4 +138,23 @@ it("distinguishes the rolling coverage floors from the tracker quantile trade co
   expect(await screen.findByText("21 trades")).toBeTruthy();
   expect(screen.getByText("Trades for the tracker quantile to reach the post-shock level.")).toBeTruthy();
   expect(screen.getByText("The tracker’s rolling coverage floor was higher than the fixed range’s: 83.1% vs 65.2%.")).toBeTruthy();
+});
+
+it("shows and announces the active hash and the hash rolled back from", async () => {
+  const user = userEvent.setup();
+  renderApp("/calibration");
+  const trigger = screen.getByRole("button", { name: "Live config" });
+  await user.click(trigger);
+  let drawer = within(screen.getByRole("dialog", { name: "Live config" }));
+  await user.click(await drawer.findByRole("button", { name: "95% coverage" }));
+  await drawer.findByText("95.1%");
+  await user.click(drawer.getByRole("button", { name: "Apply to all pages" }));
+  await screen.findByRole("button", { name: "Copy config hash b81d44c0e7a2" });
+
+  await user.click(trigger);
+  drawer = within(screen.getByRole("dialog", { name: "Live config" }));
+  await user.click(await drawer.findByRole("button", { name: "Roll back latest change" }));
+  const configStatus = await screen.findByRole("group", { name: "Config 3f9c1a7be204 (rolled back from b81d44c0e7a2)" });
+  expect(configStatus.textContent).toBe("Config 3f9c1a7be204 (rolled back from b81d44c0e7a2)");
+  expect(within(configStatus).getByRole("button", { name: "Copy config hash 3f9c1a7be204" })).toBeTruthy();
 });

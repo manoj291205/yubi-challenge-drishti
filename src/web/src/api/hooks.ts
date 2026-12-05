@@ -48,7 +48,7 @@ export function useConfigApply() {
 
 export function useConfigRollback() {
   return useMutation({ mutationFn: rollbackConfig, onSuccess: (response) => {
-    applyConfigMeta(response.meta, response.previous_hash, null);
+    applyConfigMeta(response.meta, response.previous_hash, null, "rollback");
   } });
 }
 

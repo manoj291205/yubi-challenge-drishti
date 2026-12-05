@@ -53,17 +53,19 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
   const tracker = floor === null ? null : coverageAfterShock(series, "tracker_coverage", floor, shock);
   const fixed = floor === null ? null : coverageAfterShock(series, "split_coverage", floor, shock);
   const toleranceShort = recoveryTolerance === null ? "" : percentagePoints(recoveryTolerance, "short");
-  const toleranceLong = recoveryTolerance === null ? "" : percentagePoints(recoveryTolerance, "long");
   const trackerLow = series.findIndex(({ tracker_coverage }, index) => index >= shock && tracker_coverage === summary.tracker_min_coverage);
   const splitLow = series.findIndex(({ split_coverage }, index) => index >= shock && split_coverage === summary.split_min_coverage);
-  const phase = displayedFrame < shock ? "before" : tracker && tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? "recovery" : "shock";
+  const recoveryDay = tracker && tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? series[tracker.recovery].date : null;
+  const phase = displayedFrame < shock ? "before" : recoveryDay ? "recovery" : "shock";
   const promised = pct(target);
-  const replayTitle = phase === "before" ? "Before the shock, coverage tracks the target." : phase === "recovery"
-    ? `Drishti recovers to within ${toleranceLong} of the target.`
-    : !fixed || fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.";
-  const title = demo === "recovery" ? "How quickly coverage recovered after the shock." : replayTitle;
-  const caption = phase === "before" ? "Coverage before the shock." : phase === "recovery"
-    ? `Drishti returned to within ${toleranceLong} of the target in the replay.`
+  const recoveryTitle = recoveryDay && `Drishti returned to within ${toleranceShort} of target on ${date(recoveryDay)}.`;
+  const recoveryNote = recoveryDay && floor !== null && current.tracker_coverage !== null && current.tracker_coverage < floor
+    ? `Rolling coverage is now ${pct(current.tracker_coverage)}, below the ${pct(floor)} recovery threshold.` : null;
+  const title = recoveryTitle || (demo === "recovery" ? "How quickly coverage recovered after the shock."
+    : phase === "before" ? "Before the shock, coverage tracks the target."
+      : !fixed || fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.");
+  const caption = phase === "before" ? "Coverage before the shock." : recoveryTitle
+    ? `${recoveryTitle}${recoveryNote ? " Rolling coverage is now below the recovery threshold." : ""}`
     : displayedFrame >= splitLow && splitLow !== -1
       ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
       : "The IL&FS shock hits NBFC spreads.";
@@ -121,7 +123,9 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
 
   return <>
     <header className="page-heading crisis-heading">
-      <div><p className="eyebrow">Crisis replay · IL&FS default</p><h1>{title}</h1></div>
+      <div><p className="eyebrow">Crisis replay · IL&FS default</p><h1>{title}</h1>
+        {recoveryNote && <p className="caption">{recoveryNote}</p>}
+      </div>
       <div className="replay-chip"><RotateCcw size={13} aria-hidden="true" /><strong>Replay mode</strong> · <code>{date(current.date)}</code> · not live</div>
     </header>
     <div className="crisis-grid" data-tour="crisis-race">

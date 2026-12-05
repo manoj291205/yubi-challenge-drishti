@@ -72,7 +72,7 @@ describe("Crisis Replay", () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();
     const caption = await screen.findByRole("status");
-    expect(caption.textContent).toBe("Drishti returned to within 2 percentage points of the target in the replay.");
+    expect(caption.textContent).toBe("Drishti returned to within 2 pp of target on 22 Oct 2018.");
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
     const adaptation = within(stats).getByRole("group", { name: "Tracker quantile adaptation" });
     expect(within(adaptation).getByText("21 trades")).toBeTruthy();
@@ -111,6 +111,27 @@ describe("Crisis Replay", () => {
     expect(await within(tracker).findByText("Stayed within 3 pp of target")).toBeTruthy();
   });
 
+  it.each([
+    { finalCoverage: 0.94, currentNote: null },
+    { finalCoverage: 0.88, currentNote: "Rolling coverage is now 88.0%, below the 93.0% recovery threshold." },
+  ])("dates the return to target and reflects current coverage at the end ($finalCoverage)", async ({ finalCoverage, currentNote }) => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const config = await configWithTolerance(recorded.meta, 0.02);
+    const series = recorded.series.slice(0, 3).map((point, index) => ({
+      ...point, tracker_coverage: [0.89, 0.93, finalCoverage][index], split_coverage: 0.95,
+    }));
+    const replay = { ...recorded, target: 0.95, shock_date: series[0].date, series };
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    reduceMotion.mockReturnValue(true);
+    renderCrisis();
+    const headline = "Drishti returned to within 2 pp of target on 17 Jul 2018.";
+    expect(await screen.findByRole("heading", { name: headline })).toBeTruthy();
+    if (currentNote) expect(screen.getByText(currentNote)).toBeTruthy();
+    else expect(screen.queryByText(/below the .* recovery threshold/)).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(headline);
+  });
+
   it("displays both range widths in separate labels even when their values coincide", async () => {
     const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     const replay = {
@@ -147,7 +168,7 @@ describe("Crisis Replay", () => {
     const slider = screen.getByRole("slider", { name: "Replay position" });
     fireEvent.change(slider, { target: { value: String(replay.series.length - 1) } });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-    expect(screen.getByText("Drishti recovers to within 2 percentage points of the target.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." })).toBeTruthy();
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
     expect(within(stats).queryByText("Trades since shock")).toBeNull();
     expect(within(stats).getByText("21 trades")).toBeTruthy();
@@ -161,7 +182,7 @@ describe("Crisis Replay", () => {
   it("offers a static chart and scrubber when reduced motion is enabled", async () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();
-    await screen.findByText("Drishti recovers to within 2 percentage points of the target.");
+    await screen.findByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." });
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Jump to shock" })).toBeNull();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
@@ -174,7 +195,7 @@ describe("Crisis Replay", () => {
     const { rerender } = render(tree("crisis-race"));
     await screen.findByRole("button", { name: "Pause" });
     rerender(tree("recovery"));
-    expect(screen.getByRole("heading", { name: "How quickly coverage recovered after the shock." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." })).toBeTruthy();
     const scrubber = screen.getByRole<HTMLInputElement>("slider");
     expect(scrubber.value).toBe(scrubber.max);
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
@@ -201,7 +222,7 @@ describe("Crisis Replay", () => {
     fireEvent.change(scrubber, { target: { value: "1" } });
     expect(screen.queryByText("21 trades")).toBeNull();
     fireEvent.change(scrubber, { target: { value: "2" } });
-    expect(screen.getByText("Drishti recovers to within 2 percentage points of the target.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 18 Jul 2018." })).toBeTruthy();
     expect(screen.getByText("21 trades")).toBeTruthy();
   });
 
@@ -225,7 +246,7 @@ describe("Crisis Replay", () => {
     fireEvent.change(scrubber, { target: { value: "1" } });
     expect(screen.queryByText("21 trades")).toBeNull();
     fireEvent.change(scrubber, { target: { value: "2" } });
-    expect(screen.getByText("Drishti recovers to within 3 percentage points of the target.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 3 pp of target on 18 Jul 2018." })).toBeTruthy();
     expect(screen.getByText("21 trades")).toBeTruthy();
   });
 
@@ -257,7 +278,7 @@ describe("Crisis Replay", () => {
     expect(await screen.findByText(caption)).toBeTruthy();
     if (trackerMinimum >= recorded.target) {
       expect(await screen.findByText("Stayed within 2 pp of target")).toBeTruthy();
-      expect(screen.queryByText("Drishti recovers to within 2 percentage points of the target.")).toBeNull();
+      expect(screen.queryByRole("heading", { name: /Drishti returned to within/ })).toBeNull();
     }
   });
 
