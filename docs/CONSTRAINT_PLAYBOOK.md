@@ -6,7 +6,7 @@ A judge changes a constraint live. For each likely change: the exact key, its cl
 |---|---|---|
 | hot | Recompute bands and tiers from stored scores | Live config panel, about 0.8 s, no retrain |
 | warm | Re-run the evaluation from cached predictions | Live config panel, seconds |
-| cold | Data or model must be rebuilt | `make run YUBI__section__key=value`, pipeline about 17 s plus the image build |
+| cold | Data or model must be rebuilt | `make run YUBI__section__key=value`, pipeline about 15 s plus the image build |
 
 In the panel: open it over any page, pick a preset or type a key, press Preview (shows the change in coverage, width and tier counts without applying), Apply, and Roll back when done. Every response carries the config hash, so the hash before and after proves what changed.
 

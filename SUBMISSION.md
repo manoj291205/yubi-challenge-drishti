@@ -1,6 +1,6 @@
 Problem Number & Title: Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration
-Candidate Name:
-Institution & Roll Identifier:
+Candidate Name: Manojkumar Ashokkumar
+Institution & Roll Identifier: Vellore Institute of Technology | 23BKT0135
 GitHub Repository Link: https://github.com/manoj291205/yubi-challenge-drishti
 Target Commit Hash:
 
@@ -38,7 +38,7 @@ Environment: i7-13650HX, 32 GB, Windows 11, Python 3.12, seed 20261204; syntheti
 - Median MAE (bp): model 28.0, last trade 28.7, matrix 46.4, waterfall 48.0; Diebold-Mariano p = 0.010, <0.0001, <0.0001.
 - IL&FS replay, minimum 50-trade rolling coverage: 0.60 static, 0.76 tracker.
 - Valuation p50 123 ms, p99 195 ms (CI 155–234); α switch 783 ms; batch 1,494 bonds/s; 8 readers plus adversary 6.6 req/s, p99 1.4 s, 0 errors; solver ≈600× scalar Decimal.
-- Pipeline ≈17 s in the container; 10× universe (13,915 bonds) 89 s, coverage 0.915.
+- Pipeline ≈15 s in the container; 10× universe (13,915 bonds) 89 s, coverage 0.915.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

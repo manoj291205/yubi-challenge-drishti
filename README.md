@@ -15,7 +15,7 @@ docker build -t yubi-p2 .
 docker run --rm -p 8000:8000 yubi-p2
 ```
 
-The pipeline itself takes about 17 s inside the container. The cold build (base images, Python and npm dependencies) dominates the time and depends on the network; `make time-run` prints the total. The 3-minute budget is checked in CI (`run-budget` job: cold build plus pipeline 139 s on `ubuntu-latest`).
+The pipeline itself takes about 15 s inside the container (14 to 18 s over several runs). The cold build (base images, Python and npm dependencies) dominates the time and depends on the network; `make time-run` prints the total. The 3-minute budget is checked in CI (`run-budget` job: cold build plus pipeline 139 s on `ubuntu-latest`).
 
 Local work needs `uv`, `make` and Node 22: `make local` builds the web app, installs the locked Python environment, runs the pipeline and serves on port 8000.
 

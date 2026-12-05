@@ -66,7 +66,7 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 | Alpha switch | apply 783 ms, preview 737 ms |
 | Batch valuation | 1,494 bonds/s |
 | Vectorised yield solver vs scalar Decimal loop, 10k bonds | 0.047 s vs 27.4 s, about 590x (`artifacts/bench_pricing.json`) |
-| Pipeline in the container | about 17 s here, 32 s on the CI runner; cold build plus pipeline 139 s in CI (`run-budget`), 228 s here on a first image pull |
+| Pipeline in the container | about 15 s here, 32 s on the CI runner; cold build plus pipeline 139 s in CI (`run-budget`), 228 s here on a first image pull |
 | Tests | 419 pass in about 5 min 41 s; the 85% coverage gate is met |
 
 ## Demo flow (about 6 minutes; follows the in-app guided tour)
