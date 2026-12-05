@@ -1,9 +1,10 @@
 import { Upload, TriangleAlert, CircleX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type Schema, useBatchConfig, useBatchSample, useBatchValuation, useBondCatalog } from "../api/hooks";
 import { mode } from "../api/client";
 import { Button } from "../components/Button";
 import { FixturePanel } from "../components/FixturePanel";
+import { lensAxis, RangeLens } from "../components/RangeLens";
 import { Toast } from "../components/Toast";
 import { ErrorPanel, TierBadge } from "../components/Valuation";
 import { exportPortfolioCsv, holdingsCsv, parseBatch } from "../lib/batch";
@@ -22,6 +23,8 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
   const [notice, setNotice] = useState("");
   const bonds = listing.data?.items ?? [];
   const rows = portfolio.rows.filter(({ status }) => status === "ok");
+  const holdingAxis = useMemo(() => lensAxis(portfolio.rows.flatMap(({ status, value_inr, value_band_inr }) =>
+    status !== "ok" || value_inr === null ? [] : [value_inr, ...(value_band_inr ?? [])])), [portfolio.rows]);
   const excluded = portfolio.rows.filter(({ status }) => status !== "ok");
   const review = rows.filter(({ tier }) => tier === "review").length;
   const challenge = rows.filter(({ tier }) => tier === "challenge").length;
@@ -51,9 +54,9 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
     </header>
     <section className="kpi-strip batch-kpis" aria-label="Portfolio totals" data-tour="batch-kpis">
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
-      <div className="kpi"><h2 className="eyebrow">Range if every bond hit its edge</h2><div className="num-xl">
-        <Money value={nav.range_inr[0]} unit="crore" /> – {rupees(nav.range_inr[1], "crore").slice(1)}
-      </div><p>Range if every bond sat at its band edge. No coverage promise.</p></div>
+      <div className="kpi"><h2 className="eyebrow">Range if every bond hit its edge</h2>
+        <RangeLens label="Portfolio value range" band={nav.range_inr} point={nav.value_inr} unit="inr-crore" />
+        <p>Range if every bond sat at its band edge. No coverage promise.</p></div>
       <div className="kpi"><h2 className="eyebrow">Needs a person</h2><div className="num-xl">{count(review + challenge)} of {count(nav.n_valued)}</div><p>{count(review)} to review · {count(challenge)} to challenge</p></div>
       <div className="kpi"><h2 className="eyebrow">Speed</h2><div className="num-xl">{seconds(portfolio.elapsed_ms / 1000)}</div><p>Server time for the whole portfolio</p></div>
     </section>
@@ -72,7 +75,8 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
                 <td>{bond?.rating ?? "—"} {row.priced_like_flag && <span className="warning-icon" title="Priced like a lower grade"><TriangleAlert size={14} aria-hidden="true" /><span className="sr-only">Priced like a lower grade</span></span>}</td>
                 <td><code><Money value={row.face_inr} /></code></td>
                 <td><code>{row.value_inr === null ? "—" : <Money value={row.value_inr} />}</code></td>
-                <td><code>{row.value_band_inr ? <><Money value={row.value_band_inr[0]} /> – <Money value={row.value_band_inr[1]} /></> : "—"}</code></td>
+                <td><RangeLens label={`Holding value range for ${row.isin}`} band={row.value_band_inr} point={row.value_inr ?? undefined}
+                  unit="inr" size="inline" tone={row.tier ?? undefined} axis={holdingAxis} /></td>
                 <td>{row.tier ? <TierBadge tier={row.tier} size="sm" /> : "—"}</td>
               </tr>;
             })}</tbody>

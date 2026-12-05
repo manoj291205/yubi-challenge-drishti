@@ -1,5 +1,23 @@
 # Frontend AI audit log
 
+## W-43 · History lens counted ineligible prints against the coverage band
+
+- Date: 5 Dec 2026 IST.
+- The web-c15 audit found that ineligible prints could create comparable dates, change the spread scale and count as caught or missed.
+- The history lens now derives dates, axis and marks from eligible trades. Ineligible prints remain as neutral hollow diamonds on the timeline, with an exclusion caption. The regression covers a date with both kinds of print and a date with only an ineligible print.
+
+## W-42 · The history date picker used an array method outside the TypeScript target
+
+- Date: 5 Dec 2026 IST.
+- Typecheck rejected `toSorted` in the draft history-date picker.
+- The filtered list is sorted in place, so the frozen history remains unchanged and the existing TypeScript target passes.
+
+## W-41 · A quote marker tooltip supplied multiple children to SVG title
+
+- Date: 5 Dec 2026 IST.
+- The quote fixture tests surfaced a React warning when rendering the new marker tooltip.
+- The marker now renders one title string, and the quote fixture tests run without the warning.
+
 ## W-40 · Restoring tour step five could keep the manual drawer’s draft
 
 - Date: 5 Dec 2026 IST.

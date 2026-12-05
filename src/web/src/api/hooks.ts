@@ -32,7 +32,7 @@ export function useBondBandPreview(isin: string | undefined, date: string | unde
       async function readBand(alpha: number | undefined) {
         const params = new URLSearchParams({ date: date ?? "", alpha: String(alpha) });
         const valuation = await get<Schema["Valuation"]>(`/bonds/${isin}/valuation?${params}`);
-        return valuation.band?.clean_price;
+        return valuation.band ? { band: valuation.band.clean_price, point: valuation.point.clean_price, tier: valuation.tier } : undefined;
       }
       return { before: await readBand(before), after: await readBand(after) };
     },

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
@@ -101,6 +101,9 @@ describe("Bond page states", () => {
     await userEvent.click(screen.getByRole("button", { name: "Check a rich quote" }));
     expect(checkQuote).toHaveBeenCalledWith(expect.objectContaining({ clean_price: "99.52" }));
     expect(await screen.findByText(/38 bp rich/)).toBeTruthy();
+    const hero = screen.getByRole("heading", { name: "Fair price today" }).closest("section")!;
+    expect(within(hero).getByRole("img", { name: /Quote .*rich/ }).querySelector(".range-lens__quote--rich")).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: /Quote .*rich/ })).toHaveLength(1);
   });
 
   it("submits a large guided quote as an exact, ungrouped decimal", async () => {
@@ -128,15 +131,11 @@ describe("Bond page states", () => {
     requests.set(valuationPath, completed({ ...valuation, fan }));
     renderBond();
     expect(screen.getByText("+20 d: no band")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /clean-price bounds/ })).toBeTruthy();
-    await waitFor(() => expect(setOption).toHaveBeenCalledWith(expect.objectContaining({
-      animation: true,
-      xAxis: expect.objectContaining({ data: ["Today", "+5 d", "+20 d", "+60 d"] }),
-      series: expect.arrayContaining([expect.objectContaining({
-        name: "Lower bound",
-        data: [expect.any(Number), expect.any(Number), null, expect.any(Number)],
-      })]),
-    }), expect.anything()));
+    const horizons = within(screen.getByRole("group", { name: "Lower and upper clean-price bounds by horizon" }));
+    const lenses = horizons.getAllByRole("img", { name: /clean-price bounds/i });
+    expect(lenses).toHaveLength(4);
+    expect(lenses.map((lens) => Boolean(lens.querySelector(".range-lens__opening")))).toEqual([true, true, false, true]);
+    expect(horizons.getByRole("img", { name: /\+20 d.*No interval/ }).querySelector(".range-lens__pupil--unavailable")).toBeTruthy();
   });
 
   it("requests a new valuation when config changes the miss rate", () => {
@@ -173,6 +172,6 @@ describe("Bond page states", () => {
     expect(screen.getByText("No interval: not enough comparable trades.")).toBeTruthy();
     expect(screen.getByText("No range to show yet")).toBeTruthy();
     expect(screen.getByText("Challenge")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /clean-price bounds/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: /clean-price bounds/ })).toBeNull();
   });
 });

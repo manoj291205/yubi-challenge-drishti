@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import type { ECharts, EChartsOption } from "echarts";
 import { chartColors as colors } from "../theme/echarts";
 import type { Schema } from "../api/hooks";
 import { basisPoints, bp, date, horizonDays, pct, shortMonth } from "../lib/format";
+import { lensAxis, RangeLens, type LensBand } from "./RangeLens";
 
 export function CurveMini({ curve, curve_prev }: Pick<Schema["MarketOverview"], "curve" | "curve_prev">) {
   if (!curve.points.length && !curve_prev.points.length) return <p>No curve observations are available.</p>;
@@ -17,21 +18,45 @@ export function CurveMini({ curve, curve_prev }: Pick<Schema["MarketOverview"], 
 }
 
 export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] }) {
-  const series = history;
-  return series?.trades.length ? <Chart label="Historical trades and spread intervals" option={{
+  const [selectedDay, setSelectedDay] = useState("");
+  const tradesByDay = new Map<string, number[]>();
+  for (const trade of history.trades.filter(({ eligible }) => eligible)) {
+    const day = trade.trade_ts.slice(0, 10);
+    const spreads = tradesByDay.get(day) ?? [];
+    spreads.push(trade.spread_bp);
+    tradesByDay.set(day, spreads);
+  }
+  const comparable = history.bands.filter(({ date: day }) => tradesByDay.has(day)).sort((a, b) => b.date.localeCompare(a.date));
+  const active = comparable.find(({ date: day }) => day === selectedDay) ?? comparable[0];
+  const spreadAxis = lensAxis(comparable.flatMap(({ date: day, lower_bp, median_bp, upper_bp }) =>
+    [lower_bp, median_bp, upper_bp, ...(tradesByDay.get(day) ?? [])]));
+  return history.trades.length ? <>
+    <Chart label="Historical trades and spread intervals" option={{
         grid: { left: 6, right: 40, top: 8, bottom: 25 },
-        xAxis: { type: "time", splitLine: { show: false } },
+        xAxis: { type: "time", axisLabel: { hideOverlap: true }, splitLine: { show: false } },
         yAxis: { type: "value", position: "right", scale: true },
         series: [
-          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: series.bands.map((band) => [band.date, band.lower_bp]) },
-          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: colors.band }, data: series.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
-          { type: "line", symbol: "none", lineStyle: { color: colors.model }, data: series.bands.map((band) => [band.date, band.median_bp]) },
-          { type: "scatter", data: series.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp], itemStyle: {
-            color: index === series.trades.length - 1 ? colors.coral : trade.eligible ? colors.neutral : colors.panel,
+          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: history.bands.map((band) => [band.date, band.lower_bp]) },
+          { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: colors.band }, data: history.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
+          { type: "line", symbol: "none", lineStyle: { color: colors.model }, data: history.bands.map((band) => [band.date, band.median_bp]) },
+          { type: "scatter", data: history.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp],
+            symbol: trade.eligible ? "circle" : "diamond", itemStyle: {
+            color: trade.eligible ? (index === history.trades.length - 1 ? colors.coral : colors.neutral) : colors.panel,
             borderColor: colors.neutral, borderWidth: trade.eligible ? 0 : 1,
           } })) },
         ],
-      }} /> : <p>No recorded trade history for this bond.</p>;
+      }} />
+    {history.trades.some(({ eligible }) => !eligible) &&
+      <p className="caption">Hollow diamonds on the timeline are ineligible prints and are excluded from coverage.</p>}
+    {active ? <>
+      <label className="history-lens-date">Spread on <select value={active.date} onChange={(event) => setSelectedDay(event.target.value)}>
+        {comparable.map(({ date: day }) => <option key={day} value={day}>{date(day)}</option>)}
+      </select></label>
+      <RangeLens label={`Historical spread interval on ${date(active.date)}`} band={[active.lower_bp, active.upper_bp]}
+        point={active.median_bp} trades={tradesByDay.get(active.date)} unit="spread" tone="tracker" axis={spreadAxis} />
+      <p className="caption">Shared spread scale. Eligible trade dots are filled inside the interval and hollow outside.</p>
+    </> : <p className="caption">No eligible trade dates have a matching spread interval.</p>}
+  </> : <p>No recorded trade history for this bond.</p>;
 }
 
 export function Chart({ label, option, animate = true }: { label: string; option: EChartsOption; animate?: boolean }) {
@@ -81,19 +106,20 @@ export function Chart({ label, option, animate = true }: { label: string; option
   return <div className="chart" ref={container} role="img" aria-label={label} />;
 }
 
-export function FanChart({ points, point }: { points: readonly { day: number; band: readonly [number, number] | null }[]; point?: number }) {
+export function FanChart({ points, point, tier }: {
+  points: readonly { day: number; band: LensBand | null }[]; point?: string; tier?: Schema["Valuation"]["tier"];
+}) {
   if (!points.length) return <p>No intervals available.</p>;
-  return <Chart label="Lower and upper clean-price bounds by horizon" option={{
-    grid: { left: 4, right: 34, top: 12, bottom: 23 },
-    tooltip: { trigger: "axis" },
-    xAxis: { type: "category", boundaryGap: false, data: points.map(({ day }) => horizonDays(day)), axisTick: { show: false } },
-    yAxis: { type: "value", position: "right", scale: true },
-    series: [
-      { name: "Lower bound", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, data: points.map(({ band }) => band?.[0] ?? null) },
-      { name: "Range width", type: "line", stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, areaStyle: { color: colors.band, opacity: 1 }, data: points.map(({ band }) => band ? band[1] - band[0] : null) },
-      { name: "Fair price", type: "line", showSymbol: false, color: colors.model, data: points.map(({ band }) => point ?? (band ? (band[0] + band[1]) / 2 : null)) },
-    ],
-  }} />;
+  const axis = lensAxis([...points.flatMap(({ band }) => band ?? []), ...(point === undefined ? [] : [point])]);
+  return <>
+    {point !== undefined && <p className="caption">Pupil: today’s fair price, held as the reference across horizons.</p>}
+    <div className="fan-lenses" role="group" aria-label="Lower and upper clean-price bounds by horizon">
+      {points.map(({ day, band }) => <div className="fan-lens" key={day}>
+        <code>{horizonDays(day)}</code>
+        <RangeLens label={`Clean-price bounds ${horizonDays(day)}`} band={band} point={point} axis={axis} tone={tier} />
+      </div>)}
+    </div>
+  </>;
 }
 
 export function WaterfallBar({ steps }: { steps: readonly { label: string; start: number; end: number }[] }) {

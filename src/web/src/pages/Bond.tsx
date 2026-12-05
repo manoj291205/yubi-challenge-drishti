@@ -4,20 +4,21 @@ import { ApiError, mode as apiMode } from "../api/client";
 import { Button } from "../components/Button";
 import { FanChart, TradeHistoryChart, WaterfallBar } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
-import { ContributionList, EmptyState, ErrorPanel, EvidenceList, PriceHero, PricedLikeBadge } from "../components/Valuation";
+import { ContributionList, EmptyState, ErrorPanel, EvidenceList, PriceHero, PricedLikeBadge, TierBadge } from "../components/Valuation";
 import { QuoteVerdict } from "../components/QuoteVerdict";
-import { bp, days, horizonDays, offsetPrice, range, yieldPct } from "../lib/format";
+import { bp, days, horizonDays, offsetPrice, yieldPct } from "../lib/format";
 import { useAppState } from "../state/store";
 
 const unavailable = "There is no recorded fixture for this quote. Try the sample quote.";
 
-function BondQuote({ valuation, demoQuote }: { valuation: Schema["Valuation"]; demoQuote: boolean }) {
+function BondQuote({ valuation, demoQuote, result, setResult }: {
+  valuation: Schema["Valuation"]; demoQuote: boolean; result?: Schema["QuoteCheck"]; setResult: (result?: Schema["QuoteCheck"]) => void;
+}) {
   const quoteCheck = useQuoteCheck();
   const examples = useQuoteExamples(valuation.bond.isin).data ?? [];
   const { alpha } = useAppState();
   const [mode, setMode] = useState<"price" | "yield">("yield");
   const [input, setInput] = useState("");
-  const [result, setResult] = useState<Schema["QuoteCheck"]>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const upperPrice = valuation.band?.clean_price[1];
@@ -117,6 +118,14 @@ export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
       </div>}
     </>;
   }
+  return <BondValuationView key={`${bondValuation.bond.isin}:${asOf}:${bondValuation.meta.config_hash}:${alpha}`}
+    valuation={bondValuation} openSearch={openSearch} demoQuote={demoQuote} />;
+}
+
+function BondValuationView({ valuation: bondValuation, openSearch, demoQuote }: {
+  valuation: Schema["Valuation"]; openSearch: () => void; demoQuote: boolean;
+}) {
+  const [quote, setQuote] = useState<Schema["QuoteCheck"]>();
   const { bond, band, point, tier, tier_reason, evidence, cell, explanation, fan, priced_like } = bondValuation;
   const start = explanation.has_anchor ? explanation.last_spread_bp ?? explanation.anchor_bp : explanation.anchor_bp;
   const steps = [
@@ -127,7 +136,7 @@ export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
   ];
   const fanPoints = fan.map(({ horizon_days, band: horizon }) => ({
     day: horizon_days,
-    band: horizon ? [Number(horizon.clean_price[0]), Number(horizon.clean_price[1])] as const : null,
+    band: horizon?.clean_price ?? null,
   }));
   const end = fan.filter(({ band }) => band !== null).at(-1);
   const missingHorizons = fanPoints.filter(({ band }) => band === null);
@@ -140,7 +149,7 @@ export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
       <div><Button onClick={openSearch}>Check another bond</Button>{apiMode() === "fixtures" && <span className="sample-tag">Sample data</span>}</div>
     </header>
     <div className="bond-card card-row">
-      <PriceHero point={point} band={band} tier={tier} reason={tier_reason} />
+      <PriceHero point={point} band={band} tier={tier} reason={tier_reason} quote={quote} />
       <section className="waterfall-panel" data-tour="waterfall">
         <div className="eyebrow">Why this price</div>
         <h2>{explanation.has_anchor ? "From last trade to fair spread today" : "From comparable bonds to fair spread today"}</h2>
@@ -157,9 +166,9 @@ export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
     </div>
     <div className="bond-detail-row">
       <div className="bond-card charts-row">
-        <section data-tour="fan"><h2 className="eyebrow">Price range ahead</h2>
-          <p>{end?.band ? `Range of ${range(...end.band.clean_price)} if untraded for ${days(end.horizon_days)}.` : "Not enough comparable trades to show forecast intervals."}</p>
-          {end ? <FanChart points={fanPoints} point={Number(point.clean_price)} /> :
+        <section data-tour="fan"><div className="card-heading"><h2 className="eyebrow">Price range ahead</h2>
+          {end && <TierBadge tier={tier} size="sm" />}</div>
+          {end ? <FanChart points={fanPoints} point={point.clean_price} tier={tier} /> :
             <div className="range-empty"><strong>No range to show yet</strong><p>We draw an interval when enough trades back it.</p></div>}
           {missingHorizons.length > 0 && <p className="caption">
             {missingHorizons.map(({ day }) => `${horizonDays(day)}: no band`).join(" · ")}
@@ -167,7 +176,7 @@ export function Bond({ isin, asOf, openSearch, demoQuote = false }: {
         </section>
         <TradeHistory isin={bond.isin} />
       </div>
-      <BondQuote key={bond.isin} valuation={bondValuation} demoQuote={demoQuote} />
+      <BondQuote valuation={bondValuation} demoQuote={demoQuote} result={quote} setResult={setQuote} />
     </div>
   </>;
 }

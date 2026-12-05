@@ -211,15 +211,15 @@ try {
     assert.equal(await evaluate("new URL(location.href).searchParams.get('tour')"), "1");
     await press("Escape", "Escape", 27);
     await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "tour dismissal");
-    for (const [button, copy, side] of [
-      ["Rich example", "38 bp rich", "right"],
+    for (const [button, copy, verdict] of [
+      ["Rich example", "38 bp rich", "rich"],
       ["Inside example", "inside the 90% interval", "inside"],
-      ["Cheap example", "45 bp cheap", "left"],
+      ["Cheap example", "45 bp cheap", "cheap"],
     ]) {
       await click(button);
       await visible(copy);
-      assert.equal(await evaluate(`Boolean(document.querySelector(".interval-strip__marker--${side}"))`), true);
-      if (side === "right") {
+      assert.equal(await evaluate(`Boolean(document.querySelector(".bond-price .range-lens__quote--${verdict}"))`), true);
+      if (verdict === "rich") {
         await auditAccessibility("Bond valuation");
         await capture("bond-rich");
       }
@@ -233,7 +233,7 @@ try {
     await send("Input.insertText", { text: "96.25" });
     await click("Check");
     await visible("Not enough comparable trades to judge this quote.");
-    assert.equal(await evaluate('Boolean(document.querySelector(".interval-strip__marker"))'), false);
+    assert.equal(await evaluate('Boolean(document.querySelector(".range-lens__quote"))'), false);
     await auditAccessibility("Insufficient evidence");
     await capture("insufficient");
     await send("Page.navigate", { url: `${appUrl}/bond/INE9P2E07OB3` });
@@ -580,6 +580,95 @@ try {
     await capture("c14-status-rollback", true);
     process.stdout.write("C14 restored tour, dated Crisis recovery and rollback status verified in Chromium\n");
   }
+  if (milestone === "C15" || milestone === "C16") {
+    const prefix = milestone.toLowerCase();
+    await send("Page.navigate", { url: `${appUrl}/bond/INE900AE0704?tour=3` });
+    await visible("Check a rich quote");
+    await click("Check a rich quote");
+    await visible("bp rich");
+    await press("Escape", "Escape", 27);
+    await waitFor(() => evaluate("!document.querySelector('.guided-popover')"), "quote tour dismissed");
+    await waitFor(() => evaluate(`document.querySelectorAll(".bond-price .range-lens__quote--rich").length === 1
+      && document.querySelectorAll(".fan-lens .range-lens__opening").length > 1
+      && Boolean(document.querySelector(".history-lens-date select"))`), "hero, fan and trade lenses");
+    assert.equal(await evaluate("document.querySelectorAll('.range-lens__quote').length"), 1);
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.range-lens__opening')).animationName"), "none");
+    await send("Emulation.setEmulatedMedia", { features: [] });
+    await auditAccessibility("Bond RangeLens");
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await evaluate("window.scrollTo(0, 0)");
+    await waitFor(() => evaluate(`(() => {
+      const rows = [...document.querySelectorAll(".fan-lens")];
+      return rows.length === 4 && rows[3].getBoundingClientRect().bottom <= document.querySelector(".statusbar").getBoundingClientRect().top;
+    })()`), "four horizon lenses fit above the status bar at 1366×768");
+    await capture(`${prefix}-bond`);
+    await evaluate(`(() => {
+      const select = document.querySelector(".history-lens-date select");
+      select.value = "2019-05-13";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    })()`);
+    await waitFor(() => evaluate(`document.querySelector('svg[aria-label^="Historical spread interval on 13 May 2019"]')
+      ?.getAttribute("aria-label").endsWith("1 caught, 0 missed")`), "only the eligible print enters the matched lens");
+    await visible("Hollow diamonds on the timeline are ineligible prints and are excluded from coverage.");
+    await capture(`${prefix}-bond-history`, false, ".bond-detail-row");
+
+    if (milestone === "C15") {
+      await click("Live config");
+      await visible("Current promise");
+      await click("95% coverage");
+      await visible("This bond’s range");
+      await waitFor(() => evaluate("document.querySelectorAll('.config-range-lenses .range-lens__opening').length === 2"), "config comparison");
+      await auditAccessibility("Bond range comparison");
+      await capture("c15-bond-config");
+    }
+
+    await send("Page.navigate", { url: `${appUrl}/batch` });
+    await visible("Value a portfolio of bonds");
+    await click("Load sample portfolio");
+    await visible("Value 12 bonds");
+    await click("Value 12 bonds");
+    await visible("Your portfolio is worth");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.batch-isin'))"), "valued portfolio issuer");
+    assert.equal(await evaluate("document.querySelectorAll('.batch-table .range-lens--inline').length"), 12);
+    await auditAccessibility("Batch RangeLens");
+    assert.match(await evaluate(`document.querySelector('svg[aria-label^="Portfolio value range"]').getAttribute("aria-label")`), /Cr to ₹.* Cr/);
+    await capture(`${prefix}-batch`);
+  }
+  if (milestone === "C16") {
+    process.stdout.write("C16 eligible history, desktop fan fit and Batch crore range verified in Chromium\n");
+  }
+  if (milestone === "C15") {
+
+    await send("Page.navigate", { url: `${appUrl}/crisis` });
+    await visible("Within 2 pp of");
+    const replayLenses = () => evaluate(`[...document.querySelectorAll(".crisis-side .range-lens__opening")].map(path => path.getAttribute("d"))`);
+    const before = await replayLenses();
+    assert.equal(before.length, 2);
+    await click("Jump to shock");
+    await auditReplayFrameRate();
+    const shockReplay = await send("Runtime.evaluate", {
+      expression: "fetch('/v1/crisis/replay').then(response => response.json())", awaitPromise: true, returnByValue: true,
+    });
+    const { series, shock_date: shockDate } = shockReplay.result.value;
+    const shock = series.findIndex((frame) => frame.date >= shockDate);
+    const peak = series.slice(shock, shock + 40).reduce((index, frame, offset) =>
+      frame.tracker_width_bp > series[index].tracker_width_bp ? shock + offset : index, shock);
+    await evaluate(`(() => {
+      const slider = document.querySelector('[aria-label="Replay position"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, ${peak});
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await waitFor(async () => JSON.stringify(await replayLenses()) !== JSON.stringify(before), "crisis widths change at the shock");
+    await capture("c15-crisis-shock");
+    await evaluate("document.querySelector('[aria-label=\"Replay position\"]').focus()");
+    await press("End", "End", 35);
+    await waitFor(async () => JSON.stringify(await replayLenses()) !== JSON.stringify(before), "crisis widths follow the scrubber");
+    await visible("Drishti returned to within 2 pp");
+    await auditAccessibility("Crisis RangeLens");
+    await capture("c15-crisis");
+    process.stdout.write("C15 RangeLens screenshots, live quote, history, preview, Batch and Crisis verified\n");
+  }
   if (milestone === "C9") {
     await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });
     await visible("Guided demo · 7 of 9");
@@ -626,7 +715,7 @@ try {
     await step(3);
     await click("Check a rich quote");
     await visible("bp rich");
-    assert.equal(await evaluate("Boolean(document.querySelector('.interval-strip__marker--right'))"), true);
+    assert.equal(await evaluate("Boolean(document.querySelector('.bond-price .range-lens__quote--rich'))"), true);
     if (milestone === "C8") await capture("c8-tour-rich");
     await click("Next");
     await step(4);
