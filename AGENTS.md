@@ -149,7 +149,7 @@ If you are ahead, do not invent features. Improve tests and a11y.
 - Minimal code: no speculative abstractions, no placeholder components, no commented-out code, no redundant comments. Complete means loading / error / empty states and input validation are handled.
 - **Enforced by tooling (set up at C0, no new dependencies):** `tsconfig` has `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`; ESLint errors on `no-console`, `@typescript-eslint/no-explicit-any` and `@typescript-eslint/no-unused-vars`. Before each tag, delete any component, hook or file nothing imports.
 - UI quality bar for every milestone: each page touched has loading / error / empty states, matches its mockup, and has a 1366×768 screenshot in `.codex/screenshots/` for the owner to review. Crisis Replay must hold 60 fps.
-- Use Conventional Commits (`feat(web): …`, `fix(web): …`, `test(web): …`). AI attribution trailers are allowed.
+- Use Conventional Commits (`feat(web): …`, `fix(web): …`, `test(web): …`). No AI attribution: never add a `Co-Authored-By` trailer or any other AI co-author or "Generated with" line to a commit, tag or PR.
 - Never use `// @ts-ignore`, `eslint-disable` or `any` to silence something you don't understand. Stop and ask instead.
 
 ## 7. Reporting

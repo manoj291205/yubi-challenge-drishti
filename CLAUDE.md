@@ -13,7 +13,7 @@ Hard deadline: **Sunday 6 Dec 2026, 17:00 IST**. Any commit after it disqualifie
 ### 0.1 Git
 1. Before the first commit in any session, run `git config user.name` and `git config user.email`. If either is empty, stop: `BLOCKED — needs owner: git identity not set`. Never set it yourself.
 2. Use Conventional Commits (`feat(pricing): …`, `test(conformal): …`, `fix(api): …`, `docs: …`, `chore: …`), in small logical commits.
-3. AI attribution trailers are **allowed**. AI use is disclosed in SUBMISSION §8, and this file and `AGENTS.md` are committed on purpose as evidence of the workflow. Do not invent attribution for work you did not do.
+3. **No AI attribution anywhere.** Never add `Co-Authored-By: Claude …` or any AI co-author trailer, "Generated with" line or AI author identity to commits, tags or PRs (owner rule, 5 Dec 2026). AI use is disclosed only in prose: SUBMISSION §8, and this file and `AGENTS.md`, committed on purpose as evidence of the workflow.
 4. Never commit secrets, `.env*` (except `.env.example`), `artifacts/`, `data/generated/`, `.venv/`, `node_modules/`, `src/web/dist/`, or `.claude/settings.local.json`.
    - **The project needs no secrets:** no API keys, no external database (DuckDB runs in-process on local files), no paid services. If a task ever seems to need one, stop and ask the owner.
    - **`.env.example` is committed.** It lists every environment variable the app reads (`DATA_DIR`, `CONFIG_FILE`, `YUBI__section__key` overrides such as `YUBI__logging__level`, `PORT`), with safe defaults and a one-line comment each. A real `.env` is optional, local only and gitignored.
