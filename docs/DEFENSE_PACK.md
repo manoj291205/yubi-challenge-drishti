@@ -18,7 +18,7 @@ Rarely traded Indian corporate bonds have a last trade that is days or weeks old
 
 Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it live" (`make adversary`, I17), "is this quote fair?" (quote checker, I21), "new issuer" (cell mean, I14 and I20), "feed a live trade" (`POST /v1/trades`), "run on our data" (`DATA_DIR=...`, I16).
 
-## 11 likely questions
+## 12 likely questions
 
 1. **Why is the interval valid?**
    Split-conformal CQR gives finite-sample coverage of at least 1 - alpha under exchangeability for any regressor (Romano, Patterson and Candes), and per Mondrian cell (Angelopoulos and Bates). We calibrate each tail at alpha/2 with the order statistic k = ceil((n+1)(1 - alpha/2)). Under drift the quantile tracker keeps the long-run miss rate within (B + eta)/(eta T) of alpha/2 for any sequence (tested on adversarial sequences, I12). The backtest is the empirical check: Kupiec p = 0.61, Christoffersen independence p = 0.99 and conditional coverage p = 0.88, so neither the miss rate nor miss clustering is rejected.
@@ -53,10 +53,15 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 11. **How does a live config change stay safe under concurrent requests?**
     The state is an immutable snapshot. Readers use the current reference without a lock. A write (config apply, trade ingest) takes one lock, builds a new snapshot and swaps the reference. Every response carries the config hash. Rollback restores the exact previous hash (I18). Concurrent ingests equal the sequential result and duplicates are idempotent (I17). Under the load benchmark (8 readers plus the adversary) there were zero errors; throughput was 6.6 requests per second at p99 1.4 s, which is the cost of rebuilding state on writes.
 
+12. **Why are most bonds Challenge?**
+    Because the band is honest. On 31 Dec 2019 at α 0.1, the 1,401 outstanding bonds split 16 Auto (1.1%), 196 Review (14.0%) and 1,189 Challenge (84.9%). Every Challenge bond is there for one reason: its price range is wider than `tiers.challenge_bp` (75 bp of price). A calibrated 90% band averages 142 bp of spread, which on a bond with a few years of duration is far above 75 bp of price (INE901NE0703: ±305 bp). Most of the universe has not traded for weeks, so a desk should check it. The thresholds are hot settings, not part of the model. Previewed live: `tiers.challenge_bp` 150 gives 16 / 390 / 995; 300 with `tiers.auto_bp` 50 gives 43 / 654 / 704; α 0.2 narrows the band to 101 bp and gives 23 / 276 / 1,102. Coverage is unchanged by the tier settings. Lowering the bar to make the tiers look better would hide risk; it is the risk team's call.
+
 ## Numbers to have in your head
 
 | What | Value |
 |---|---|
+| Universe | 1,877 bonds in the sample data; 1,401 outstanding on 31 Dec 2019 (Home's "of 1,401 bonds") |
+| Tiers at α 0.1, 31 Dec 2019 | Auto 16, Review 196, Challenge 1,189 |
 | Coverage at 90% (tracker band) | 0.902 on 4,614 trades, CI 0.893 to 0.911 |
 | Reliability at 80 / 90 / 95% | 0.797 / 0.902 / 0.948 |
 | Mean width | 142 bp (about 4.1 per 100 face) |
