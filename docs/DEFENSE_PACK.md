@@ -4,7 +4,7 @@ Numbers are from the committed sample run (`docs/BENCHMARKS.md`, `artifacts/*.js
 
 ## One-minute story
 
-Rarely traded Indian corporate bonds have a last trade that is days or weeks old, so today's price is a matrix lookup with no error bar. Drishti prices the bond from its last trade and the market's move since, predicts the residual with a quantile model, and wraps the band in conformal calibration per rating and staleness cell. The band is judged against the next real trade: 90.2% coverage at the 90% setting on 4,614 out-of-sample trades (95% CI 89.3 to 91.0), a median error of 28.0 bp against 28.7 (last trade), 46.4 (matrix roll) and 48.0 (AMFI-style waterfall). When a shock arrives the online tracker keeps the floor higher than the static band: minimum rolling coverage 0.76 against 0.60.
+Rarely traded Indian corporate bonds have a last trade that is days or weeks old, so today's price is a matrix lookup with no error bar. Drishti prices the bond from its last trade and the market's move since, predicts the residual with a quantile model, and wraps the band in conformal calibration per rating and staleness cell. The band is judged against the next real trade: 90.2% coverage at the 90% setting on 4,614 out-of-sample trades (95% CI 89.3 to 91.1), a median error of 28.1 bp against 28.7 (last trade), 46.4 (matrix roll) and 48.0 (AMFI-style waterfall). When a shock arrives the online tracker keeps the floor higher than the static band: minimum rolling coverage 0.74 against 0.58.
 
 ## Live constraint changes (rehearse each on the frozen commit)
 
@@ -21,7 +21,7 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 ## 11 likely questions
 
 1. **Why is the interval valid?**
-   Split-conformal CQR gives finite-sample coverage of at least 1 - alpha under exchangeability for any regressor (Romano, Patterson and Candes), and per Mondrian cell (Angelopoulos and Bates). We calibrate each tail at alpha/2 with the order statistic k = ceil((n+1)(1 - alpha/2)). Under drift the quantile tracker keeps the long-run miss rate within (B + eta)/(eta T) of alpha/2 for any sequence (tested on adversarial sequences, I12). The backtest is the empirical check: Kupiec p = 0.68, Christoffersen independence p = 0.27 and conditional coverage p = 0.50, so neither the miss rate nor miss clustering is rejected.
+   Split-conformal CQR gives finite-sample coverage of at least 1 - alpha under exchangeability for any regressor (Romano, Patterson and Candes), and per Mondrian cell (Angelopoulos and Bates). We calibrate each tail at alpha/2 with the order statistic k = ceil((n+1)(1 - alpha/2)). Under drift the quantile tracker keeps the long-run miss rate within (B + eta)/(eta T) of alpha/2 for any sequence (tested on adversarial sequences, I12). The backtest is the empirical check: Kupiec p = 0.61, Christoffersen independence p = 0.99 and conditional coverage p = 0.88, so neither the miss rate nor miss clustering is rejected.
 
 2. **The data is synthetic. Isn't coverage circular?**
    It is the main limitation and we say so. Three things keep it from being a tautology: the generator uses a Svensson hump, per-ISIN noise, Ornstein-Uhlenbeck spreads with a sector factor and INGARCH arrivals while the fitter is plain Nelson-Siegel plus LightGBM; the walk-forward test only uses information before each date; and an out-of-sample test reruns the whole pipeline on another seed, a smaller universe and a different, milder shock, asserting coverage and the median advantage without retuning. Real NSE/BSE trade reports and the FBIL curve are the next step; the pipeline takes them through the same data contract.
@@ -36,13 +36,13 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
    One row per bond-day, strict `<` ASOF join, ratings joined on publication time, an embargo between train, calibration and test, a `merge_asof` oracle, a shuffle-invariance test and a perturb-the-future test (I5). A global running total once let other keys change past features; that bug is logged (A-12).
 
 6. **Why a quantile tracker instead of ACI?**
-   ACI adapts alpha and can return infinite intervals. The tracker adapts the threshold itself, keeps the same long-run guarantee and its recovery time is computable. Be honest about recovery: the tracker's quantile took 178 observed trades to reach the post-shock level at 90% (lower bound 11, every trade a miss) while the static band's rolling coverage came back on its own after 94. The tracker's value is the higher floor during the shock (0.76 against 0.60) and the proven long-run rate.
+   ACI adapts alpha and can return infinite intervals. The tracker adapts the threshold itself, keeps the same long-run guarantee and its recovery time is computable. Be honest about recovery: the tracker's quantile took 148 observed trades to reach the post-shock level at 90% (lower bound 11, every trade a miss) while the static band's rolling coverage came back on its own after 94. The tracker's value is the higher floor during the shock (0.74 against 0.58) and the proven long-run rate.
 
 7. **What happens to a bond with almost no data?**
    It uses the cell index as its anchor, sits in a long-staleness cell and gets a wider band. If the merged cell still has fewer than 20 scores for the requested alpha: `insufficient_evidence`, no band, tier Challenge, never a fabricated interval (I15). A new issuer gets the cell mean exactly.
 
 8. **How do you know you beat the AMFI waterfall?**
-   Diebold-Mariano on absolute errors with a Newey-West variance (lag 5), against each baseline separately: versus B2 (simplified AMFI waterfall) statistic -13.1, p < 0.0001; versus B1 (matrix roll) -13.2, p < 0.0001; versus B0 (last trade carried forward) -2.57, p = 0.010. B0 is the hard one: the margin is 28.0 against 28.7 bp MAE, significant but small. The larger gain is that B0 has no error bar.
+   Diebold-Mariano on absolute errors with a Newey-West variance (lag 5), against each baseline separately: versus B2 (simplified AMFI waterfall) statistic -13.1, p < 0.0001; versus B1 (matrix roll) -13.2, p < 0.0001; versus B0 (last trade carried forward) -2.45, p = 0.014. B0 is the hard one: the margin is 28.1 against 28.7 bp MAE, significant but small. The larger gain is that B0 has no error bar.
 
 9. **"You used lookup tables."**
    The model has none; it learns from trades. Two tables are config inputs: the AMFI outlier band for the baseline we beat, and the generator's rating-transition matrix. The rating order is an ordinal encoding. Neither is a price table, and the out-of-sample run changes seed and scenario without retuning.
@@ -57,11 +57,11 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 
 | What | Value |
 |---|---|
-| Coverage at 90% (tracker band) | 0.902 on 4,614 trades, CI 0.893 to 0.910 |
+| Coverage at 90% (tracker band) | 0.902 on 4,614 trades, CI 0.893 to 0.911 |
 | Reliability at 80 / 90 / 95% | 0.797 / 0.902 / 0.948 |
 | Mean width | 142 bp (about 4.1 per 100 face) |
-| Median MAE (bp): model, B0, B1, B2 | 28.0, 28.7, 46.4, 48.0 |
-| Crisis minimum rolling coverage: static, tracker | 0.60, 0.76 |
+| Median MAE (bp): model, B0, B1, B2 | 28.1, 28.7, 46.4, 48.0 |
+| Crisis minimum rolling coverage: static, tracker | 0.58, 0.74 |
 | Single valuation latency (idle machine, test client) | p50 123 ms, p95 171 ms, p99 195 ms (CI 155 to 234) |
 | Alpha switch | apply 783 ms, preview 737 ms |
 | Batch valuation | 1,494 bonds/s |

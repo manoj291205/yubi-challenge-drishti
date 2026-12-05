@@ -14,7 +14,7 @@ In the panel: open it over any page, pick a preset or type a key, press Preview 
 
 - Key: `conformal.alpha` 0.10 → 0.05. Class: hot.
 - Do: panel preset "95%" → Preview → Apply, while the Calibration Lab or a bond is on screen.
-- Expect: bands widen and contain the 90% band (nesting, I9). Calibration shows the 95% reliability point: 0.948 empirical on 4,614 trades (CI 0.942 to 0.955).
+- Expect: bands widen and contain the 90% band (nesting, I9). Calibration shows the 95% reliability point: 0.948 empirical on 4,614 trades (CI 0.941 to 0.954).
 - Say: no retrain; the conformal scores are sorted once and alpha only changes which order statistic is read. Apply measured 783 ms (CI 536 to 1,030), preview 737 ms.
 - Test: `test_engine.py` (alpha switch under a second, no retrain), I9, `test_api_live.py`.
 - Trap: alpha too small for the number of scores in a cell returns `insufficient_evidence` for that cell (no band), and alpha with no band anywhere returns 422. That is correct behaviour, not a failure.
@@ -32,8 +32,8 @@ In the panel: open it over any page, pick a preset or type a key, press Preview 
 - Do:
   `make run YUBI__data__source=synthetic YUBI__scenarios__ilfs__nbfc_mult=3.0 YUBI__scenarios__ilfs__ramp_days=20`
   (the committed sample is a fixed file, so the generator must be switched on). Open Crisis Replay.
-- Expect: the split-conformal band dips deeper; the tracker still beats it. Baseline numbers on the sample for comparison: minimum rolling coverage 0.60 static, 0.76 tracker.
-- Say honestly: the tracker's quantile takes 178 trades to reach the new level at 90%, against 94 for the static band's rolling coverage to recover by itself and a lower bound of 11. What the tracker buys is the higher floor during the shock and a proven long-run miss rate, not the fastest recovery. If asked to "recover faster": raise `conformal.tracker.eta_factor` (change 5).
+- Expect: the split-conformal band dips deeper; the tracker still beats it. Baseline numbers on the sample for comparison: minimum rolling coverage 0.58 static, 0.74 tracker.
+- Say honestly: the tracker's quantile takes 148 trades to reach the new level at 90%, against 94 for the static band's rolling coverage to recover by itself and a lower bound of 10. What the tracker buys is the higher floor during the shock and a proven long-run miss rate, not the fastest recovery. If asked to "recover faster": raise `conformal.tracker.eta_factor` (change 5).
 - Test: `test_crisis.py`, I12, `test_oos.py` (a different shock date, size and multiplier, nothing retuned).
 
 ## 4. "Lower the lot size to 2 crore"

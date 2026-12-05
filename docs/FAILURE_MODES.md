@@ -20,8 +20,8 @@ What the system does when something is wrong, what it cannot do, and which test 
 | After merging there are still too few scores for the requested alpha | `insufficient_evidence`: no band, tier Challenge, never a fabricated interval. Batch NAV excludes the bond and lists it | I15 |
 | Alpha so small that no row has a band | 422 `InvalidChange` instead of a crash | A-15 |
 | Quantile predictions cross | Sorted per row; the pre-sort crossing rate is logged | I6 |
-| A shock moves spreads faster than the calibration window | The static band under-covers. On the IL&FS replay its minimum rolling coverage (50 trades) is 0.60 against the 0.90 target; the tracker's is 0.76 | `crisis.py`, BENCHMARKS |
-| After the shock the tracker is slower than it looks | The tracker's quantile took 178 observed trades to reach the post-shock level at 90%, against a lower bound of 11 (every trade a miss) and 94 for the static band's rolling coverage to come back by itself. The tracker bounds long-run miss rate; it does not promise the fastest recovery | I12, BENCHMARKS |
+| A shock moves spreads faster than the calibration window | The static band under-covers. On the IL&FS replay its minimum rolling coverage (50 trades) is 0.58 against the 0.90 target; the tracker's is 0.74 | `crisis.py`, BENCHMARKS |
+| After the shock the tracker is slower than it looks | The tracker's quantile took 148 observed trades to reach the post-shock level at 90%, against a lower bound of 10 (every trade a miss) and 94 for the static band's rolling coverage to come back by itself. The tracker bounds long-run miss rate; it does not promise the fastest recovery | I12, BENCHMARKS |
 | Coverage in the longest-stale cells | The static band is under-covered in 11 cells and unions (mostly the 60-day-plus staleness cells). The shipped band, with the tracker, has none significantly under-covered | I11, BENCHMARKS |
 
 ## Live feed and config

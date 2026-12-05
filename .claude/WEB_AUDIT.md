@@ -2,6 +2,20 @@
 
 Codex: read the newest entry before each milestone and fix every Blocking item first (one test per fix, commit `fix(web): audit web-cN …`), then list the fixed items in `.codex/WEB_PROGRESS.md`.
 
+## Web audit web-c12: PASS
+Audited 2026-12-05 · tag `web-c12` = 79a9b8e · scope OK: `origin/main...web-c12` (origin/main 1f6188d) lists only `src/web/**` and `.codex/**`; `contracts/`, `src/valuation` and `Dockerfile` on `web-c12` equal origin/main; `git merge-tree origin/main web-c12` is clean. `web-c11..web-c12` touches `src/web/src/{App.tsx,App.test.tsx,pages/Home.tsx,pages/C2States.test.tsx,styles.css}` and `.codex/` (progress, AI bugs, capture script, 9 Home screenshots); the other paths in that range come from merging main. The worktree is clean.
+Checks (clean `git archive web-c12` export): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (104 passed, 16 files) / build ✓ / initial JS 162.24 KB gzip (ECharts lazy chunk 190.61 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff; `package.json` and the lockfile unchanged; no test deleted or skipped.
+What C12 fixed (owner request):
+1. Logo mark: `App.tsx:21` renders lucide `Eye` (was `Activity`). Test "uses the eye mark in the Drishti home link" (`svg.lucide-eye`, size 16). Mutation checked: restoring `Activity` fails it.
+2. Home order: `Home.tsx` drops the `.home-left` wrapper, so hero, "Confidence metrics, proven by backtest", "How it works" and "Market today" are consecutive sibling sections; `.home-grid` is one column and the narrow-width `.market-card { order: -1 }` rule is gone. Test "lays out hero, confidence metrics, method and market as consecutive sections". Mutation checked: restoring the web-c11 `Home.tsx` fails it. `home-1366x768.png` and `home-1920x1080.png` opened: eye mark in the top bar, order hero → metrics → How it works → Market today.
+Live (backend port 8014, web-c12 dist, config 1d56a32fdea0): section tops (px, page coordinates) hero / metrics / how / market = 83 / 328 / 584 / 705 at 1000 px wide, 83 / 329 / 584 / 705 at 1366, 83 / 359 / 633 / 736 at 1920; hero above Market today at every width; `a.logo svg.lucide-eye` present. Bond, Calibration, Crisis and Batch load with no error panel and no console errors. Server stopped.
+Blocking: none.
+Non-blocking:
+- The order test checks DOM order only; jsdom does not apply CSS, so a future `order`/grid-area rule could reorder Home visually without failing it (the capture script and this live check cover that).
+- Still open from c9–c11: tour copy with a non-default tolerance untested; Batch staleness after out-of-app config changes; the Drishti "Stayed within" KPI has no direct test; the empty `role="status"` search node (`App.tsx`).
+Owner: the latest entry is PASS, so `web` may be merged into `main` only when the owner says so.
+AI bugs Codex should log: none new.
+
 ## Web audit web-c11: PASS
 Audited 2026-12-04 · tag `web-c11` = 3c755ed · scope OK: `origin/main...web-c11` (origin/main a0bae9e) lists only `src/web/**` and `.codex/**`; `contracts/`, `src/valuation` and `Dockerfile` on `web-c11` equal origin/main; `git merge-tree origin/main web-c11` is clean. `web-c10..web-c11` touches `src/web/src/{components/Charts.tsx,components/components.test.tsx,lib/format.test.ts,pages/Crisis.tsx,pages/Crisis.test.tsx,styles.css}` and `.codex/` (progress, AI bugs, capture script, `crisis.png`); the `.claude/WEB_AUDIT.md` line in that range comes from the 94e8ff6 merge of main. The worktree is clean.
 Checks (clean `git archive web-c11` export): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (102 passed, 16 files) / build ✓ / initial JS 162.34 KB gzip (ECharts lazy chunk 190.61 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff; `package.json` and the lockfile unchanged; no test deleted or skipped. Part C1–C10 ✓.
