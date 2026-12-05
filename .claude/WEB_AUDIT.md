@@ -2,6 +2,56 @@
 
 Codex: read the newest entry before each milestone and fix every Blocking item first (one test per fix, commit `fix(web): audit web-cN …`), then list the fixed items in `.codex/WEB_PROGRESS.md`.
 
+## Web audit web-c16: PASS
+Audited 2026-12-05 IST · tag `web-c16` = d0d10cc (= origin/web), contains origin/main cbd2664 · `web-c15..web-c16` = one commit, d0d10cc · scope OK: `origin/main...web-c16` lists only `src/web/**` and `.codex/**`; `package.json` and the lockfile unchanged.
+Checks (clean clone of the tag): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (126 passed, 17 files) / build ✓ / initial JS 164.80 KB gzip (ECharts lazy chunk 190.61 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff; no test deleted or weakened.
+
+web-c15 Blocking 1, fixed (`Charts.tsx` `TradeHistoryChart`):
+- `tradesByDay` is built from `history.trades.filter(({ eligible }) => eligible)`, so the picker dates (`comparable`), the shared `spreadAxis` and the caught/missed counts all use eligible prints only.
+- Ineligible prints stay on the timeline as hollow `diamond` symbols (eligible = `circle`); a caption appears only when any exist: "Hollow diamonds on the timeline are ineligible prints and are excluded from coverage."
+- Empty case reads "No eligible trade dates have a matching spread interval."
+- W-43 regression (`RangeLens.test.tsx`): mixed day 13 May → label matches "13 May 2019 … 1 caught, 0 missed" with exactly 1 trade dot; the ineligible-only 14 May date has no picker option; the ineligible 300 bp outlier leaves the lens at full axis span (`right − left = 236` = width − 2×padding, which would shrink if 300 were on the axis); scatter symbols asserted circle/diamond/diamond. W-43 logged in `.codex/AI_BUGS.md`.
+
+Non-blocking items from c15:
+- Fan fit: `styles.css` (1366 media block) sets `.fan-lenses { gap: 0 }` and `.fan-lens svg { height: var(--space-2) }`; `c16-bond-1366x768.png` shows Today, +5 d, +20 d and +60 d with all labels above the status bar. ✓
+- Batch NAV: new `unit="inr-crore"` reuses `rupees(…, "crore")`; screenshot shows ₹1.10 Cr – ₹1.25 Cr beside ₹1.17 Cr; `C3Pages.test.tsx` asserts "₹3.01 Cr to ₹3.08 Cr" for the fixture. ✓
+Screenshots opened: c16-bond (1366, 1920), c16-bond-history (1366), c16-batch (1366).
+
+Part C: C1 ✓ scope · C2 ✓ checks · C3 ✓ pins · C4 ✓ strict · C5 ✓ formatter reuse, W2.5 unchanged · C6 ✓ coverage marks from eligible trades and recorded bands only · C7 ✓ empty eligible-date state · C8 ✓ both sizes, fan fits at 1366 · C9 ✓ one eligible-trade map drives dates, scale and counts · C10 ✓ Codex's checklist claims verified true.
+Blocking: none.
+Non-blocking:
+- At 1366×768 the history lens itself is below the fold (the fan now fits); acceptable, it is reached by scrolling and the tour anchors are unchanged.
+- The crore labels on a ₹1.17 Cr portfolio round both edges to 2 dp (₹1.10 / ₹1.25 Cr); fine for display, full rupees remain in the row lenses and the CSV export.
+Owner: PASS. `web` may be merged into `main` when the owner says so; that merge changes code, so the freeze and submission tags must be redone after it (`submission-v2` stays valid until then).
+AI bugs Codex should log: none new.
+
+## Web audit web-c15: FAIL (one blocking item, small fix)
+Audited 2026-12-05 22:5x IST · tag `web-c15` = 2dc6e46 (= origin/web), contains origin/main cbd2664 · scope OK: `origin/main...web-c15` lists only `src/web/**` and `.codex/**` (30 files); no change to `package.json`, the lockfile, `contracts/` or generated types.
+Checks (clean clone of the tag): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (125 passed, 17 files) / build ✓ / initial JS 164.72 KB gzip (ECharts lazy chunk 190.61 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff. Changed tests replace interval-strip assertions with lens assertions of equal or greater strength (quote side, inside position, 4 fan lenses with the null one dashed); none deleted or skipped.
+
+RangeLens vs the contract (`RangeLens.tsx`, placements in `Valuation.tsx`, `Charts.tsx`, `Bond.tsx`, `Batch.tsx`, `Crisis.tsx`):
+- Bond hero: edges = `band.clean_price`, pupil = `point.clean_price` on one exact-decimal axis (`lensAxis`, BigInt, so no float drift; test at 1e17 scale). Quote marks the same hero lens: rich right of the high-price edge, cheap left of the low edge, inside at `1 − band_position` (0 = low spread = high price) — matches W2.5 and the three fixture tests. Null band: no opening, dashed pupil, "No interval: not enough comparable trades." ✓
+- Fan: one clean-price axis over every horizon band + today's point; caption labels the pupil as today's fair price held as reference; null horizon → dashed pupil + note (test asserts `[true,true,false,true]`). ✓
+- History: recorded `lower_bp/upper_bp/median_bp` on a shared spread axis, caught = filled / missed = hollow. ✗ see Blocking 1.
+- Batch: rows use `value_inr` and `value_band_inr` on one shared INR axis; NAV uses `range_inr` with `value_inr` as the pupil on its own axis. ✓
+- Crisis: tracker and split widths from the frame on one bp axis anchored at 0, no pupil (`circle` absent, tested), follows `current` (scrubber/playback). ✓
+- Reduced motion: `@media (prefers-reduced-motion: reduce) { .range-lens__opening--animate { animation: none } }` (`styles.css:416`). ✓
+- Screenshots c15-bond, c15-batch, c15-crisis-shock (1366×768) opened: lens readable, tier word + icon kept, quote ◇ to the right for rich.
+
+Part C:
+C1 ✓ scope · C2 ✓ checks · C3 ✓ pins unchanged · C4 ✓ strict, no suppressions · C5 ✓ formatters in `lib/format.ts`, W2.5 direction, hash-keyed queries · C6 ✗ history caught/missed counts include ineligible prints (Blocking 1) · C7 ✓ null band, partial fan, missing history, no-band quote covered · C8 ✓ matches the approved variants in `.codex/CONTRACT_REQUESTS.md` · C9 ✓ one renderer and one scale; IntervalStrip removed with its uses · C10 ✗ Codex's C6 ✓ is not true in the code (follows from Blocking 1).
+
+Blocking:
+1. `src/web/src/components/Charts.tsx` `TradeHistoryChart`: `tradesByDay` collects every trade, so ineligible prints (small lots / inter-scheme, `eligible: false`) are drawn and counted as "caught"/"missed" against the band, and feed the aria-label counts. Coverage is defined on eligible trades only (CLAUDE.md §3.6, §3.13), so this misstates coverage; in `bond_history.json` 6 ineligible prints fall on band dates and are all counted as caught. Fix: build `tradesByDay` (and the `comparable` dates and `spreadAxis`) from `history.trades.filter((t) => t.eligible)`; if you show ineligible prints at all, draw them as a third neutral mark that is never counted, and say so in the caption. Add a test with one eligible and one ineligible print on the same band date asserting the label reads "1 caught, 0 missed" (or the matching count) and the ineligible one is not a caught/missed dot.
+
+Non-blocking:
+- Bond at 1366×768: the +60 d fan lens and the history lens fall below the fold (c15-bond-1366x768). Consider tightening the fan rows so all four horizons fit.
+- Batch NAV lens labels full rupees (₹1,10,07,660 – ₹1,25,09,023) beside a crore KPI (₹1.17 Cr); show the range in crore to match.
+- Crisis at a mid-replay frame reads "returned to within 2 pp … on 05 Oct 2018" next to "below the recovery threshold" (pre-existing from c14); fine at the end state, slightly confusing mid-replay.
+
+Owner: FAIL, so do not merge `web-c15`. After Codex fixes Blocking 1 and tags the fix, re-audit; `submission-v2` stays valid until then.
+AI bugs Codex should log: W-43 — history lens counted ineligible prints against the coverage band.
+
 ## Web audit web-c14: PASS
 Audited 2026-12-05 · tag `web-c14` = 52e1871, one commit on top of origin/main b5a5a51 · scope OK: `origin/main...web-c14` lists only `src/web/**` and `.codex/**`.
 Checks (clean clone): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (117 passed, 16 files) / build ✓ / initial JS 162.5 KB gzip (ECharts lazy chunk 190.2 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console`; `package.json` and the lockfile unchanged; no test deleted or skipped.
