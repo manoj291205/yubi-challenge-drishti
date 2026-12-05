@@ -1,5 +1,32 @@
 # Drishti frontend progress
 
+## Web C16 — Eligible historical coverage: DONE (pushed web, tag web-c16)
+
+Fixed the single blocking web-c15 audit finding. The history lens now derives its comparable dates, shared spread scale and caught/missed counts from eligible trades. Ineligible prints remain visible as neutral hollow diamonds on the timeline. The caption names their exclusion from coverage.
+
+The regression failed on web-c15 and now checks that a mixed day reads “1 caught, 0 missed”, the ineligible-only date is unavailable in the picker, and an ineligible outlier does not change the lens scale. It also checks the timeline symbols. The Batch NAV range uses crore like the NAV total. All four fan horizons fit above the status bar at 1366×768 on the live verification bond.
+
+### Checks
+
+`npm ci`, lint, typecheck, all 126 Vitest tests and production build passed. Initial JS is 164.80 KB gzip. Chromium and axe passed on Bond and Batch. Captured six `screenshots/c16-*.png` images covering Bond, the focused history and Batch at 1366×768 and 1920×1080.
+
+Contract requests: none. AI bug logged: W-43.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative diff is limited to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, typecheck, tests, build and browser QA passed. |
+| C3 Pins | ✓ | Package manifest and lockfile are unchanged. |
+| C4 Strictness | ✓ | TypeScript and ESLint passed without suppressions. |
+| C5 W/W2 | ✓ | History retains distinct eligible and ineligible timeline symbols. NAV formatting reuses `lib/format.ts`. |
+| C6 Contract | ✓ | Coverage marks and the comparison scale use only contract trades marked eligible and their recorded bands. |
+| C7 States | ✓ | No eligible matched date yields an empty lens message. Existing page state tests pass. |
+| C8 Design | ✓ | Both desktop sizes were reviewed. The four fan rows fit at 1366×768 and the NAV labels match the KPI’s units. |
+| C9 Maintainability | ✓ | One eligible-trade map drives dates, scale and counts. The existing lens renderer formats the NAV endpoints. |
+| C10 Reporting | ✓ | Audit evidence, scope, tests and screenshots are recorded here. |
+
+Audit fixes done: web-c15 Blocking 1 and the two requested presentation improvements. Next: await the web-c16 audit.
+
 ## Web C15 — RangeLens: DONE (pushed web, tag web-c15)
 
 Merged `origin/main` at `cbd2664`. The newest audit, web-c14, passed with no blockers. The owner approved the four contract-backed variants.

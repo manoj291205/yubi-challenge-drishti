@@ -535,6 +535,12 @@ button {
   .content .bond-detail-row .charts-row .chart {
     height: 138px;
   }
+  .fan-lenses {
+    gap: 0;
+  }
+  .fan-lens svg {
+    height: var(--space-2);
+  }
   .content .bond-detail-row .quote-card {
     padding-block: 12px;
   }

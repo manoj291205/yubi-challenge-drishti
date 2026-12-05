@@ -20,7 +20,7 @@ export function CurveMini({ curve, curve_prev }: Pick<Schema["MarketOverview"], 
 export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] }) {
   const [selectedDay, setSelectedDay] = useState("");
   const tradesByDay = new Map<string, number[]>();
-  for (const trade of history.trades) {
+  for (const trade of history.trades.filter(({ eligible }) => eligible)) {
     const day = trade.trade_ts.slice(0, 10);
     const spreads = tradesByDay.get(day) ?? [];
     spreads.push(trade.spread_bp);
@@ -39,20 +39,23 @@ export function TradeHistoryChart({ history }: { history: Schema["BondHistory"] 
           { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, data: history.bands.map((band) => [band.date, band.lower_bp]) },
           { type: "line", stack: "range", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: colors.band }, data: history.bands.map((band) => [band.date, band.upper_bp - band.lower_bp]) },
           { type: "line", symbol: "none", lineStyle: { color: colors.model }, data: history.bands.map((band) => [band.date, band.median_bp]) },
-          { type: "scatter", data: history.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp], itemStyle: {
-            color: index === history.trades.length - 1 ? colors.coral : trade.eligible ? colors.neutral : colors.panel,
+          { type: "scatter", data: history.trades.map((trade, index) => ({ value: [trade.trade_ts, trade.spread_bp],
+            symbol: trade.eligible ? "circle" : "diamond", itemStyle: {
+            color: trade.eligible ? (index === history.trades.length - 1 ? colors.coral : colors.neutral) : colors.panel,
             borderColor: colors.neutral, borderWidth: trade.eligible ? 0 : 1,
           } })) },
         ],
       }} />
+    {history.trades.some(({ eligible }) => !eligible) &&
+      <p className="caption">Hollow diamonds on the timeline are ineligible prints and are excluded from coverage.</p>}
     {active ? <>
       <label className="history-lens-date">Spread on <select value={active.date} onChange={(event) => setSelectedDay(event.target.value)}>
         {comparable.map(({ date: day }) => <option key={day} value={day}>{date(day)}</option>)}
       </select></label>
       <RangeLens label={`Historical spread interval on ${date(active.date)}`} band={[active.lower_bp, active.upper_bp]}
         point={active.median_bp} trades={tradesByDay.get(active.date)} unit="spread" tone="tracker" axis={spreadAxis} />
-      <p className="caption">Shared spread scale. Trade dots are filled inside the interval and hollow outside.</p>
-    </> : <p className="caption">No recorded trade dates have a matching spread interval.</p>}
+      <p className="caption">Shared spread scale. Eligible trade dots are filled inside the interval and hollow outside.</p>
+    </> : <p className="caption">No eligible trade dates have a matching spread interval.</p>}
   </> : <p>No recorded trade history for this bond.</p>;
 }
 

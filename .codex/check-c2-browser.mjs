@@ -580,7 +580,8 @@ try {
     await capture("c14-status-rollback", true);
     process.stdout.write("C14 restored tour, dated Crisis recovery and rollback status verified in Chromium\n");
   }
-  if (milestone === "C15") {
+  if (milestone === "C15" || milestone === "C16") {
+    const prefix = milestone.toLowerCase();
     await send("Page.navigate", { url: `${appUrl}/bond/INE900AE0704?tour=3` });
     await visible("Check a rich quote");
     await click("Check a rich quote");
@@ -595,23 +596,32 @@ try {
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.range-lens__opening')).animationName"), "none");
     await send("Emulation.setEmulatedMedia", { features: [] });
     await auditAccessibility("Bond RangeLens");
-    await capture("c15-bond");
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await evaluate("window.scrollTo(0, 0)");
+    await waitFor(() => evaluate(`(() => {
+      const rows = [...document.querySelectorAll(".fan-lens")];
+      return rows.length === 4 && rows[3].getBoundingClientRect().bottom <= document.querySelector(".statusbar").getBoundingClientRect().top;
+    })()`), "four horizon lenses fit above the status bar at 1366×768");
+    await capture(`${prefix}-bond`);
     await evaluate(`(() => {
       const select = document.querySelector(".history-lens-date select");
       select.value = "2019-05-13";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     })()`);
-    await waitFor(() => evaluate(`Boolean(document.querySelector(".range-lens__trade--caught"))
-      && Boolean(document.querySelector(".range-lens__trade--missed"))`), "matched history with caught and missed trades");
-    await capture("c15-bond-history", false, ".bond-detail-row");
+    await waitFor(() => evaluate(`document.querySelector('svg[aria-label^="Historical spread interval on 13 May 2019"]')
+      ?.getAttribute("aria-label").endsWith("1 caught, 0 missed")`), "only the eligible print enters the matched lens");
+    await visible("Hollow diamonds on the timeline are ineligible prints and are excluded from coverage.");
+    await capture(`${prefix}-bond-history`, false, ".bond-detail-row");
 
-    await click("Live config");
-    await visible("Current promise");
-    await click("95% coverage");
-    await visible("This bond’s range");
-    await waitFor(() => evaluate("document.querySelectorAll('.config-range-lenses .range-lens__opening').length === 2"), "config comparison");
-    await auditAccessibility("Bond range comparison");
-    await capture("c15-bond-config");
+    if (milestone === "C15") {
+      await click("Live config");
+      await visible("Current promise");
+      await click("95% coverage");
+      await visible("This bond’s range");
+      await waitFor(() => evaluate("document.querySelectorAll('.config-range-lenses .range-lens__opening').length === 2"), "config comparison");
+      await auditAccessibility("Bond range comparison");
+      await capture("c15-bond-config");
+    }
 
     await send("Page.navigate", { url: `${appUrl}/batch` });
     await visible("Value a portfolio of bonds");
@@ -622,7 +632,13 @@ try {
     await waitFor(() => evaluate("Boolean(document.querySelector('.batch-isin'))"), "valued portfolio issuer");
     assert.equal(await evaluate("document.querySelectorAll('.batch-table .range-lens--inline').length"), 12);
     await auditAccessibility("Batch RangeLens");
-    await capture("c15-batch");
+    assert.match(await evaluate(`document.querySelector('svg[aria-label^="Portfolio value range"]').getAttribute("aria-label")`), /Cr to ₹.* Cr/);
+    await capture(`${prefix}-batch`);
+  }
+  if (milestone === "C16") {
+    process.stdout.write("C16 eligible history, desktop fan fit and Batch crore range verified in Chromium\n");
+  }
+  if (milestone === "C15") {
 
     await send("Page.navigate", { url: `${appUrl}/crisis` });
     await visible("Within 2 pp of");

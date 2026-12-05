@@ -55,7 +55,7 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
     <section className="kpi-strip batch-kpis" aria-label="Portfolio totals" data-tour="batch-kpis">
       <div className="kpi"><h2 className="eyebrow">Portfolio value</h2><div className="num-xl"><Money value={nav.value_inr} unit="crore" /></div><p>Sum of valued holdings</p></div>
       <div className="kpi"><h2 className="eyebrow">Range if every bond hit its edge</h2>
-        <RangeLens label="Portfolio value range" band={nav.range_inr} point={nav.value_inr} unit="inr" />
+        <RangeLens label="Portfolio value range" band={nav.range_inr} point={nav.value_inr} unit="inr-crore" />
         <p>Range if every bond sat at its band edge. No coverage promise.</p></div>
       <div className="kpi"><h2 className="eyebrow">Needs a person</h2><div className="num-xl">{count(review + challenge)} of {count(nav.n_valued)}</div><p>{count(review)} to review · {count(challenge)} to challenge</p></div>
       <div className="kpi"><h2 className="eyebrow">Speed</h2><div className="num-xl">{seconds(portfolio.elapsed_ms / 1000)}</div><p>Server time for the whole portfolio</p></div>

@@ -45,7 +45,7 @@ type LensProps = {
   band: LensBand | null;
   point?: AxisValue;
   axis?: LensAxis;
-  unit?: "price" | "inr" | "spread" | "width";
+  unit?: "price" | "inr" | "inr-crore" | "spread" | "width";
   tone?: LensTone;
   size?: "hero" | "inline" | "mini";
   quote?: LensQuote;
@@ -70,7 +70,9 @@ export function RangeLens({
   const left = band ? x(band[0]) : undefined;
   const right = band ? x(band[1]) : undefined;
   const pupil = point === undefined ? undefined : x(point);
-  const format = (value: AxisValue) => unit === "inr" ? rupees(String(value)) : unit === "price" ? price(String(value)) : bp(Number(value));
+  const isRupees = unit === "inr" || unit === "inr-crore";
+  const format = (value: AxisValue) => isRupees ? rupees(String(value), unit === "inr-crore" ? "crore" : "full")
+    : unit === "price" ? price(String(value)) : bp(Number(value));
   const hasBand = left !== undefined && right !== undefined;
   const midpoint = hasBand ? (left + right) / 2 : width / 2;
   const centerPercent = midpoint / width * 100;
@@ -119,7 +121,7 @@ export function RangeLens({
     {band && unit !== "width" && <div className={`range-lens__prices${pricePositions ? " range-lens__prices--positioned" : ""}`} aria-hidden="true">
       {band.map((edge, index) => <code key={index}
         style={pricePositions ? { left: `${pricePositions[index]}%`, transform: `translateX(-${pricePositions[index]}%)` } : undefined}>
-        {unit === "inr" ? <><span className="range-lens__rupee">₹</span>{format(edge).slice(1)}</> : format(edge)}</code>)}
+        {isRupees ? <><span className="range-lens__rupee">₹</span>{format(edge).slice(1)}</> : format(edge)}</code>)}
     </div>}
     {band && unit === "width" && <div className="range-lens__prices" aria-hidden="true">
       <span>Width</span><code>{format(band[1])}</code>

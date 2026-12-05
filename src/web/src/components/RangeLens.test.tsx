@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { fixture } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
 import { lensAxis, RangeLens } from "./RangeLens";
-import { FanChart } from "./Charts";
+import { FanChart, TradeHistoryChart } from "./Charts";
 
+const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
+vi.mock("./chartRuntime", () => ({ init: () => ({ setOption, resize: vi.fn(), dispose: vi.fn() }) }));
 afterEach(cleanup);
 
 function edges(lens: Element) {
@@ -71,6 +73,39 @@ it("uses the interval edges to distinguish caught and missed historical trades",
   expect(caught).toBeLessThan(right);
   expect(missed[0]).toBeLessThan(left);
   expect(missed[1]).toBeGreaterThan(right);
+});
+
+it("counts only eligible prints and uses only their matched dates and spreads for the history lens", async () => {
+  const recorded = await fixture<Schema["BondHistory"]>("bond_history");
+  const trade = recorded.trades[0];
+  render(<TradeHistoryChart history={{
+    ...recorded,
+    bands: [
+      { date: "2019-05-13", lower_bp: 100, median_bp: 110, upper_bp: 120 },
+      { date: "2019-05-14", lower_bp: 200, median_bp: 210, upper_bp: 220 },
+    ],
+    trades: [
+      { ...trade, trade_ts: "2019-05-13T09:00:00+05:30", eligible: true, spread_bp: 105 },
+      { ...trade, trade_ts: "2019-05-13T10:00:00+05:30", eligible: false, spread_bp: 300 },
+      { ...trade, trade_ts: "2019-05-14T10:00:00+05:30", eligible: false, spread_bp: 210 },
+    ],
+  }} />);
+  const lens = screen.getByRole("img", { name: /13 May 2019.*1 caught, 0 missed/ });
+  const [left, right] = edges(lens);
+  expect(right - left).toBe(236);
+  expect(lens.querySelectorAll(".range-lens__trade")).toHaveLength(1);
+  expect(screen.queryByRole("option", { name: "14 May 2019" })).toBeNull();
+  expect(screen.getByText(/Hollow diamonds.*excluded from coverage/)).toBeTruthy();
+  await waitFor(() => expect(setOption).toHaveBeenCalledWith(expect.objectContaining({
+    series: expect.arrayContaining([expect.objectContaining({
+      type: "scatter",
+      data: [
+        expect.objectContaining({ symbol: "circle" }),
+        expect.objectContaining({ symbol: "diamond" }),
+        expect.objectContaining({ symbol: "diamond" }),
+      ],
+    })]),
+  }), expect.anything()));
 });
 
 it("represents reported replay widths on one basis-point scale without pupils", () => {

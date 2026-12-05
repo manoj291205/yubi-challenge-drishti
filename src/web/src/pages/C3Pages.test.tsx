@@ -146,6 +146,7 @@ describe("Batch Valuation", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Value 12 bonds" }));
     await screen.findByText(/Your portfolio is worth/);
     expect(screen.getByText(/range if every bond sat at its band edge/i)).toBeTruthy();
+    expect(screen.getByRole("img", { name: /Portfolio value range.*₹3\.01 Cr to ₹3\.08 Cr/ })).toBeTruthy();
     expect(screen.getByText("Unknown ISIN")).toBeTruthy();
     expect(screen.getByText("Excluded: not enough data")).toBeTruthy();
     expect(screen.getByText("Priced like a lower grade")).toBeTruthy();
