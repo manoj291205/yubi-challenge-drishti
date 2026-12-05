@@ -8,6 +8,7 @@ import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
 import { bp, count, date, decimal, pValue, pct, rollingCoverageFloor } from "../lib/format";
 import { useAppState } from "../state/store";
+import { isMissingCrisisReplay, noShock } from "./crisisReplayState";
 
 const method = [
   ["Last trade", "Start from the bond’s own last eligible trade."],
@@ -35,6 +36,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   const overview = market.data;
   const summary = calibration.data;
   const replay = crisis.data?.summary;
+  const missingReplay = isMissingCrisisReplay(crisis.error);
   const widest = overview?.spread_heatmap.reduce<NonNullable<typeof overview>["spread_heatmap"][number] | undefined>(
     (current, cell) => current === undefined || cell.spread_bp > current.spread_bp ? cell : current, undefined);
   const dmTests = summary?.tests.filter((test) => /^dm_vs_b[012]$/i.test(test.name)) ?? [];
@@ -64,8 +66,8 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
         <article className="proof"><FixturePanel title="Baseline comparison" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
           {summary && <><strong className="num-xl">{count(baselinesBeaten.length)} of {count(dmTests.length)}</strong><p>Baselines beaten in the Diebold–Mariano tests{amfiTest ? `, including AMFI (${pValue(amfiTest.p_value)}).` : "."}</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
         </FixturePanel></article>
-        <article className="proof proof--crisis"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
-          {replay && <>
+        <article className="proof proof--crisis"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={missingReplay ? null : crisis.error} retry={() => void crisis.refetch()}>
+          {missingReplay ? <p><strong>{noShock.title}</strong> {noShock.body}</p> : replay && <>
             <strong className="num-xl">{replay.recovery_trades_observed === null ? "No adaptation recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
             {replay.recovery_trades_observed !== null && <p>Trades for the tracker quantile to reach the post-shock level.</p>}
             <p>Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>

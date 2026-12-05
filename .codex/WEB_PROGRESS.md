@@ -1,5 +1,31 @@
 # Drishti frontend progress
 
+## Web C13 follow-up — Missing-shock empty state: DONE (pushed web, updated tag web-c13)
+
+Merged `origin/main` at `63f9c1e` into `web`. The newest published audit was web-c12 PASS with no blockers.
+
+- The Crisis page and Home’s Crisis recovery tile show neutral shock-date guidance without Retry when `/v1/crisis/replay` responds with HTTP 404 and code `not_found`. Other errors retain the alert and Retry.
+- Added one regression per page. The Home test also covers HTTP 500, a different 404 code and a network failure. Both regressions failed on the old rendering.
+
+Checks: `npm ci`, lint, typecheck, 112 Vitest tests and production build passed. Initial JS is 162.59 KB gzip. Chromium verified both empty states at 1366×768 and 1920×1080, axe passed, and both pages still offered Retry for a 500 response.
+
+Contract requests: none. AI bug logged: W-37.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative diff is limited to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, typecheck, tests, build and Chromium checks passed. |
+| C3 Pins | ✓ | Package manifest and lockfile are unchanged. |
+| C4 Strictness | ✓ | Existing strict rules passed without suppressions. |
+| C5 W/W2 | ✓ | Dashboard title, replay loading panels and generic error behavior remain covered. |
+| C6 Contract | ✓ | Uses the replay endpoint’s existing HTTP status and structured error code. |
+| C7 States | ✓ | Both empty states have regressions, and real errors continue to show Retry. |
+| C8 Design | ✓ | Crisis reuses the neutral empty panel and Home uses the proof tile’s existing typography. Both fit at the desktop targets. |
+| C9 Maintainability | ✓ | Both views share the response check and copy. |
+| C10 Reporting | ✓ | Scope, checks and behavior are recorded here. |
+
+Audit fixes done: no blockers in the newest published audit. Owner-requested follow-up complete.
+
 ## Web C13 — Data disclosure, crisis measures and Batch freshness: DONE (pushed web, tag web-c13)
 
 Fast-forwarded `web` to `origin/main` at `8e0b264`. The web-c12 audit passed with no blockers.

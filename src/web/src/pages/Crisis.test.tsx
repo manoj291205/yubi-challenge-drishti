@@ -54,6 +54,20 @@ afterEach(() => {
 });
 
 describe("Crisis Replay", () => {
+  it("shows a neutral empty state when the live replay returns a not_found 404", async () => {
+    const config = await fixture<Schema["ConfigView"]>("config");
+    updateMeta(config.meta);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => path === "/v1/config"
+      ? Response.json(config)
+      : Response.json({ code: "not_found", message: "The backtest does not span the shock scenario." }, { status: 404 })));
+    renderCrisis();
+    expect(await screen.findByRole("heading", { name: "No shock in this data." })).toBeTruthy();
+    expect(screen.getByText("The replay needs a shock date inside the backtest; set scenarios.ilfs.start_date to a date in your data.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("separates coverage recovery from the tracker quantile adaptation count", async () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();

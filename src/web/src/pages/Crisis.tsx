@@ -7,6 +7,7 @@ import { CoverageRace } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState } from "../components/Valuation";
 import { bp, count, date, decimal, pct, percentagePoints, rollingCoverageFloor } from "../lib/format";
+import { isMissingCrisisReplay, noShock } from "./crisisReplayState";
 
 const speeds = [1, 2, 4] as const;
 const frameMs = 85;
@@ -194,6 +195,10 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
 export function Crisis({ demo }: { demo?: string }) {
   const replay = useFixture<"CrisisReplay">("/crisis/replay", false);
   const recoveryTolerance = useCrisisRecoveryTolerance();
+  if (isMissingCrisisReplay(replay.error)) return <>
+    <header className="page-heading"><h1>Crisis Replay</h1></header>
+    <EmptyState {...noShock} />
+  </>;
   if (replay.data && !replay.error) {
     if (!replay.data.series.length) return <>
       <header className="page-heading"><h1>Crisis Replay</h1></header>

@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-37 · A missing shock showed a retryable error
+
+- Date: 5 Dec 2026 IST.
+- The owner flagged that the replay endpoint’s `404 not_found` went through the generic error panel on both Crisis and Home.
+- Both views now show neutral guidance for that response. The two regressions verify the guidance and absence of Retry. The Home regression also checks network and server failures and a 404 with a different code.
+
 ## W-36 · Home described the quantile trade count as recovery time
 
 - Date: 5 Dec 2026 IST.
