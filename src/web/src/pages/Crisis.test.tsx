@@ -113,7 +113,7 @@ describe("Crisis Replay", () => {
 
   it.each([
     { finalCoverage: 0.94, currentNote: null },
-    { finalCoverage: 0.88, currentNote: "Rolling coverage is now 88.0%, below the 93.0% recovery threshold." },
+    { finalCoverage: 0.88, currentNote: "Rolling coverage is now 88.0%, below the 93.0% recovery threshold" },
   ])("dates the return to target and reflects current coverage at the end ($finalCoverage)", async ({ finalCoverage, currentNote }) => {
     const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     const config = await configWithTolerance(recorded.meta, 0.02);
@@ -125,7 +125,7 @@ describe("Crisis Replay", () => {
     vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
     reduceMotion.mockReturnValue(true);
     renderCrisis();
-    const headline = "Drishti returned to within 2 pp of target on 17 Jul 2018.";
+    const headline = "Drishti returned to within 2 pp of target on 17 Jul 2018";
     expect(await screen.findByRole("heading", { name: headline })).toBeTruthy();
     if (currentNote) expect(screen.getByText(currentNote)).toBeTruthy();
     else expect(screen.queryByText(/below the .* recovery threshold/)).toBeNull();
@@ -159,16 +159,16 @@ describe("Crisis Replay", () => {
     const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
     renderCrisis();
     expect(screen.getByText("Loading share of recent trades inside the range")).toBeTruthy();
-    await screen.findByText("Before the shock, coverage tracks the target.");
+    await screen.findByText("Before the shock, coverage tracks the target");
     await userEvent.click(screen.getByRole("button", { name: "Jump to shock" }));
-    await screen.findByText("The shock hits. Fixed-range coverage drops.");
+    await screen.findByText("The shock hits: fixed-range coverage drops");
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "2×" }));
     expect(screen.getByRole("button", { name: "2×" }).getAttribute("aria-pressed")).toBe("true");
     const slider = screen.getByRole("slider", { name: "Replay position" });
     fireEvent.change(slider, { target: { value: String(replay.series.length - 1) } });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018" })).toBeTruthy();
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
     expect(within(stats).queryByText("Trades since shock")).toBeNull();
     expect(within(stats).getByText("21 trades")).toBeTruthy();
@@ -182,11 +182,11 @@ describe("Crisis Replay", () => {
   it("offers a static chart and scrubber when reduced motion is enabled", async () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();
-    await screen.findByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." });
+    await screen.findByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018" });
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Jump to shock" })).toBeNull();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
-    expect(screen.getByText("Before the shock, coverage tracks the target.")).toBeTruthy();
+    expect(screen.getByText("Before the shock, coverage tracks the target")).toBeTruthy();
   });
 
   it("finishes the tour replay with the recorded recovery counts and playback paused", async () => {
@@ -195,7 +195,7 @@ describe("Crisis Replay", () => {
     const { rerender } = render(tree("crisis-race"));
     await screen.findByRole("button", { name: "Pause" });
     rerender(tree("recovery"));
-    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 22 Oct 2018" })).toBeTruthy();
     const scrubber = screen.getByRole<HTMLInputElement>("slider");
     expect(scrubber.value).toBe(scrubber.max);
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
@@ -222,7 +222,7 @@ describe("Crisis Replay", () => {
     fireEvent.change(scrubber, { target: { value: "1" } });
     expect(screen.queryByText("21 trades")).toBeNull();
     fireEvent.change(scrubber, { target: { value: "2" } });
-    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 18 Jul 2018." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 2 pp of target on 18 Jul 2018" })).toBeTruthy();
     expect(screen.getByText("21 trades")).toBeTruthy();
   });
 
@@ -246,7 +246,7 @@ describe("Crisis Replay", () => {
     fireEvent.change(scrubber, { target: { value: "1" } });
     expect(screen.queryByText("21 trades")).toBeNull();
     fireEvent.change(scrubber, { target: { value: "2" } });
-    expect(screen.getByRole("heading", { name: "Drishti returned to within 3 pp of target on 18 Jul 2018." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Drishti returned to within 3 pp of target on 18 Jul 2018" })).toBeTruthy();
     expect(screen.getByText("21 trades")).toBeTruthy();
   });
 

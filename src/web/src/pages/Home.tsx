@@ -47,7 +47,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   return <div className="page-grid home-grid">
     <section className="hero">
       <p className="eyebrow">Fair value for bonds that rarely trade</p>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
-      <h1>A fair price for every bond, and a range you can check.</h1>
+      <h1>A fair price for every bond, and a range you can check</h1>
       <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
       <p className="caption">Synthetic data calibrated to published Indian market numbers.</p>
       <div className="hero-actions">

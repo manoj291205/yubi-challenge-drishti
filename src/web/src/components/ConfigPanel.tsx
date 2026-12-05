@@ -276,7 +276,7 @@ export function ConfigPanel({ onClose, ...settings }: PanelProps) {
   return <section className="config-panel-content" data-tour="config">
     <header className="config-heading">
       <div><p className="eyebrow">Live config</p><span className="sample-tag">Live <code>{meta.config_hash}</code></span></div>
-      <h2>Change a setting. Watch the page update.</h2>
+      <h2>Change a setting and watch the page update</h2>
     </header>
     {config.data?.fields.length
       ? <ConfigSettings config={config.data} onClose={onClose} {...settings} />

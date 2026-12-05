@@ -32,7 +32,7 @@ function StatusBar() {
       aria-label={`Copy config hash ${meta.config_hash}`}
       onClick={() => void navigator.clipboard.writeText(meta.config_hash)}
     ><code>{meta.config_hash}</code></button>{change && <> ({changeLabel} <code>{change.previousHash}</code>)</>}</span>
-    <span>As of <code>{meta.as_of}</code></span>
+    <span>As of <code>{meta.as_of === "—" ? meta.as_of : date(meta.as_of)}</code></span>
     <span>Pipeline <code>{seconds(meta.pipeline_seconds)}</code></span>
   </footer>;
 }

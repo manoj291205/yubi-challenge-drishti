@@ -1,4 +1,4 @@
-import { Check, CircleHelp, Eye, Flag, Info, TriangleAlert } from "lucide-react";
+import { CircleHelp, Info, TriangleAlert } from "lucide-react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
 import type { Schema } from "../api/hooks";
@@ -7,15 +7,10 @@ import { Button } from "./Button";
 import { RangeLens, type LensQuote } from "./RangeLens";
 
 type Tier = "auto" | "review" | "challenge";
-const tiers = {
-  auto: { label: "Auto", icon: Check },
-  review: { label: "Review", icon: Eye },
-  challenge: { label: "Challenge", icon: Flag },
-};
+const tierLabels = { auto: "Auto", review: "Review", challenge: "Challenge" };
 
 export function TierBadge({ tier, size = "md" }: { tier: Tier; size?: "sm" | "md" }) {
-  const { label, icon: Icon } = tiers[tier];
-  return <span className={`tier tier--${tier} tier--${size}`}><Icon size={15} aria-hidden="true" />{label}</span>;
+  return <span className={`tier tier--${tier} tier--${size}`}>{tierLabels[tier]}</span>;
 }
 
 export function PricedLikeBadge({ pricedLike }: { pricedLike: { flag: boolean; actualGrade: string; impliedGrade: string; gapGrades: number } | null }) {
