@@ -1,5 +1,29 @@
 # Frontend AI audit log
 
+## W-37 · A missing shock showed a retryable error
+
+- Date: 5 Dec 2026 IST.
+- The owner flagged that the replay endpoint’s `404 not_found` went through the generic error panel on both Crisis and Home.
+- Both views now show neutral guidance for that response. The two regressions verify the guidance and absence of Retry. The Home regression also checks network and server failures and a 404 with a different code.
+
+## W-36 · Home described the quantile trade count as recovery time
+
+- Date: 5 Dec 2026 IST.
+- The owner flagged that Home called the recorded count recovery time without stating what recovered.
+- Home and the replay captions now distinguish the rolling coverage floors from trades to the tracker quantile’s post-shock level. Tests assert both measures on each page.
+
+## W-35 · Batch freshness depended on another request changing the stored hash
+
+- Date: 5 Dec 2026 IST.
+- The web-c12 audit found that an external config change left the open Batch result marked current until some other request returned the new hash.
+- Batch rechecks the config while results are displayed. A focus regression changes the mocked server hash with no app action and checks the old result switches to its stale state.
+
+## W-34 · The search dialog rendered a no-match status for an empty query
+
+- Date: 5 Dec 2026 IST.
+- The web-c12 audit found a no-match status node with an empty query even while the dialog was closed.
+- Search renders the status only for the current non-empty query in the open dialog. A regression checks empty, submitted and cleared search text.
+
 ## W-33 · Home put Market today first at the narrow breakpoint
 
 - Date: 5 Dec 2026 IST.

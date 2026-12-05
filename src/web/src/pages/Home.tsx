@@ -6,8 +6,9 @@ import { Button } from "../components/Button";
 import { CurveMini, Heatmap } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState, TierBadge } from "../components/Valuation";
-import { bp, count, date, decimal, pValue, pct } from "../lib/format";
+import { bp, count, date, decimal, pValue, pct, rollingCoverageFloor } from "../lib/format";
 import { useAppState } from "../state/store";
+import { isMissingCrisisReplay, noShock } from "./crisisReplayState";
 
 const method = [
   ["Last trade", "Start from the bond’s own last eligible trade."],
@@ -35,12 +36,12 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   const overview = market.data;
   const summary = calibration.data;
   const replay = crisis.data?.summary;
+  const missingReplay = isMissingCrisisReplay(crisis.error);
   const widest = overview?.spread_heatmap.reduce<NonNullable<typeof overview>["spread_heatmap"][number] | undefined>(
     (current, cell) => current === undefined || cell.spread_bp > current.spread_bp ? cell : current, undefined);
   const dmTests = summary?.tests.filter((test) => /^dm_vs_b[012]$/i.test(test.name)) ?? [];
   const baselinesBeaten = dmTests.filter((test) => test.reject_at_5pct && test.statistic < 0);
   const amfiTest = baselinesBeaten.find((test) => test.name.toLowerCase() === "dm_vs_b2");
-  const fixedRecovery = replay?.recovery_trades_split_observed;
   const sample = overview?.top_movers[0]?.isin;
 
   return <div className="page-grid home-grid">
@@ -48,6 +49,7 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
       <p className="eyebrow">Fair value for bonds that rarely trade</p>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
       <h1>A fair price for every bond, and a range you can check.</h1>
       <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
+      <p className="caption">Synthetic data calibrated to published Indian market numbers.</p>
       <div className="hero-actions">
         <Button variant="primary" onClick={startTour}><Play size={15} /> Start the tour</Button>
         {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>
@@ -64,10 +66,12 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
         <article className="proof"><FixturePanel title="Baseline comparison" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
           {summary && <><strong className="num-xl">{count(baselinesBeaten.length)} of {count(dmTests.length)}</strong><p>Baselines beaten in the Diebold–Mariano tests{amfiTest ? `, including AMFI (${pValue(amfiTest.p_value)}).` : "."}</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
         </FixturePanel></article>
-        <article className="proof"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
-          {replay && <>
-            <strong className="num-xl">{replay.recovery_trades_observed === null ? "No recovery recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
-            <p>Recovery after the shock. {fixedRecovery == null ? "Fixed range recovery unavailable." : `Fixed range: ${count(fixedRecovery)} trades.`} Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>
+        <article className="proof proof--crisis"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={missingReplay ? null : crisis.error} retry={() => void crisis.refetch()}>
+          {missingReplay ? <p><strong>{noShock.title}</strong> {noShock.body}</p> : replay && <>
+            <strong className="num-xl">{replay.recovery_trades_observed === null ? "No adaptation recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
+            {replay.recovery_trades_observed !== null && <p>Trades for the tracker quantile to reach the post-shock level.</p>}
+            <p>Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>
+            <p>{rollingCoverageFloor(replay.tracker_min_coverage, replay.split_min_coverage)}</p>
             <a href="/crisis">Watch the replay <ArrowRight size={13} /></a>
           </>}
         </FixturePanel></article>

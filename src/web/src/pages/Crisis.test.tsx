@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../api/fixtures";
 import type { Schema } from "../api/hooks";
+import { GuidedTour } from "../shell/GuidedTour";
 import { updateMeta } from "../state/store";
 import { Crisis } from "./Crisis";
 
@@ -16,7 +17,10 @@ const { reduceMotion, chartInit, setOption } = vi.hoisted(() => {
     setOption,
   };
 });
-vi.mock("motion/react", () => ({ useReducedMotion: reduceMotion }));
+vi.mock("motion/react", async (importOriginal) => ({
+  ...await importOriginal<typeof import("motion/react")>(),
+  useReducedMotion: reduceMotion,
+}));
 vi.mock("../components/chartRuntime", () => ({ init: chartInit }));
 
 beforeEach(() => {
@@ -44,11 +48,26 @@ afterEach(() => {
   cleanup();
   updateMeta({ config_hash: "—" });
   reduceMotion.mockReturnValue(false);
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 describe("Crisis Replay", () => {
+  it("shows a neutral empty state when the live replay returns a not_found 404", async () => {
+    const config = await fixture<Schema["ConfigView"]>("config");
+    updateMeta(config.meta);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => path === "/v1/config"
+      ? Response.json(config)
+      : Response.json({ code: "not_found", message: "The backtest does not span the shock scenario." }, { status: 404 })));
+    renderCrisis();
+    expect(await screen.findByRole("heading", { name: "No shock in this data." })).toBeTruthy();
+    expect(screen.getByText("The replay needs a shock date inside the backtest; set scenarios.ilfs.start_date to a date in your data.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("separates coverage recovery from the tracker quantile adaptation count", async () => {
     reduceMotion.mockReturnValue(true);
     renderCrisis();
@@ -57,6 +76,39 @@ describe("Crisis Replay", () => {
     const stats = screen.getByRole("complementary", { name: "Replay statistics" });
     const adaptation = within(stats).getByRole("group", { name: "Tracker quantile adaptation" });
     expect(within(adaptation).getByText("21 trades")).toBeTruthy();
+    const phases = screen.getByLabelText("Replay phases");
+    expect(within(phases).getByText("The tracker’s rolling coverage floor was higher than the fixed range’s: 83.1% vs 65.2%.")).toBeTruthy();
+    expect(within(phases).getByText("The tracker quantile took 21 trades to reach the post-shock level.")).toBeTruthy();
+  });
+
+  it("uses the live recovery tolerance in the coverage-race tour step", async () => {
+    const replay = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const config = await configWithTolerance(replay.meta, 0.03);
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(20, 100, 600, 400));
+    reduceMotion.mockReturnValue(true);
+    render(<QueryClientProvider client={new QueryClient()}>
+      <Crisis demo="crisis-race" />
+      <GuidedTour index={6} next={vi.fn()} back={vi.fn()} exit={vi.fn()} />
+    </QueryClientProvider>);
+    expect(await screen.findByText(/Recovery means rolling coverage gets back to within 3 percentage points of the target/)).toBeTruthy();
+  });
+
+  it("states that the tracker stayed within the configured tolerance in its KPI", async () => {
+    const recorded = await fixture<Schema["CrisisReplay"]>("crisis_replay");
+    const config = await configWithTolerance(recorded.meta, 0.03);
+    const replay = {
+      ...recorded, target: 0.95, shock_date: recorded.series[0].date,
+      series: recorded.series.slice(0, 2).map((point) => ({ ...point, tracker_coverage: 0.925 })),
+    };
+    vi.stubEnv("VITE_API_MODE", "live");
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => Response.json(path === "/v1/config" ? config : replay)));
+    reduceMotion.mockReturnValue(true);
+    renderCrisis();
+    const stats = await screen.findByRole("complementary", { name: "Replay statistics" });
+    const tracker = within(stats).getByRole("heading", { name: "Drishti" }).parentElement!;
+    expect(await within(tracker).findByText("Stayed within 3 pp of target")).toBeTruthy();
   });
 
   it("displays both range widths in separate labels even when their values coincide", async () => {
@@ -178,9 +230,9 @@ describe("Crisis Replay", () => {
   });
 
   it.each([
-    { fixedMinimum: 0.7, trackerMinimum: 0.65, caption: "Drishti fell below the fixed range: 65.0% vs 70.0%." },
-    { fixedMinimum: 0.7, trackerMinimum: 0.7, caption: "Drishti fell as far as the fixed range: 70.0% vs 70.0%." },
-    { fixedMinimum: 0.7, trackerMinimum: 0.92, caption: "At their lowest, Drishti covers 92.0% and the fixed range 70.0%." },
+    { fixedMinimum: 0.7, trackerMinimum: 0.65, caption: "The tracker’s rolling coverage floor was lower than the fixed range’s: 65.0% vs 70.0%." },
+    { fixedMinimum: 0.7, trackerMinimum: 0.7, caption: "The tracker and fixed range had the same rolling coverage floor: 70.0%." },
+    { fixedMinimum: 0.7, trackerMinimum: 0.92, caption: "The tracker’s rolling coverage floor was higher than the fixed range’s: 92.0% vs 70.0%." },
   ])("reports the recorded comparison and distinguishes a tracker that never dipped ($trackerMinimum)", async ({
     fixedMinimum, trackerMinimum, caption,
   }) => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
@@ -32,6 +32,29 @@ const completed = (fixtureValue: unknown) => ({ data: fixtureValue, isPending: f
 const noop = vi.fn();
 
 describe("Home state isolation", () => {
+  it("shows an empty crisis tile only for a not_found 404", () => {
+    const home = () => <Home asOf="2019-06-28" navigate={noop} startTour={noop} />;
+    requests.set("/crisis/replay", { ...completed(undefined), error: new ApiError("not_found", "No replay.", 404) });
+    const { rerender } = render(home());
+    const tile = within(screen.getByRole("heading", { name: "Crisis recovery" }).closest("article")!);
+    expect(tile.getByText("No shock in this data.").parentElement?.textContent).toBe(
+      "No shock in this data. The replay needs a shock date inside the backtest; set scenarios.ilfs.start_date to a date in your data.",
+    );
+    expect(tile.queryByRole("alert")).toBeNull();
+    expect(tile.queryByRole("button", { name: "Retry" })).toBeNull();
+
+    for (const error of [
+      new ApiError("not_found", "Replay service failed.", 500),
+      new ApiError("unknown_route", "Unexpected route.", 404),
+      new TypeError("Network request failed."),
+    ]) {
+      requests.set("/crisis/replay", { ...completed(undefined), error });
+      rerender(home());
+      expect(tile.getByRole("alert").textContent).toContain(error.message);
+      expect(tile.getByRole("button", { name: "Retry" })).toBeTruthy();
+    }
+  });
+
   it("lays out hero, confidence metrics, method and market as consecutive sections", () => {
     render(<Home asOf="2019-06-28" navigate={noop} startTour={noop} />);
     const sections = [

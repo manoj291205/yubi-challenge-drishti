@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -58,6 +58,19 @@ it("opens bond search with slash and closes it with Escape", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
+it("announces no matches only for a non-empty search", async () => {
+  renderApp();
+  expect(screen.queryByText("No bonds match “”.")).toBeNull();
+  await userEvent.keyboard("/");
+  const search = within(screen.getByRole("dialog", { name: "Search bonds" }));
+  expect(search.queryByText("No bonds match “”.")).toBeNull();
+  const input = search.getByRole("textbox", { name: "ISIN or issuer" });
+  fireEvent.change(input, { target: { value: "zz-no-matching-issuer" } });
+  expect(await search.findByText("No bonds match “zz-no-matching-issuer”.")).toBeTruthy();
+  fireEvent.change(input, { target: { value: "   " } });
+  expect(search.queryByText(/No bonds match/)).toBeNull();
+});
+
 it("removes the guided demo step from the URL on Escape", async () => {
   renderApp("/?tour=1&asof=2019-06-28");
   expect(screen.getByText(/Guided demo · 1 of 9/)).toBeTruthy();
@@ -77,10 +90,21 @@ it("restores the fifth step from the URL and opens its preset preview", async ()
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("shows the sample size, AMFI test and recovery numbers from the Home responses", async () => {
+it("shows the sample size and AMFI test from the Home responses", async () => {
   renderApp();
   expect(await screen.findByText("of 3,054 test trades landed inside the promised 90.0% interval.")).toBeTruthy();
   expect(screen.getByText(/including AMFI \(p = 0\.0093\)/)).toBeTruthy();
+});
+
+it("discloses the synthetic data and calibration source near the hero", () => {
+  renderApp();
+  const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
+  expect(within(hero).getByText("Synthetic data calibrated to published Indian market numbers.")).toBeTruthy();
+});
+
+it("distinguishes the rolling coverage floors from the tracker quantile trade count on Home", async () => {
+  renderApp();
   expect(await screen.findByText("21 trades")).toBeTruthy();
-  expect(screen.getByText(/Fixed range: 110 trades\. Predicted: 21\.6 trades\./)).toBeTruthy();
+  expect(screen.getByText("Trades for the tracker quantile to reach the post-shock level.")).toBeTruthy();
+  expect(screen.getByText("The tracker’s rolling coverage floor was higher than the fixed range’s: 83.1% vs 65.2%.")).toBeTruthy();
 });

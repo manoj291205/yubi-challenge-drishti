@@ -70,6 +70,12 @@ export function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+export function rollingCoverageFloor(tracker: number, fixed: number): string {
+  if (tracker === fixed) return `The tracker and fixed range had the same rolling coverage floor: ${pct(tracker)}.`;
+  const comparison = tracker > fixed ? "higher" : "lower";
+  return `The tracker’s rolling coverage floor was ${comparison} than the fixed range’s: ${pct(tracker)} vs ${pct(fixed)}.`;
+}
+
 export function percentagePoints(value: number, unit: "short" | "long"): string {
   const amount = decimal(value * 100, 4);
   return `${amount} ${unit === "short" ? "pp" : amount === "1" ? "percentage point" : "percentage points"}`;

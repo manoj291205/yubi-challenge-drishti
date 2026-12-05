@@ -870,6 +870,9 @@ code,
   font-size: 14px;
   line-height: 20px;
 }
+.proof--crisis p {
+  min-height: 0;
+}
 .proof a,
 .show-all {
   display: inline-flex;

@@ -261,7 +261,8 @@ export function App() {
               <li key={bond.isin}><button type="button" onClick={() => selectBond(bond.isin)}>
                 <code>{bond.isin}</code> {bond.issuer} · {bond.rating} <TierBadge size="sm" tier={bond.tier} />
               </button></li>)}</ul> :
-              <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
+              modal === "search" && searchTerm && query.trim() === searchTerm &&
+                <p role="status">{listing.isFetching ? "Searching sample bonds…" : `No bonds match “${searchTerm}”.`}</p>}
         </form>}
       {configStep && tourView}
     </dialog>

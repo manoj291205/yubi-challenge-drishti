@@ -6,7 +6,8 @@ import { Button } from "../components/Button";
 import { CoverageRace } from "../components/Charts";
 import { FixturePanel } from "../components/FixturePanel";
 import { EmptyState } from "../components/Valuation";
-import { bp, count, date, decimal, pct, percentagePoints } from "../lib/format";
+import { bp, count, date, decimal, pct, percentagePoints, rollingCoverageFloor } from "../lib/format";
+import { isMissingCrisisReplay, noShock } from "./crisisReplayState";
 
 const speeds = [1, 2, 4] as const;
 const frameMs = 85;
@@ -111,16 +112,12 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
 
   const reachedLow = displayedFrame === last ||
     (trackerLow !== -1 && splitLow !== -1 && displayedFrame >= Math.max(trackerLow, splitLow));
-  const trackerMinimum = pct(summary.tracker_min_coverage);
-  const splitMinimum = pct(summary.split_min_coverage);
-  const comparison = summary.tracker_min_coverage < summary.split_min_coverage
-    ? `Drishti fell below the fixed range: ${trackerMinimum} vs ${splitMinimum}.`
-    : summary.tracker_min_coverage === summary.split_min_coverage
-      ? `Drishti fell as far as the fixed range: ${trackerMinimum} vs ${splitMinimum}.`
-      : `At their lowest, Drishti covers ${trackerMinimum} and the fixed range ${splitMinimum}.`;
   const shockText = reachedLow
-    ? comparison
+    ? rollingCoverageFloor(summary.tracker_min_coverage, summary.split_min_coverage)
     : "The IL&FS shock moves spreads. Adaptive and fixed ranges respond differently.";
+  const recoveryText = displayedFrame === last && summary.recovery_trades_observed !== null
+    ? `The tracker quantile took ${count(summary.recovery_trades_observed)} trades to reach the post-shock level.`
+    : "Drishti updates its range as subsequent trades arrive.";
 
   return <>
     <header className="page-heading crisis-heading">
@@ -169,7 +166,7 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
         <strong>The shock</strong><p>{shockText}</p>
       </div>
       <div className={phase === "recovery" ? "current" : undefined} aria-current={phase === "recovery" ? "step" : undefined}>
-        <strong>Recovery</strong><p>Drishti updates its range as subsequent trades arrive.</p>
+        <strong>Recovery</strong><p>{recoveryText}</p>
       </div>
     </div>
     <p className="sr-only" role="status">{caption}</p>
@@ -198,6 +195,10 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
 export function Crisis({ demo }: { demo?: string }) {
   const replay = useFixture<"CrisisReplay">("/crisis/replay", false);
   const recoveryTolerance = useCrisisRecoveryTolerance();
+  if (isMissingCrisisReplay(replay.error)) return <>
+    <header className="page-heading"><h1>Crisis Replay</h1></header>
+    <EmptyState {...noShock} />
+  </>;
   if (replay.data && !replay.error) {
     if (!replay.data.series.length) return <>
       <header className="page-heading"><h1>Crisis Replay</h1></header>

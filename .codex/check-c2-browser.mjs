@@ -129,10 +129,14 @@ try {
     await capture("crisis", true);
   }
   const milestone = process.env.DRISHTI_QA ?? "C2";
-  if (milestone === "C12") {
+  if (milestone === "C12" || milestone === "C13") {
     await send("Page.navigate", { url: appUrl });
     await visible("Traded today");
-    await visible("Fixed range:");
+    if (milestone === "C13") {
+      await visible("Synthetic data calibrated to published Indian market numbers.");
+      await visible("rolling coverage floor");
+      await visible("Trades for the tracker quantile to reach the post-shock level.");
+    } else await visible("Fixed range:");
     assert.equal(await evaluate('Boolean(document.querySelector(\'[aria-label="Drishti home"] svg.lucide-eye\'))'), true);
     for (const [width, height] of [[320, 768], [390, 844], [768, 1024], [1100, 768], [1366, 768], [1920, 1080]]) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
@@ -187,7 +191,7 @@ try {
     await visible("No spreads for this date");
     await capture("home-state-empty", false, ".market-card");
     await send("Fetch.disable");
-    process.stdout.write("C12 Home visual order, logo and nine screenshots verified\n");
+    process.stdout.write(`${milestone} Home visual order, logo and nine screenshots verified\n`);
   }
   if (milestone === "C2") {
     await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
@@ -513,9 +517,13 @@ try {
     await capture("batch", true);
     process.stdout.write("C10 README screenshots passed\n");
   }
-  if (milestone === "C11") {
+  if (milestone === "C11" || milestone === "C13") {
     await captureReadmeCrisis();
-    process.stdout.write("C11 README Crisis screenshot passed\n");
+    if (milestone === "C13") {
+      await visible("rolling coverage floor");
+      await visible("trades to reach the post-shock level.");
+    }
+    process.stdout.write(`${milestone} README Crisis screenshot passed\n`);
   }
   if (milestone === "C9") {
     await send("Page.navigate", { url: `${appUrl}/crisis?tour=7` });

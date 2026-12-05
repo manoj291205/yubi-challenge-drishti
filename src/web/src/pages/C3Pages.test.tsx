@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -89,6 +89,41 @@ describe("Calibration Lab", () => {
 });
 
 describe("Batch Valuation", () => {
+  it("rechecks the config on focus and marks a batch stale after an external change", async () => {
+    const response = await fixture<Schema["BatchResponse"]>("batch_response");
+    const config = await fixture<Schema["ConfigView"]>("config");
+    let currentMeta = response.meta;
+    vi.stubEnv("VITE_API_MODE", "live");
+    updateMeta(currentMeta);
+    const readConfig = vi.fn(async () => Response.json({ ...config, meta: currentMeta }));
+    const valueBatch = vi.fn(async () => Response.json({ ...response, meta: currentMeta }));
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => {
+      if (path === "/v1/config") return readConfig();
+      if (path === "/v1/valuations/batch") return valueBatch();
+      return Response.json({ items: [], total: 0, meta: response.meta });
+    }));
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    render(<QueryClientProvider client={client}><Batch asOf={response.meta.as_of} /></QueryClientProvider>);
+    fireEvent.change(screen.getByRole("textbox", { name: "Portfolio holdings CSV" }), {
+      target: { value: response.rows.map(({ isin, face_inr }) => `${isin},${face_inr}`).join("\n") },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Value 12 bonds" }));
+    await screen.findByText(/Your portfolio is worth/);
+    await waitFor(() => expect(readConfig).toHaveBeenCalled());
+
+    act(() => focusManager.setFocused(false));
+    currentMeta = { ...currentMeta, config_hash: "external-update" };
+    expect(screen.queryByText(/This batch result is stale/)).toBeNull();
+    act(() => focusManager.setFocused(true));
+    try {
+      expect(await screen.findByText(/This batch result is stale/)).toBeTruthy();
+      expect(screen.getByRole("columnheader", { name: "Previous value range" })).toBeTruthy();
+      expect(valueBatch).toHaveBeenCalledOnce();
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  });
+
   it("flags rows inline and filters them without sending invalid records", async () => {
     renderPage(<Batch asOf="2019-06-28" />);
     const paste = screen.getByRole("textbox", { name: "Portfolio holdings CSV" });
