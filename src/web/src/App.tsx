@@ -1,4 +1,4 @@
-import { Activity, CalendarDays, Play, Search, Settings2, X } from "lucide-react";
+import { CalendarDays, Eye, Play, Search, Settings2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./components/Button";
 import { ConfigPanel } from "./components/ConfigPanel";
@@ -18,7 +18,7 @@ import { GuidedTour, tourSteps } from "./shell/GuidedTour";
 const pages = [["/", "Home"], ["/bond", "Bond valuation"], ["/calibration", "Calibration lab"], ["/crisis", "Crisis replay"], ["/batch", "Batch valuation"]] as const;
 
 function Logo() {
-  return <a className="logo" href="/" aria-label="Drishti home"><span className="logo-mark" aria-hidden="true"><Activity size={16} /></span>Drishti</a>;
+  return <a className="logo" href="/" aria-label="Drishti home"><span className="logo-mark" aria-hidden="true"><Eye size={16} /></span>Drishti</a>;
 }
 
 function StatusBar() {

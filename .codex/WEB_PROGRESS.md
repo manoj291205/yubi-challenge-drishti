@@ -1,5 +1,32 @@
 # Drishti frontend progress
 
+## Web C12 — Home section order and eye logo: DONE (pushed web, tag web-c12)
+
+Fast-forwarded `web` to `origin/main` at `1f6188d` before the C12 commit. The newest audit, C11, passed with no blockers.
+
+- The 1100px breakpoint set `order: -1` on Market today, and the desktop grid placed the entire card beside the hero. Home now uses one column with four consecutive sections in DOM and visual order: hero, confidence metrics, How it works, Market today.
+- The top bar uses the Lucide Eye at the existing 16px size and with the existing colors and `Drishti home` accessible label.
+- Added one regression per change. Chromium verified the logo and vertical order at widths 320, 390, 768, 1100, 1366 and 1920. Axe passed on the live Home page.
+
+Recaptured all nine `screenshots/home*.png` files, including loading, error and empty states at 1366×768 and 1920×1080. The requested stack replaces the two-column mockup. At 1366×768, the heatmap and curve extend below the initial viewport. The state captures scroll to the Market today panel to show the corresponding states.
+
+Checks: clean `npm ci`, lint, typecheck, 104 Vitest tests and production build. Initial JS is 162.24 KB gzip, and the lazy chart chunk is 190.61 KB gzip. Contract requests: none. AI bug logged: W-33.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, all four scripts, browser order checks and axe passed. |
+| C3 Pins | ✓ | Existing Lucide dependency and exact lockfile are unchanged. |
+| C4 Strictness | ✓ | Existing TypeScript and ESLint rules passed without suppressions. |
+| C5 W/W2 | ✓ | Home continues to use existing formatting and query hooks. |
+| C6 Contract | ✓ | No contract, generated type or fixture changes. |
+| C7 States | ✓ | Home state tests passed, and loading, error and empty screenshots were recaptured. |
+| C8 Design | ✓ | Owner-requested eye mark and stacked section order verified at both desktop targets and narrower widths. |
+| C9 Maintainability | ✓ | Removed the extra wrapper and responsive reordering rules. |
+| C10 Reporting | ✓ | Scope, test results, screenshot coverage and the visual difference are recorded above. |
+
+Audit fixes done: no blocking findings. Owner-requested C12 changes are ready.
+
 ## Web C11 — Crisis audit follow-up: DONE (pushed web, tag web-c11)
 
 Merged `origin/main` at `a0bae9e`, which publishes the C10 PASS audit. No blocking findings were listed. This follow-up covers only the four owner-requested items.

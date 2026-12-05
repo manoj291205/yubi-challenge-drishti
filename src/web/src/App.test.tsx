@@ -29,6 +29,12 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+it("uses the eye mark in the Drishti home link", () => {
+  renderApp();
+  const logo = screen.getByRole("link", { name: "Drishti home" });
+  expect(logo.querySelector("svg.lucide-eye")?.getAttribute("width")).toBe("16");
+});
+
 it("closes Live config on Escape and restores focus to its button", async () => {
   const user = userEvent.setup();
   renderApp();

@@ -67,14 +67,15 @@ try {
       return true;
     })()`), true, copy);
   }
-  async function capture(name, readme = false) {
+  async function capture(name, readme = false, panel) {
     const directory = new URL("./screenshots/", import.meta.url);
     await mkdir(directory, { recursive: true });
     const viewports = readme ? [[1366, 768]] : [[1366, 768], [1920, 1080]];
     for (const [width, height] of viewports) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
       await evaluate("document.activeElement?.blur()");
-      if (!/^c[78]-tour-/.test(name)) await evaluate("window.scrollTo(0, 0)");
+      if (panel) await evaluate(`document.querySelector(${JSON.stringify(panel)}).scrollIntoView({ block: "center" })`);
+      else if (!/^c[78]-tour-/.test(name)) await evaluate("window.scrollTo(0, 0)");
       await delay(200);
       const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       const filename = readme ? `${name}.png` : `${name}-${width}x${height}.png`;
@@ -128,6 +129,66 @@ try {
     await capture("crisis", true);
   }
   const milestone = process.env.DRISHTI_QA ?? "C2";
+  if (milestone === "C12") {
+    await send("Page.navigate", { url: appUrl });
+    await visible("Traded today");
+    await visible("Fixed range:");
+    assert.equal(await evaluate('Boolean(document.querySelector(\'[aria-label="Drishti home"] svg.lucide-eye\'))'), true);
+    for (const [width, height] of [[320, 768], [390, 844], [768, 1024], [1100, 768], [1366, 768], [1920, 1080]]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+      const ordered = await evaluate(`(() => {
+        const sections = [...document.querySelectorAll(".home-grid > section")];
+        return sections.length === 4 && sections.every((section, index) =>
+          index === 0 || sections[index - 1].getBoundingClientRect().bottom <= section.getBoundingClientRect().top);
+      })()`);
+      assert.equal(ordered, true, `Home visual order at ${width}×${height}`);
+    }
+    await auditAccessibility("Home sections");
+    await capture("home");
+    await capture("home", true);
+
+    const market = await send("Runtime.evaluate", {
+      expression: "fetch('/v1/market/overview').then(response => response.json())",
+      awaitPromise: true, returnByValue: true,
+    });
+    assert.ok(market.result.value?.meta, "live market overview for state captures");
+    await send("Network.enable");
+    await send("Network.setCacheDisabled", { cacheDisabled: true });
+    await send("Fetch.enable", { patterns: [{ urlPattern: "*/v1/market/overview*" }] });
+    async function pauseMarketNavigation() {
+      const paused = new Promise((resolve) => {
+        function receive(event) {
+          const reply = JSON.parse(event.data);
+          if (reply.method !== "Fetch.requestPaused") return;
+          connection.removeEventListener("message", receive);
+          resolve(reply.params.requestId);
+        }
+        connection.addEventListener("message", receive);
+      });
+      await send("Page.navigate", { url: appUrl });
+      const requestId = await Promise.race([paused, delay(9000).then(() => null)]);
+      assert.ok(requestId, "market overview request paused");
+      return requestId;
+    }
+    function respondToMarket(requestId, responseCode, body) {
+      return send("Fetch.fulfillRequest", {
+        requestId, responseCode, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+        body: Buffer.from(JSON.stringify(body)).toString("base64"),
+      });
+    }
+    const pending = await pauseMarketNavigation();
+    await visible("Loading market today");
+    await capture("home-state-loading", false, ".market-card");
+    await respondToMarket(pending, 500, { code: "market_unavailable", message: "Market overview could not be loaded." });
+    await visible("market_unavailable · Market overview could not be loaded.");
+    await capture("home-state-error", false, ".market-card");
+    const empty = await pauseMarketNavigation();
+    await respondToMarket(empty, 200, { ...market.result.value, spread_heatmap: [] });
+    await visible("No spreads for this date");
+    await capture("home-state-empty", false, ".market-card");
+    await send("Fetch.disable");
+    process.stdout.write("C12 Home visual order, logo and nine screenshots verified\n");
+  }
   if (milestone === "C2") {
     await send("Page.navigate", { url: `${appUrl}/bond/INE9Q1A07NN2` });
     await visible("Fair price today");

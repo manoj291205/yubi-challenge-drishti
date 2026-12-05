@@ -32,6 +32,16 @@ const completed = (fixtureValue: unknown) => ({ data: fixtureValue, isPending: f
 const noop = vi.fn();
 
 describe("Home state isolation", () => {
+  it("lays out hero, confidence metrics, method and market as consecutive sections", () => {
+    render(<Home asOf="2019-06-28" navigate={noop} startTour={noop} />);
+    const sections = [
+      screen.getByRole("heading", { level: 1 }),
+      screen.getByRole("heading", { name: "Confidence metrics, proven by backtest" }),
+      screen.getByRole("heading", { name: "How it works" }),
+      screen.getByRole("heading", { name: "Market today" }),
+    ].map((heading) => heading.closest("section"));
+    expect(Array.from(sections[0]?.parentElement?.children ?? [])).toEqual(sections);
+  });
   it("keeps proof loading independent and retries only the failed market query", async () => {
     const retryMarket = vi.fn();
     requests.set("/market/overview", { ...completed(undefined), refetch: retryMarket, error: new ApiError("market_failed", "Please retry.", 500) });

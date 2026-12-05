@@ -44,40 +44,38 @@ export function Home({ asOf, startTour, navigate }: { asOf: string; startTour: (
   const sample = overview?.top_movers[0]?.isin;
 
   return <div className="page-grid home-grid">
-    <div className="home-left">
-      <section className="hero">
-        <p className="eyebrow">Fair value for bonds that rarely trade</p>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
-        <h1>A fair price for every bond, and a range you can check.</h1>
-        <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
-        <div className="hero-actions">
-          <Button variant="primary" onClick={startTour}><Play size={15} /> Start the tour</Button>
-          {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>
-            {mode() === "fixtures" ? "Open a sample bond" : "Open a bond"} <ArrowRight size={15} />
-          </button>}
-        </div>
-      </section>
-      <section>
-        <h2 className="eyebrow proof-heading">Confidence metrics, proven by backtest</h2>
-        <div className="proof-strip">
-          <article className="proof"><FixturePanel title="Coverage" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
-            {summary && <><strong className="num-xl">{pct(summary.overall.coverage)}</strong><p>of {count(summary.overall.n)} test trades landed inside the promised {pct(1 - summary.alpha)} interval.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
-          </FixturePanel></article>
-          <article className="proof"><FixturePanel title="Baseline comparison" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
-            {summary && <><strong className="num-xl">{count(baselinesBeaten.length)} of {count(dmTests.length)}</strong><p>Baselines beaten in the Diebold–Mariano tests{amfiTest ? `, including AMFI (${pValue(amfiTest.p_value)}).` : "."}</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
-          </FixturePanel></article>
-          <article className="proof"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
-            {replay && <>
-              <strong className="num-xl">{replay.recovery_trades_observed === null ? "No recovery recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
-              <p>Recovery after the shock. {fixedRecovery == null ? "Fixed range recovery unavailable." : `Fixed range: ${count(fixedRecovery)} trades.`} Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>
-              <a href="/crisis">Watch the replay <ArrowRight size={13} /></a>
-            </>}
-          </FixturePanel></article>
-        </div>
-      </section>
-      <section><h2 className="eyebrow">How it works</h2><ol className="steps">
-        {method.map(([title, copy], index) => <li key={title} className={index === method.length - 1 ? "step active" : "step"}><span>{index + 1}</span><strong>{title}</strong><p>{copy}</p></li>)}
-      </ol></section>
-    </div>
+    <section className="hero">
+      <p className="eyebrow">Fair value for bonds that rarely trade</p>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
+      <h1>A fair price for every bond, and a range you can check.</h1>
+      <p className="lead">Most Indian corporate bonds rarely trade. Drishti estimates a fair price and checks its range against subsequent trades.</p>
+      <div className="hero-actions">
+        <Button variant="primary" onClick={startTour}><Play size={15} /> Start the tour</Button>
+        {sample && <button className="tertiary" onClick={() => navigate(`/bond/${sample}`)}>
+          {mode() === "fixtures" ? "Open a sample bond" : "Open a bond"} <ArrowRight size={15} />
+        </button>}
+      </div>
+    </section>
+    <section>
+      <h2 className="eyebrow proof-heading">Confidence metrics, proven by backtest</h2>
+      <div className="proof-strip">
+        <article className="proof"><FixturePanel title="Coverage" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
+          {summary && <><strong className="num-xl">{pct(summary.overall.coverage)}</strong><p>of {count(summary.overall.n)} test trades landed inside the promised {pct(1 - summary.alpha)} interval.</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
+        </FixturePanel></article>
+        <article className="proof"><FixturePanel title="Baseline comparison" pending={calibration.isPending} error={calibration.error} retry={() => void calibration.refetch()}>
+          {summary && <><strong className="num-xl">{count(baselinesBeaten.length)} of {count(dmTests.length)}</strong><p>Baselines beaten in the Diebold–Mariano tests{amfiTest ? `, including AMFI (${pValue(amfiTest.p_value)}).` : "."}</p><a href="/calibration">How we know <ArrowRight size={13} /></a></>}
+        </FixturePanel></article>
+        <article className="proof"><FixturePanel title="Crisis recovery" pending={crisis.isPending} error={crisis.error} retry={() => void crisis.refetch()}>
+          {replay && <>
+            <strong className="num-xl">{replay.recovery_trades_observed === null ? "No recovery recorded" : `${count(replay.recovery_trades_observed)} trades`}</strong>
+            <p>Recovery after the shock. {fixedRecovery == null ? "Fixed range recovery unavailable." : `Fixed range: ${count(fixedRecovery)} trades.`} Predicted: {decimal(replay.recovery_trades_predicted)} trades.</p>
+            <a href="/crisis">Watch the replay <ArrowRight size={13} /></a>
+          </>}
+        </FixturePanel></article>
+      </div>
+    </section>
+    <section><h2 className="eyebrow">How it works</h2><ol className="steps">
+      {method.map(([title, copy], index) => <li key={title} className={index === method.length - 1 ? "step active" : "step"}><span>{index + 1}</span><strong>{title}</strong><p>{copy}</p></li>)}
+    </ol></section>
     <section className="panel market-card">
       <FixturePanel title="Market today" pending={market.isPending} error={market.error} retry={() => void market.refetch()} large>
         {overview && (widest ? <><header className="card-heading"><h2>{widest.sector} · {widest.rating_bucket} spreads are the widest.</h2><code>{date(overview.meta.as_of)}</code></header>

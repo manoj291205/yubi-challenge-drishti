@@ -1,5 +1,11 @@
 # Frontend AI audit log
 
+## W-33 · Home put Market today first at the narrow breakpoint
+
+- Date: 5 Dec 2026 IST.
+- The owner found that the responsive layout moved the Market today card ahead of the Home content.
+- Removed the breakpoint's negative grid order and placed all four sections in one stack. A DOM-order test and live viewport checks guard the resulting order.
+
 ## W-32 · Replay range-width labels overlapped
 
 - Date: 4 Dec 2026 IST.

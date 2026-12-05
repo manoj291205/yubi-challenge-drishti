@@ -552,9 +552,6 @@ button {
   grid-template-columns: 1fr;
 }
 @media (min-width: 1600px) {
-  .home-left {
-    gap: 36px;
-  }
   .market-card {
     padding: 28px;
   }
@@ -770,12 +767,7 @@ code,
   gap: 24px;
 }
 .home-grid {
-  grid-template-columns: minmax(0, 1.34fr) minmax(390px, 0.76fr);
-}
-.home-left {
-  display: grid;
-  align-content: start;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .hero {
   position: relative;
@@ -2012,12 +2004,8 @@ code,
   .top-actions .on-dark {
     display: none;
   }
-  .home-grid,
   .cal-grid {
     grid-template-columns: 1fr;
-  }
-  .market-card {
-    order: -1;
   }
   .bond-card.card-row {
     grid-template-columns: 1fr 1fr;
