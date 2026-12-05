@@ -36,7 +36,7 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
    One row per bond-day, strict `<` ASOF join, ratings joined on publication time, an embargo between train, calibration and test, a `merge_asof` oracle, a shuffle-invariance test and a perturb-the-future test (I5). A global running total once let other keys change past features; that bug is logged (A-12).
 
 6. **Why a quantile tracker instead of ACI?**
-   ACI adapts alpha and can return infinite intervals. The tracker adapts the threshold itself, keeps the same long-run guarantee and its recovery time is computable. Be honest about recovery: the tracker's quantile took 148 observed trades to reach the post-shock level at 90% (lower bound 11, every trade a miss) while the static band's rolling coverage came back on its own after 94. The tracker's value is the higher floor during the shock (0.74 against 0.58) and the proven long-run rate.
+   ACI adapts alpha and can return infinite intervals. The tracker adapts the threshold itself, keeps the same long-run guarantee and its recovery time is computable. Be honest about recovery: the tracker's quantile took 148 observed trades to reach the post-shock level at 90% (lower bound 10, every trade a miss) while the static band's rolling coverage came back on its own after 94. The tracker's value is the higher floor during the shock (0.74 against 0.58) and the proven long-run rate.
 
 7. **What happens to a bond with almost no data?**
    It uses the cell index as its anchor, sits in a long-staleness cell and gets a wider band. If the merged cell still has fewer than 20 scores for the requested alpha: `insufficient_evidence`, no band, tier Challenge, never a fabricated interval (I15). A new issuer gets the cell mean exactly.
@@ -65,7 +65,7 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 | Single valuation latency (idle machine, test client) | p50 123 ms, p95 171 ms, p99 195 ms (CI 155 to 234) |
 | Alpha switch | apply 783 ms, preview 737 ms |
 | Batch valuation | 1,494 bonds/s |
-| Vectorised yield solver vs scalar Decimal loop, 10k bonds | 0.047 s vs 27.4 s, about 590x (`artifacts/bench_pricing.json`) |
+| Vectorised yield solver vs scalar Decimal loop, 10k bonds | 0.046 s vs 26.9 s, about 589x (`artifacts/bench_pricing.json`) |
 | Pipeline in the container | about 15 s here, 32 s on the CI runner; cold build plus pipeline 139 s in CI (`run-budget`), 228 s here on a first image pull |
 | Tests | 419 pass in about 5 min 41 s; the 85% coverage gate is met |
 
