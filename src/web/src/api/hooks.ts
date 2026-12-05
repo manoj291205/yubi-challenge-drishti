@@ -64,6 +64,11 @@ export function useFixture<Key extends keyof Schema>(path: string | null, retain
   return useResponseQuery(path, () => get<Schema[Key] & { meta: Schema["Meta"]; pipeline_seconds?: number }>(path ?? ""), retain);
 }
 
+export function useBatchConfig(enabled: boolean) {
+  const watchConfig = enabled && mode() === "live";
+  return useResponseQuery(watchConfig ? "/config" : null, () => get<Schema["ConfigView"]>("/config", { cache: "no-store" }), false, watchConfig);
+}
+
 export function useCrisisRecoveryTolerance(enabled = true): number | null {
   const config = useFixture<"ConfigView">(enabled ? "/config" : null, false);
   const tolerance = config.data?.fields.find(({ key }) => key === "crisis.recovery_tol")?.value;
@@ -79,7 +84,7 @@ export function useBondCatalog(sector?: string | null, isins?: readonly string[]
 }
 
 function useResponseQuery<Response extends { meta: Schema["Meta"]; pipeline_seconds?: number }>(
-  key: string | null, queryFn: () => Promise<Response>, retain: boolean,
+  key: string | null, queryFn: () => Promise<Response>, retain: boolean, watchConfig = false,
 ) {
   const { meta } = useAppState();
   const query = useQuery({
@@ -87,6 +92,9 @@ function useResponseQuery<Response extends { meta: Schema["Meta"]; pipeline_seco
     queryFn,
     enabled: key !== null,
     placeholderData: retain ? keepPreviousData : undefined,
+    refetchOnMount: watchConfig ? "always" : undefined,
+    refetchOnWindowFocus: watchConfig ? "always" : undefined,
+    refetchInterval: watchConfig ? 5000 : undefined,
     retry: false,
   });
   const response = query.data;

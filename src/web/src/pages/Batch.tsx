@@ -1,6 +1,6 @@
 import { Upload, TriangleAlert, CircleX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { type Schema, useBatchSample, useBatchValuation, useBondCatalog } from "../api/hooks";
+import { type Schema, useBatchConfig, useBatchSample, useBatchValuation, useBondCatalog } from "../api/hooks";
 import { mode } from "../api/client";
 import { Button } from "../components/Button";
 import { FixturePanel } from "../components/FixturePanel";
@@ -103,6 +103,8 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
   const fileInput = useRef<HTMLInputElement>(null);
   const sample = useBatchSample();
   const valuation = useBatchValuation();
+  const config = useBatchConfig(Boolean(valuation.data));
+  const currentHash = config.data?.meta.config_hash ?? meta.config_hash;
   const demoStarted = useRef(false);
   const loadSampleHoldings = sample.mutate;
   const submitValuation = valuation.mutate;
@@ -141,7 +143,7 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
     }
   }
   if (valuation.data) return <BatchResults portfolio={valuation.data} alpha={valuation.variables?.alpha ?? alpha}
-    stale={valuation.data.meta.config_hash !== meta.config_hash}
+    stale={valuation.data.meta.config_hash !== currentHash}
     revalue={() => valuation.mutate(request)} reset={() => {
       setInput(""); setOnlyErrors(false); valuation.reset();
     }} />;

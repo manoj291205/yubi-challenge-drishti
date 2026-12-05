@@ -1,5 +1,39 @@
 # Drishti frontend progress
 
+## Web C13 — Data disclosure, crisis measures and Batch freshness: DONE (pushed web, tag web-c13)
+
+Fast-forwarded `web` to `origin/main` at `8e0b264`. The web-c12 audit passed with no blockers.
+
+- Home discloses that the data is synthetic and calibrated to published Indian market numbers. The Home proof tile and Crisis captions distinguish the rolling coverage floors from the count of trades for the tracker quantile to reach its post-shock level. The live capture shows 76.0% vs 60.0% and 178 trades, all from `/v1/crisis/replay`.
+- Empty search no longer renders a no-match status. A non-empty search with zero matches still gets feedback.
+- Batch checks `/v1/config` when it starts displaying live results, on refocus and every five seconds while visible. A hash change marks the previous result stale and offers revaluation.
+- Added six regressions covering the disclosure, Home measures, search status, tour tolerance, the Drishti KPI and external Batch changes. Extended the existing Crisis-caption regression to check both measures on the page.
+
+### Checks
+
+`npm ci`, lint, typecheck, all 110 Vitest tests and production build passed. Initial JS is 162.46 KB gzip, and the lazy chart chunk is 190.61 KB gzip. Chromium and axe passed on Home and Crisis. Crisis playback measured 61.3 fps.
+
+### Screenshots
+
+Recaptured all nine `screenshots/home*.png` files and `screenshots/crisis.png`. Home and its state captures cover 1366×768 and 1920×1080. Market today is below the fold at 1366×768 under the owner-requested stacked order. The 1366×768 Crisis capture shows both captions and separated range-width labels.
+
+Contract requests: none. AI bugs logged: W-34, W-35 and W-36.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | Main-relative diff contains only `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Clean install, lint, typecheck, tests, build and browser checks passed. |
+| C3 Pins | ✓ | package.json and lockfile are unchanged. |
+| C4 Strictness | ✓ | Strict TypeScript and ESLint passed without suppressions. |
+| C5 W/W2 | ✓ | Formatting stays in `lib/format.ts`. Batch reuses the hash-keyed query layer and the tour regression uses the existing replay anchor. |
+| C6 Contract | ✓ | Coverage floors and trade count come from the replay summary. The current config hash and tolerance come from `/config`. Generated types and fixtures are unchanged. |
+| C7 States | ✓ | Existing state tests passed, Home loading/error/empty captures were refreshed, and the Batch stale transition has a regression. |
+| C8 Design | ✓ | Existing Home order and Crisis layout were verified in Chromium. The owner-requested copy uses existing styles and the Crisis captions fit at 1366×768. |
+| C9 Maintainability | ✓ | Home and Crisis share the floor formatter. The Batch config check reuses its existing request and cache key. |
+| C10 Reporting | ✓ | Checks, scope, screenshots and audit fixes are recorded here. |
+
+Audit fixes done: empty search status, non-default tour tolerance test, direct “Stayed within” test and external Batch staleness. Next: await the web-c13 audit.
+
 ## Web C12 — Home section order and eye logo: DONE (pushed web, tag web-c12)
 
 Fast-forwarded `web` to `origin/main` at `1f6188d` before the C12 commit. The newest audit, C11, passed with no blockers.
