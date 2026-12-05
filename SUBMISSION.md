@@ -2,8 +2,7 @@ Problem Number & Title: Problem 2 – Illiquid Asset Valuation & Uncertainty Cal
 Candidate Name: Manojkumar Ashokkumar
 Institution & Roll Identifier: Vellore Institute of Technology | 23BKT0135
 GitHub Repository Link: https://github.com/manoj291205/yubi-challenge-drishti
-Target Commit Hash:
-
+Target Commit Hash: c94d596892cb2128f00358717ca157dfae9ea680 (commit after, tagged submission)
 ## 1. Problem Definition
 
 Indian corporate bonds trade rarely, so the last print is stale and today's price is a matrix lookup with no error bar. Drishti returns a point price and a calibrated (1 − α) interval in spread, yield and price for fixed-coupon bonds, with coverage proven per rating and staleness cell, and an action tier (Auto, Review, Challenge). Data is synthetic, calibrated to published Indian numbers; real files use the same data contract.
