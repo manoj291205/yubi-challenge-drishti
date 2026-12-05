@@ -2,6 +2,18 @@
 
 Codex: read the newest entry before each milestone and fix every Blocking item first (one test per fix, commit `fix(web): audit web-cN …`), then list the fixed items in `.codex/WEB_PROGRESS.md`.
 
+## Web audit web-c14: PASS
+Audited 2026-12-05 · tag `web-c14` = 52e1871, one commit on top of origin/main b5a5a51 · scope OK: `origin/main...web-c14` lists only `src/web/**` and `.codex/**`.
+Checks (clean clone): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (117 passed, 16 files) / build ✓ / initial JS 162.5 KB gzip (ECharts lazy chunk 190.2 KB). No `any`, `@ts-ignore`, `eslint-disable` or `console`; `package.json` and the lockfile unchanged; no test deleted or skipped.
+The three items from the 5 Dec pre-submission audit (`.claude/AUDIT_REPORT.md`) are each fixed in code and tested:
+1. Crisis end state (`Crisis.tsx:58-68,126-128`): the headline is "Drishti returned to within {tol} of target on {date}", using the recovery frame's date; when the current frame is below the floor, a caption says "Rolling coverage is now x%, below the y% recovery threshold." Tests cover within/below at 2 pp and 3 pp, and the no-recovery case.
+2. Status bar (`App.tsx:24-35`, `store.ts`): the store keeps `configChange {action, hash, previousHash}`; after a rollback it reads "Config <hash> (rolled back from <old>)", and the group has a full accessible name. Rollback passes `"rollback"` (`hooks.ts:51`). Test asserts the text and the copy button.
+3. `?tour=5` (`App.tsx:58-90`): from any path, it moves to the step's path, opens Live config with the 95% preset pressed and Apply enabled; when 95% is already active it says so. Three tests, including one where the manual drawer was already open.
+Blocking: none.
+Non-blocking: when the current frame is below the floor, the Crisis caption repeats the header note in shorter form; harmless.
+Owner: PASS, so `web` may be merged into `main` (owner-approved for the v1.1 freeze).
+AI bugs Codex should log: none new.
+
 ## Web audit web-c13: PASS
 Audited 2026-12-05 · tag `web-c13` = 6a5d8b7 · scope OK: `origin/main...web-c13` (origin/main 63f9c1e) lists only `src/web/**` and `.codex/**`; `contracts/`, `src/valuation` and `Dockerfile` on `web-c13` equal origin/main; `git merge-tree origin/main web-c13` is clean. `web-c12..web-c13` = 167ff4f (c12 disclosures and result freshness) + 6a5d8b7 (missing-shock empty state) touching `src/web/src/{App.tsx,App.test.tsx,api/hooks.ts,lib/format.ts,pages/{Batch,Crisis,Home}.tsx,pages/crisisReplayState.ts,pages/{C2States,C3Pages,Crisis}.test.tsx,styles.css}` and `.codex/` (progress, AI bugs, capture script, Home and Crisis screenshots); the docs paths in that range come from merging main.
 Checks (clean full-tree `git archive web-c13` export): `npm ci` ✓ / lint ✓ / typecheck ✓ / test ✓ (112 passed, 16 files) / build ✓ / initial JS 162.59 KB gzip (ECharts lazy chunk 190.61 KB). No added `any`, `@ts-ignore`, `eslint-disable` or `console` in the diff; `package.json` and the lockfile unchanged; no test deleted or skipped (one Home test was split into two narrower ones).

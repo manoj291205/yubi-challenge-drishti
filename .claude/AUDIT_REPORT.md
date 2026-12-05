@@ -1,3 +1,61 @@
+# Pre-submission audit · 5 Dec 2026, on `origin/main` 63f9c1e (= tag `submission`) · verdict FAIL (2 owner items)
+
+Update (later 5 Dec): blocking item 2 was resolved by e1d6131 (web-c13 merged), and the minor UI items by web-c14 (see WEB_AUDIT). Note that the pushed tags `v1.0-freeze`, `submission-content` and `submission` were moved to e1d6131 / 11387d0 / b5a5a51 after this audit; the new freeze uses new tag names (v1.1-freeze, submission-v2-content, submission-v2). Item 1 (repo private) stays with the owner.
+
+Read-only. Fresh clone of origin/main in a scratch dir; Docker 29.9 on the owner's i7-13650HX; GitHub Actions run 47504824134 at the same SHA.
+
+## 1 Tests
+- CI at 63f9c1e: `uv lock --check`, ruff, mypy strict ✓; **419 passed**, coverage **96.8%**; web **104 passed**; `run-budget` cold build + pipeline **141 s**.
+- Local clone: `uv lock --check` ✓, `make lint` ✓, `make openapi` no diff ✓. `make stress` 1 passed (10× universe, 106 s). `make bench` 4 passed: valuation p50 130.6 / p99 192.7 ms, α apply 469 ms, batch 1,837 bonds/s, 8 readers + adversary 6.5 req/s, p99 1.37 s, **0 errors**. These reproduce the committed BENCHMARKS.md within noise.
+- `make adversary` against the container: **16/16** checks ok (ineligible prints change nothing, duplicates idempotent, out-of-order 409, burst moves band and tracker, API stays up).
+- I1–I22: every invariant has named tests (`tests/invariants/*`, `unit/test_conformal.py` I8/I9/I12/I15, `unit/test_engine.py` I9/I10/I15/I20/I22, `unit/test_curve.py` I4, `unit/test_market_schema.py` I16, `integration/test_api_live.py` I14/I17/I18/I21); all green in CI.
+
+## 2 Docker (M-1)
+CI 141 s < 180 ✓. Here, fully cold (`--no-cache`, builder pruned): build 186 s + pipeline 19 s = **205 s**, dominated by npm/uv downloads. PDF timing passes on CI; a slow judge network is the remaining risk (README already gives the `docker run` fallback). Serving: `/v1/health` 200, all 5 routes and a deep link 200, `/v1/nope` 404 JSON.
+
+## 3 Website (live on the container, 1366×768; Bond and Home also 1920×1080)
+Every number checked equals the API response:
+- **Home:** 90.2% of 4,614 (`overall` 0.90225), 3 of 3 DM incl. AMFI p < 0.001, crisis 148 / 94 / ≈10; heatmap and 13 of 1,401 traded.
+- **Bond:** waterfall sums (251 − 65 + 63 = 249). Quote checker, price mode: rich 20 bp, inside, cheap 41 bp; YTM mode the same verdicts; "Enter a positive quote." Search via "/", deep link, unknown ISIN, never-traded bond and "Page not found" all OK. `no_band` cannot be shown live: no bond is insufficient at α 0.1; fixture tests cover it.
+- **Calibration:** KPIs, CI 89.3–91.1, MAE 28.1 / 28.7 / 46.4 / 48.0, Kupiec 0.6086, Christoffersen 0.9876, DM p-values; slider preview 95% → 94.8% / 192 bp with the hash unchanged.
+- **Live config:** apply 95% in 537 ms (7ae1aa7ec192 → 807636005f95); Home, Bond (91.67–99.56), Calibration and Crisis all updated; rollback restored the hash (history initial/apply/rollback). Cold field returns 409 with its `make run` command; invalid α and unknown key return 422.
+- **Crisis:** play, 4×, scrubber, end state 43 / ≈3.2 / 160, floors 80.0% vs 78.0% at 95%. The pane was hidden, so fps was not measurable (Codex measured 60.3).
+- **Batch:** bad rows flagged by line; CSV upload; NAV ₹0.57 Cr, range ₹0.55–0.59 Cr, unknown ISIN left out; Export CSV content matches; stale → Revalue → 95% interval.
+- **Tour:** 1→9, rich quote 3 bp, apply at step 5, Finish → "Undo the 95% change" restores the hash; `?tour=5` restores; Esc clears it.
+- Console: no errors except the expected 404s for the unknown ISIN.
+
+## 4 PDF compliance
+M-1 ✓ (CI 141 s; risk noted). M-2 ✓ (lock check, digests, `npm ci`). M-3 ✓ (22 invariants). M-4 ✓ (OOS, stress, live adversary; no lookup tables in the model). M-5: tags are in place; `git diff v1.0-freeze submission` = README, SUBMISSION, DEFENSE_PACK only ✓. M-6 ✓ (root files). M-7 ✓: header + 8 sections in order, **798 words** (2 to spare), §8 has real bugs (A-1, A-10, A-12, A-17). T→U diff is the one SUBMISSION line ✓. SUBMISSION numbers match the container run (0.902, 0.58/0.74, 148/94).
+
+## 5 Problem 2 ("price non-actively traded fixed-income instruments, outputting point estimates accompanied by rigorous, mathematically sound confidence metrics")
+- **Point estimate:** clean price, yield and spread per bond (`/bonds/{isin}/valuation`; Bond page) ✓
+- **Confidence metrics:** split-conformal CQR interval per rating × staleness cell, coverage 0.902 at 90% with Clopper–Pearson CI, Kupiec/Christoffersen pass, per-cell table 0 of 16 failing, nesting I9 ✓
+- **Backtested against later trades:** walk-forward against the next eligible trade, DM beats B0/B1/B2 ✓
+- **Calibration per liquidity bucket:** Mondrian staleness cells ✓
+- **Stress/crisis:** IL&FS replay, 10× stress ✓. Shown honestly: the tracker raises the floor (0.74 vs 0.58) but does not recover faster (148 vs 94).
+- **Live constraints:** hot/warm/cold config with preview/apply/rollback ✓
+- **Gap:** data is synthetic only (stated; `DATA_DIR` accepts real files).
+
+## Blocking (owner, before handing in the SHA)
+1. **The GitHub repo is PRIVATE** (`gh repo view` → `"visibility":"PRIVATE"`). The PDF needs it public or readable by the reviewer handles. Make it public, or confirm the coordinator's handles have access.
+2. **`web` is not fully merged** (CLAUDE §0.1.9 check 1 fails): `origin/web` 6a5d8b7 contains 167ff4f + 6a5d8b7 (web-c13, audited PASS), which are not in `main`/`submission`. The submitted UI therefore lacks: the no-shock empty state (with judge `DATA_DIR` data lacking the 2018 shock, `/crisis` and the Home tile show an error panel), the synthetic-data note on Home, the tile wording that separates quantile adaptation from coverage recovery, `crisis.recovery_tol` read from config, and Batch staleness on focus. Choose one: (a) merge `web` → `main`, wait for green CI, then cut new freeze/submission tags (new names; never move pushed tags) and update the SUBMISSION hash; or (b) keep `submission` and record that `web` after web-c12 is intentionally unmerged. (a) is recommended: the deadline is Sun 17:00 and the change is `src/web` only.
+
+## Non-blocking
+- Home crisis tile on 63f9c1e: "148 trades · Recovery after the shock. Fixed range: 94 trades" puts the tracker's quantile-adaptation count next to the fixed range's coverage-recovery count as if they were one measure (fixed in web-c13).
+- Crisis end frame: the headline says "recovers to within 2 percentage points" while the tile shows 88.0% at a 95% target (later rolling coverage dipped again). Consider "returned to within 2 pp on <date>".
+- Status bar after a rollback reads "7ae1aa7ec192 (applied 807636005f95)"; its accessible name is "Config (applied )".
+- `?tour=5` restores the step but does not reopen the drawer.
+- Tiers skew to Challenge (Auto ≈ 1.1%; 11 of 12 sample bonds Challenge); have the defense answer ready.
+- SUBMISSION says "1,877 bonds" while Home says "of 1,401 bonds" (outstanding at 31 Dec 2019). Both are right, but a judge may ask.
+- Local `main` has the unpushed docs commit bd42b33 (web-c13 audit). It is not needed for submission.
+
+## Numbers for SUBMISSION (all already match)
+Coverage 0.902 (CI 0.893–0.911) on 4,614; MAE 28.1 vs 28.7/46.4/48.0; floors 0.58/0.74; recovery 148 (tracker quantile) vs 94 (static coverage); CI run 141 s; pipeline ≈15 s; bench p99 ≈193 ms, batch ≈1,500–1,800 bonds/s, load 0 errors.
+
+Verdict: the code, tests, site and PDF mandates pass. Two owner items (repo visibility, unmerged web-c13) block a clean hand-in.
+
+---
+
 # CP3 final audit (Opus) · 4 Dec 2026, on `main` aebe494 plus the fixes below
 
 Evidence is from runs made during this audit on the owner's machine (i7-13650HX, Windows 11, Docker 29.9) and from GitHub Actions run 47393140458 (`ubuntu-latest`, commit df2d650).
