@@ -36,11 +36,11 @@ Local work needs `uv`, `make` and Node 22: `make local` builds the web app, inst
 | `make lint` | ruff and mypy strict |
 | `make pipeline` | Pipeline only, no server |
 | `make stress` | Same pipeline on a 10x universe (`config/stress10x.yaml`) |
-| `make bench` | Latency, batch throughput, alpha-switch and dynamic-load benchmarks; rewrites the performance part of `docs/BENCHMARKS.md` |
+| `make bench` | Latency, batch throughput, alpha-switch, dynamic-load and solver-speedup benchmarks; the numbers are copied by hand into `docs/BENCHMARKS.md` |
 | `make adversary URL=http://localhost:8000` | Live opposing agent that posts hostile trades to a running API |
 | `make validate-data` | Stylized-fact checks on the synthetic market |
 | `make sample` | Regenerates `data/sample/` from the default seed |
-| `make openapi` | Exports the OpenAPI document and compares it with `contracts/openapi.yaml` |
+| `make openapi` | Regenerates `contracts/openapi.yaml` from the API schemas; `tests/integration/test_contract.py` fails if the committed file differs |
 
 ## Data
 

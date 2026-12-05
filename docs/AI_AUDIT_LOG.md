@@ -148,3 +148,11 @@ Entry format: date (IST) · tool · what was wrong · how it was caught · fix �
 - **Caught by:** the CP3 Opus audit, running both documented commands against the built image.
 - **Fix:** the Dockerfile creates `data/generated` owned by the app user; `make run` mounts `DATA_DIR` read-only at `/app/judge-data` and points the pipeline at it (with Git Bash path conversion off).
 - **Guard:** CI `run-budget` step "Judge data folder and synthetic cold changes run in the container".
+
+## A-19 · The live adversary asserted a median direction the model does not guarantee
+- **Date:** 5 Dec 2026
+- **Tool:** Claude Code (Sonnet 5.5)
+- **Wrong:** the adversary required the median spread to rise after a small burst of lower-priced prints, compared with the valuation taken before them. The median also reflects the bond turning fresh (days since trade 22 to 0), which can outweigh a 0.1% price move on a low-volatility bond. On an external dataset (set B) the 0.2% shift was rejected as an outlier, the 0.1% burst was used, and the median went 175.41 to 172.17 bp: `make adversary` failed on correct service behaviour. It passed on the committed sample only because the stimulus happened to be large enough. A second defect: on Windows `urllib` waits about 2 s per request to `localhost`, so the bond scan on a thin dataset took minutes.
+- **Caught by:** the external-data robustness run (six datasets, each with the API checks and `make adversary`).
+- **Fix:** a second, deeper burst on the same bond-day holds freshness fixed, and the median must rise between the two; the transport sends `localhost` to `127.0.0.1`. The same run found that a zero-byte CSV raised a raw pandas error instead of `DataContractError`; fixed in `_read`.
+- **Guard:** `test_every_attack_is_answered_as_the_spec_requires`, `test_localhost_is_sent_to_the_ipv4_loopback`, `test_I16_a_zero_byte_file_names_the_file`; the adversary passes 16 of 16 on the sample and on external sets A to D.

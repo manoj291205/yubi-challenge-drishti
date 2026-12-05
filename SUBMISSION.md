@@ -30,7 +30,7 @@ An AST test enforces four layers. State is an immutable snapshot swapped under o
 
 Twenty-two invariants are tested, including: price/yield round trip below 1e-8; no feature uses data dated on or after the valuation date; a worse rating never lowers the median; 95% band ⊇ 90% band; tracker error bound; concurrent ingests equal sequential, duplicates idempotent, out-of-order rejected. Edge tests cover leap years, holiday cash flows, stubs, zero coupon and insufficient cells (no band, never a fabricated one).
 
-Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, stale timestamps, bursts) passed 16 of 16 checks; an out-of-sample run changes seed, size and shock, nothing retuned; a 10× stress run keeps the invariants. 419 tests pass.
+Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, stale timestamps, bursts) passed 16 of 16 checks; an out-of-sample run changes seed, size and shock, nothing retuned; a 10× stress run keeps the invariants. 424 tests pass.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
@@ -50,7 +50,7 @@ At 10× the limits are monthly refits, point-in-time joins and the in-memory sna
 
 ## 8. AI Assistance Audit Log
 
-Tools: Claude Code (Opus 5.5 audits, Sonnet 5.5 coding, Haiku 5.5 checks); OpenAI Codex (frontend). Eighteen backend defects are in `docs/AI_AUDIT_LOG.md`, Codex's in `.codex/AI_BUGS.md`. Examples:
+Tools: Claude Code (Opus 5.5 audits, Sonnet 5.5 coding, Haiku 5.5 checks); OpenAI Codex (frontend). Nineteen backend defects are in `docs/AI_AUDIT_LOG.md`, Codex's in `.codex/AI_BUGS.md`. Examples:
 
 - A-1: the AI claimed FBIL fits Nelson-Siegel-Svensson; its methodology says cubic spline. Corrected.
 - A-10: stylized-fact checks that could not fail; a plain Poisson market passed. Caught by an Opus audit; tests now fail on wrong markets.
