@@ -2,7 +2,7 @@ Problem Number & Title: Problem 2 – Illiquid Asset Valuation & Uncertainty Cal
 Candidate Name: Manojkumar Ashokkumar
 Institution & Roll Identifier: Vellore Institute of Technology | 23BKT0135
 GitHub Repository Link: https://github.com/manoj291205/yubi-challenge-drishti
-Target Commit Hash:
+Target Commit Hash: 29e62b6290683f548bdba608b6294673f167e185 (content commit, tagged submission-v3-content)
 
 ## 1. Problem Definition
 
