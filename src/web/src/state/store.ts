@@ -2,11 +2,12 @@ import { useSyncExternalStore } from "react";
 import { mode } from "../api/client";
 
 export type Meta = { config_hash: string; as_of: string; api_mode: "fixtures" | "live"; pipeline_seconds: number | null };
-export type AppState = { meta: Meta; alpha: number | null; previousHash: string | null };
+type ConfigChange = { action: "apply" | "rollback"; hash: string; previousHash: string };
+export type AppState = { meta: Meta; alpha: number | null; configChange: ConfigChange | null };
 
 let state: AppState = {
   meta: { config_hash: "—", as_of: "—", api_mode: mode(), pipeline_seconds: null },
-  alpha: null, previousHash: null,
+  alpha: null, configChange: null,
 };
 const listeners = new Set<() => void>();
 
@@ -19,12 +20,15 @@ export function updateMeta(meta: Partial<Meta>): void {
 }
 
 export function recordResponseMeta(meta: Partial<Meta>): void {
-  if (state.previousHash && meta.config_hash === state.previousHash) return;
+  if (state.configChange?.previousHash && meta.config_hash === state.configChange.previousHash) return;
   updateMeta(meta);
 }
 
-export function applyConfigMeta(meta: Pick<Meta, "config_hash" | "as_of">, previousHash: string, alpha: number | null): void {
-  state = { ...state, meta: { ...state.meta, ...meta }, previousHash, alpha };
+export function applyConfigMeta(meta: Pick<Meta, "config_hash" | "as_of">, previousHash: string, alpha: number | null,
+  action: ConfigChange["action"] = "apply",
+): void {
+  const configChange = previousHash ? { action, hash: meta.config_hash, previousHash } : null;
+  state = { ...state, meta: { ...state.meta, ...meta }, configChange, alpha };
   listeners.forEach((listener) => listener());
 }
 

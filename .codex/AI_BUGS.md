@@ -1,5 +1,23 @@
 # Frontend AI audit log
 
+## W-40 · Restoring tour step five could keep the manual drawer’s draft
+
+- Date: 5 Dec 2026 IST.
+- A history restore into an already open drawer reused the manual draft. A bare step-five URL also left Home behind the drawer, and the selected preset lost its highlight when 95% was already active.
+- Step five restores Calibration and mounts the tour preset independently of the manual drawer. Tests cover the bare URL, history restore, and the already-active preset.
+
+## W-39 · The status bar described rollback as apply
+
+- Date: 5 Dec 2026 IST.
+- Apply and rollback stored the previous hash without recording the action. The config status lacked a complete accessible label.
+- The status now identifies the action and both hashes. An App regression applies and rolls back using the drawer and asserts the visible wording and accessible name.
+
+## W-38 · The Crisis headline did not distinguish a past recovery from the active frame
+
+- Date: 5 Dec 2026 IST.
+- Any frame after the first recovery inherited the same present-tense headline, including frames where the tracker fell below the configured floor.
+- The headline gives the first recovery date, and current below-floor coverage gets its own note. Regressions cover end frames inside and below the threshold.
+
 ## W-37 · A missing shock showed a retryable error
 
 - Date: 5 Dec 2026 IST.

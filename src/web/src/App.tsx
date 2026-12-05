@@ -22,13 +22,16 @@ function Logo() {
 }
 
 function StatusBar() {
-  const { meta, previousHash } = useAppState();
+  const { meta, configChange } = useAppState();
+  const change = configChange?.hash === meta.config_hash ? configChange : null;
+  const changeLabel = change?.action === "rollback" ? "rolled back from" : "applied over";
+  const configLabel = `Config ${meta.config_hash}${change ? ` (${changeLabel} ${change.previousHash})` : ""}`;
   return <footer className="statusbar">
     <span><i className="status-dot" />API <code>{meta.api_mode}</code></span>
-    <span>Config <button className="tertiary" disabled={meta.config_hash === "—"}
+    <span role="group" aria-label={configLabel}>Config <button className="tertiary" disabled={meta.config_hash === "—"}
       aria-label={`Copy config hash ${meta.config_hash}`}
       onClick={() => void navigator.clipboard.writeText(meta.config_hash)}
-    ><code>{meta.config_hash}</code></button>{previousHash && <> (applied <code>{previousHash}</code>)</>}</span>
+    ><code>{meta.config_hash}</code></button>{change && <> ({changeLabel} <code>{change.previousHash}</code>)</>}</span>
     <span>As of <code>{meta.as_of}</code></span>
     <span>Pipeline <code>{seconds(meta.pipeline_seconds)}</code></span>
   </footer>;
@@ -52,10 +55,12 @@ export function App() {
   const configTrigger = useRef<HTMLButtonElement>(null);
   const dialogTrigger = useRef<HTMLElement | null>(null);
   const tourTrigger = useRef<HTMLButtonElement>(null);
-  const resolvedRoute = resolveRoute(url.pathname);
-  const route = resolvedRoute ?? "/";
   const tour = url.searchParams.has("tour") ? Number(url.searchParams.get("tour")) - 1 : -1;
-  const configStep = tourSteps[tour]?.anchor === "config-preview";
+  const tourStep = tourSteps[tour];
+  const configTourPath = tourStep?.anchor === "config-preview" ? tourStep.path : undefined;
+  const configStep = configTourPath !== undefined;
+  const resolvedRoute = resolveRoute(configTourPath ?? url.pathname);
+  const route = resolvedRoute ?? "/";
   const modal = configStep ? "config" : manualModal;
   const isin = normalizeIsin(url.pathname.split("/")[2] ?? "");
   const selectedIsin = isin ?? lastIsin;
@@ -76,6 +81,13 @@ export function App() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    if (!configTourPath || url.pathname === configTourPath) return;
+    const next = new URL(url);
+    next.pathname = configTourPath;
+    window.history.replaceState(null, "", next);
+    setUrl(next);
+  }, [configTourPath, url]);
   useEffect(() => {
     if (modal && !dialog.current?.open) {
       const active = document.activeElement;
@@ -241,7 +253,7 @@ export function App() {
       aria-label={modal === "config" ? "Live config" : "Search bonds"}
       onCancel={(event) => { event.preventDefault(); closeDialog(); }}>
       <button className="dialog-close" onClick={closeDialog} aria-label="Close"><X size={18} /></button>
-      {modal === "config" ? <ConfigPanel initialAlpha={configStep ? 0.05 : previewedAlpha}
+      {modal === "config" ? <ConfigPanel key={configStep ? "tour" : "manual"} initialAlpha={configStep ? 0.05 : previewedAlpha}
         bond={route === "/bond" && selectedIsin && asOf ? { isin: selectedIsin, date: asOf } : undefined} onClose={closeDialog}
         onCompleted={(message) => {
           setNotification(message);

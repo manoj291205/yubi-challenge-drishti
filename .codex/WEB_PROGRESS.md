@@ -1,5 +1,38 @@
 # Drishti frontend progress
 
+## Web C14 — Pre-submission audit fixes: DONE (pushed web, tag web-c14)
+
+Merged `origin/main` at `b5a5a51` into `web`. The newest audit, web-c13, passed with no blockers.
+
+- Crisis reports the date the tracker first returned within the configured tolerance. The live 95% replay returned within 2 pp on 5 Oct 2018. At the last frame its 86.0% coverage is explicitly shown below the 93.0% recovery threshold.
+- The rollback status names the restored config hash and the hash it rolled back from, in visible text and in the accessible group name. The copy button still identifies the current hash.
+- Restoring step five opens Calibration with the Live config drawer on the 95% preset. It starts a fresh tour draft if the manual drawer was open and shows when the preset is already active.
+
+### Checks
+
+`npm ci`, lint, typecheck, 117 tests and the production build passed. Initial JS is 162.91 KB gzip, and the lazy chart chunk is 190.61 KB gzip. Chromium verified the reload and preview, dated replay frames, and the rollback with the original config restored. Axe passed on the restored step, Crisis end state and rollback view.
+
+### Screenshots
+
+Four 1366×768 captures in `screenshots/`: `c14-tour-step5-restored.png`, `c14-crisis-within-floor.png`, `c14-crisis-below-floor.png` and `c14-status-rollback.png`. The below-floor screenshot retains the existing tight spacing between the coverage endpoint labels and the axis scale.
+
+Contract requests: none. AI bugs logged: W-38, W-39 and W-40.
+
+| Part C item | Result | Evidence |
+|---|---|---|
+| C1 Scope | ✓ | The main-relative changes are confined to `src/web/` and `.codex/`. |
+| C2 Checks | ✓ | Install, lint, typecheck, all tests, build and browser QA passed. |
+| C3 Pins | ✓ | The manifest and lockfile are unchanged. |
+| C4 Strictness | ✓ | TypeScript and ESLint passed without suppressions. |
+| C5 W/W2 | ✓ | Crisis uses the shared formatters, the config hash still drives refetch, and tour step five uses its existing anchor. |
+| C6 Contract | ✓ | Replay dates and coverage come from the series, tolerance from config, and rollback hashes from the response. |
+| C7 States | ✓ | Both Crisis recovery cases and drawer restore are tested. Existing loading, empty and failure tests pass. |
+| C8 Design | ✓ | Existing layout and tokens carry the corrected copy. The requested states were inspected at 1366×768. |
+| C9 Maintainability | ✓ | The changes reuse the existing config mutation, drawer, status bar and replay phase logic. |
+| C10 Reporting | ✓ | Scope, checks, screenshots and fixes are recorded here. |
+
+Audit fixes done: owner-requested Crisis end state, rollback status and step-five restore. Next: await the web-c14 audit.
+
 ## Web C13 follow-up — Missing-shock empty state: DONE (pushed web, updated tag web-c13)
 
 Merged `origin/main` at `63f9c1e` into `web`. The newest published audit was web-c12 PASS with no blockers.

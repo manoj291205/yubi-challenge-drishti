@@ -135,6 +135,7 @@ function ConfigSettings({ config, initialAlpha, bond, onClose, onCompleted }: Pa
   const lot = config.fields.find(({ key }) => key === lotKey);
   const coverage = instant.find(({ key }) => key === alphaKey);
   const beforeAlpha = typeof coverage?.value === "number" ? coverage.value : undefined;
+  const coveragePresetSelected = Number(draft[alphaKey]) === 0.05;
   const nextAlpha = diff && typeof changes[alphaKey] === "number" ? changes[alphaKey] : undefined;
   const bands = useBondBandPreview(bond?.isin, bond?.date, beforeAlpha, nextAlpha);
   const ordered = [...(history.data?.entries ?? [])].sort((a, b) => b.ts.localeCompare(a.ts));
@@ -166,7 +167,7 @@ function ConfigSettings({ config, initialAlpha, bond, onClose, onCompleted }: Pa
       <fieldset className="config-presets" disabled={busy} data-tour="config-preset">
         <legend className="eyebrow">Judge presets</legend>
         <div className="presets">
-          <Button variant={changes[alphaKey] === 0.05 ? "primary" : "outline"} aria-pressed={changes[alphaKey] === 0.05}
+          <Button variant={coveragePresetSelected ? "primary" : "outline"} aria-pressed={coveragePresetSelected}
             disabled={!coverage} onClick={() => setDraft({ [alphaKey]: "0.05" })}>95% coverage</Button>
           <Button disabled aria-describedby="aa-preset-reason">AA bonds only</Button>
           <Button disabled={typeof lot?.value !== "number"} onClick={() => {
@@ -222,7 +223,9 @@ function ConfigSettings({ config, initialAlpha, bond, onClose, onCompleted }: Pa
         {errors.map((message) => <p key={message} role="alert">{message}</p>)}
         {currentPreview && preview.isPending && <FixturePanel title="Config preview" pending error={null} retry={() => runPreview({ changes })} />}
         {currentPreview && preview.error && !errors.length && <ConfigFailure error={preview.error} retry={() => runPreview({ changes })} />}
-        {diff ? <ConfigDiff preview={diff} bands={bands.data} /> : !changed && !errors.length && <p className="caption">Choose a preset or edit a setting to preview its effect.</p>}
+        {diff ? <ConfigDiff preview={diff} bands={bands.data} /> : !changed && !errors.length && <p className="caption">
+          {coveragePresetSelected && beforeAlpha === 0.05 ? "95% coverage is already active." : "Choose a preset or edit a setting to preview its effect."}
+        </p>}
         {apply.error && <ConfigFailure error={apply.error} retry={applyChanges} />}
       </section>
       <section aria-label="Config history">
