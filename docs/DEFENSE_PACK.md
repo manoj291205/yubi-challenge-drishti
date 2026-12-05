@@ -65,7 +65,7 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 | Single valuation latency (idle machine, test client) | p50 123 ms, p95 171 ms, p99 195 ms (CI 155 to 234) |
 | Alpha switch | apply 783 ms, preview 737 ms |
 | Batch valuation | 1,494 bonds/s |
-| Vectorised yield solver vs scalar Decimal loop, 10k bonds | 0.046 s vs 26.9 s, about 589x (`artifacts/bench_pricing.json`) |
+| Vectorised yield solver vs scalar Decimal loop, 10k bonds | 0.045 s vs 27.3 s, about 600x (589x to 605x over repeated runs; `artifacts/bench_pricing.json`) |
 | Pipeline in the container | about 15 s here, 32 s on the CI runner; cold build plus pipeline 139 s in CI (`run-budget`), 228 s here on a first image pull |
 | Tests | 419 pass in about 5 min 41 s; the 85% coverage gate is met |
 

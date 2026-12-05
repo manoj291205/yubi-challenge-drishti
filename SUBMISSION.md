@@ -37,7 +37,7 @@ Environment: accuracy numbers from the Linux container (python:3.12-slim, seed 2
 - Coverage at 90%: 0.902 on 4,614 trades (95% CI 0.893–0.911); at 80/95%: 0.797/0.948. Kupiec p = 0.61; Christoffersen conditional p = 0.88. Static band: 0.873.
 - Median MAE (bp): model 28.1, last trade 28.7, matrix 46.4, waterfall 48.0; Diebold-Mariano p = 0.014, <0.0001, <0.0001.
 - IL&FS replay, minimum 50-trade rolling coverage: 0.58 static, 0.74 tracker.
-- Valuation p50 123 ms, p99 195 ms (CI 155–234); α switch 783 ms; batch 1,494 bonds/s; 8 readers plus adversary 6.6 req/s, p99 1.4 s, 0 errors; solver ≈589× scalar Decimal.
+- Valuation p50 123 ms, p99 195 ms (CI 155–234); α switch 783 ms; batch 1,494 bonds/s; 8 readers plus adversary 6.6 req/s, p99 1.4 s, 0 errors; solver ≈600× scalar Decimal.
 - Pipeline ≈15 s in the container; 10× universe (13,915 bonds) 89 s, coverage 0.915.
 
 ## 7. Trade-Off Analysis & Scalability Limits
