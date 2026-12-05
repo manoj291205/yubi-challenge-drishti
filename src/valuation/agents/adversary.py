@@ -2,9 +2,9 @@
 
 It posts the prints a hostile or sloppy venue would send to `POST /v1/trades` and checks what
 the service owes in return: ineligible prints never move a band or the bond list, an eligible
-burst moves the median and both band edges the way the prints point and moves the tracker once
-per bond-day, a replayed trade_id changes nothing, a stale timestamp is refused with 409, and
-the API stays up throughout. It talks through a transport callable, so the same agent runs
+burst moves both band edges and a deeper one on the same bond-day raises the median, the tracker
+moves once per bond-day, a replayed trade_id changes nothing, a stale timestamp is refused with
+409, and the API stays up throughout. It talks through a transport callable, so the same agent runs
 against a live server (`make adversary`) and an in-process test client.
 """
 
@@ -192,40 +192,67 @@ class Adversary:
         self, fair: Decimal, baseline: dict[str, Any]
     ) -> None:
         plan = self.plan
-        for shift in plan.burst_shifts:
+        accepted: list[tuple[float, list[tuple[int, Any, dict[str, Any]]]]] = []
+        for shift in sorted(plan.burst_shifts):
             price = fair * Decimal(str(1 - shift))
             results = [
                 self._print(price, notional=plan.notional_cr) for _ in range(plan.burst_size)
             ]
-            if {s for s, _, _ in results} != {HTTPStatus.OK} or not all(
+            if {s for s, _, _ in results} == {HTTPStatus.OK} and all(
                 body["eligible"] for _, body, _ in results
             ):
-                continue
-            first, last = results[0][1], results[-1][1]
-            after, start = last["valuation"], baseline
+                accepted.append((shift, results))
+            if len(accepted) == 2:
+                break
+        if not accepted:
             self._record(
-                "an eligible burst at a lower price raises the median spread",
-                after["point"]["spread_bp"] > start["point"]["spread_bp"],
-                f"shift={shift} {start['point']['spread_bp']:.2f} -> "
-                f"{after['point']['spread_bp']:.2f} bp",
+                "an eligible burst is accepted", False, "every attempted shift was ineligible"
             )
-            self._record(
-                "an eligible burst moves both band edges",
-                after["band"]["spread_bp"][0] != start["band"]["spread_bp"][0]
-                and after["band"]["spread_bp"][1] != start["band"]["spread_bp"][1],
-                f"{start['band']['spread_bp']} -> {after['band']['spread_bp']}",
-            )
-            self._record(
-                "the tracker moves once per bond-day, however many prints land",
-                (first["tracker_q_lo"], first["tracker_q_hi"])
-                == (last["tracker_q_lo"], last["tracker_q_hi"]),
-                f"after one print {first['tracker_q_lo']:.3f}/{first['tracker_q_hi']:.3f}, "
-                f"after {plan.burst_size} {last['tracker_q_lo']:.3f}/{last['tracker_q_hi']:.3f}",
-            )
-            self._replayed_trade_id_changes_nothing(results[0][2], first)
-            self._up("an eligible burst")
             return
-        self._record("an eligible burst is accepted", False, "every attempted shift was ineligible")
+        shift, results = accepted[0]
+        first, last = results[0][1], results[-1][1]
+        after, start = last["valuation"], baseline
+        self._record(
+            "an eligible burst moves both band edges",
+            after["band"]["spread_bp"][0] != start["band"]["spread_bp"][0]
+            and after["band"]["spread_bp"][1] != start["band"]["spread_bp"][1],
+            f"shift={shift} {start['band']['spread_bp']} -> {after['band']['spread_bp']}",
+        )
+        self._record(
+            "the tracker moves once per bond-day, however many prints land",
+            (first["tracker_q_lo"], first["tracker_q_hi"])
+            == (last["tracker_q_lo"], last["tracker_q_hi"]),
+            f"after one print {first['tracker_q_lo']:.3f}/{first['tracker_q_hi']:.3f}, "
+            f"after {plan.burst_size} {last['tracker_q_lo']:.3f}/{last['tracker_q_hi']:.3f}",
+        )
+        self._replayed_trade_id_changes_nothing(results[0][2], first)
+        self._deeper_burst_raises_the_median(accepted, baseline)
+        self._up("an eligible burst")
+
+    def _deeper_burst_raises_the_median(
+        self,
+        accepted: list[tuple[float, list[tuple[int, Any, dict[str, Any]]]]],
+        baseline: dict[str, Any],
+    ) -> None:
+        """Compared with the baseline the median also reflects the bond turning fresh, which can
+        outweigh a small price move. A second, lower-priced burst on the same bond-day holds
+        freshness fixed and only raises the day's mean spread, so the median must rise."""
+        if len(accepted) < 2:
+            self._record(
+                "a deeper burst on the same bond-day raises the median spread",
+                False,
+                f"only the shift {accepted[0][0]} was eligible, no second level to compare",
+            )
+            return
+        (shallow, shallow_results), (deep, deep_results) = accepted
+        before = shallow_results[-1][1]["valuation"]["point"]["spread_bp"]
+        after = deep_results[-1][1]["valuation"]["point"]["spread_bp"]
+        self._record(
+            "a deeper burst on the same bond-day raises the median spread",
+            after > before,
+            f"shift {shallow} -> {deep}: {before:.2f} -> {after:.2f} bp "
+            f"(baseline {baseline['point']['spread_bp']:.2f} bp)",
+        )
 
     def _replayed_trade_id_changes_nothing(
         self, trade: dict[str, Any], original: dict[str, Any]
@@ -262,6 +289,9 @@ class Adversary:
 
 
 def http_transport(base_url: str, timeout_seconds: int) -> Transport:
+    # Windows tries the IPv6 loopback first and waits about 2 s per request before falling back.
+    base_url = base_url.replace("//localhost", "//127.0.0.1", 1)
+
     def send(method: str, path: str, body: dict[str, Any] | None) -> tuple[int, Any]:
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(  # noqa: S310

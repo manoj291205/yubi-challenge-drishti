@@ -220,3 +220,10 @@ def test_a_gsec_window_without_a_working_day_is_reported_not_crashed(
 
 def test_I16_padded_ids_are_rejected(tmp_path: Path) -> None:
     _rejects(tmp_path, "trades", TRADES.replace("T1,", "T1 ,"), "whitespace")
+
+
+@pytest.mark.parametrize("name", REQUIRED)
+def test_I16_a_zero_byte_file_names_the_file(tmp_path: Path, name: str) -> None:
+    with pytest.raises(DataContractError, match=f"{name}: the file is empty") as info:
+        load_dir(write_folder(tmp_path, **{name: ""}), LIMITS)
+    assert info.value.file == name

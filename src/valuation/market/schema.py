@@ -95,9 +95,12 @@ def _find(directory: Path, name: str) -> Path:
     return found[0]
 
 
-def _read(path: Path) -> pd.DataFrame:
+def _read(name: str, path: Path) -> pd.DataFrame:
     if path.suffix == ".csv":
-        return pd.read_csv(path, dtype=str, keep_default_na=False)
+        try:
+            return pd.read_csv(path, dtype=str, keep_default_na=False)
+        except pd.errors.EmptyDataError:
+            raise DataContractError(name, "the file is empty; it needs a header row") from None
     frame = pd.read_parquet(path)
     return frame.astype({col: str for col in frame.columns})
 
@@ -261,7 +264,7 @@ def _check_ratings(ratings: pd.DataFrame, bonds: pd.DataFrame) -> None:
 
 def load_dir(directory: Path, limits: DataCfg) -> MarketData:
     """Read and check the five input files; DataContractError names the first problem."""
-    tables = {name: _convert(name, _read(_find(directory, name))) for name in REQUIRED}
+    tables = {name: _convert(name, _read(name, _find(directory, name))) for name in REQUIRED}
     bonds = tables["bonds"]
     _check_bonds(bonds, limits)
     _check_trades(tables["trades"], bonds, limits)

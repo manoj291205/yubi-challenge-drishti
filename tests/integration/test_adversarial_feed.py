@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from valuation import state
-from valuation.agents.adversary import Adversary, Plan
+from valuation.agents.adversary import Adversary, Plan, http_transport
 from valuation.api.app import app
 from valuation.config import DEFAULT_CONFIG, load_settings
 
@@ -37,10 +37,35 @@ def test_every_attack_is_answered_as_the_spec_requires(served: TestClient) -> No
         "off-market print is ineligible",
         "ineligible prints leave the bond's valuation unchanged",
         "ineligible prints leave the whole bond list unchanged",
-        "an eligible burst at a lower price raises the median spread",
         "an eligible burst moves both band edges",
+        "a deeper burst on the same bond-day raises the median spread",
         "the tracker moves once per bond-day, however many prints land",
         "a replayed trade_id is flagged duplicate, answered as before and changes nothing",
         "an out-of-order timestamp is refused with 409",
     } <= names
     assert state.get().seen, "the burst should have been absorbed"
+
+
+def test_localhost_is_sent_to_the_ipv4_loopback(monkeypatch: pytest.MonkeyPatch) -> None:
+    requested: list[str] = []
+
+    class Reply:
+        status = 200
+
+        def __enter__(self) -> Reply:
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b"{}"
+
+    def fake_urlopen(request: Any, timeout: int) -> Reply:  # noqa: ARG001
+        requested.append(request.full_url)
+        return Reply()
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    http_transport("http://localhost:8000/", 5)("GET", "/v1/health", None)
+    http_transport("http://example.com:8000", 5)("GET", "/v1/health", None)
+    assert requested == ["http://127.0.0.1:8000/v1/health", "http://example.com:8000/v1/health"]
