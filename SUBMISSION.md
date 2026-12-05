@@ -2,21 +2,23 @@ Problem Number & Title: Problem 2 – Illiquid Asset Valuation & Uncertainty Cal
 Candidate Name: Manojkumar Ashokkumar
 Institution & Roll Identifier: Vellore Institute of Technology | 23BKT0135
 GitHub Repository Link: https://github.com/manoj291205/yubi-challenge-drishti
-Target Commit Hash: 29e62b6290683f548bdba608b6294673f167e185 (content commit, tagged submission-v3-content)
+Target Commit Hash:
 
 ## 1. Problem Definition
 
-Indian corporate bonds trade rarely, so the last print is stale and today's price is a matrix lookup with no error bar. Drishti returns a point price and a calibrated (1 − α) interval in spread, yield and price for fixed-coupon bonds, with coverage proven per rating and staleness cell, and an action tier (Auto, Review, Challenge). Data is synthetic, calibrated to published Indian numbers; real files use the same data contract.
+Indian corporate bonds trade rarely, so the last print is stale and today's price is a matrix lookup with no error bar. Drishti returns a point price and a calibrated (1 − α) interval in spread, yield and price for fixed-coupon bonds, plus an action tier (Auto, Review, Challenge). Synthetic data, calibrated to Indian numbers; real files use the same contract.
+
+What sets it apart: coverage proven per rating × staleness cell against the next real trade; it beats three baselines, AMFI/CRISIL waterfall included; an online tracker lifts the crisis coverage floor from 0.58 to 0.74; α changes live without retraining.
 
 ## 2. Solution Approach with usecase
 
-An analyst opens a stale NBFC bond and sees a price, a band widening with staleness, the drivers and a tier with its reason. Pasting a platform quote gives rich, cheap or inside, with the gap in bp. A risk officer changes α in a panel, previews the effect and rolls back.
+An analyst opens a stale NBFC bond and sees a price, a band widening with staleness, the drivers and a tier with its reason. Pasting a platform quote gives rich, cheap or inside, with the gap in bp. A risk officer changes α in a panel, previews it and rolls back.
 
 Trade-offs: predict the residual to an anchor (last spread plus a learned share of the sector × rating index move), since trees cannot extrapolate; calibrate per cell, since a pooled band hides stale-bond under-coverage; add an online tracker, since a fixed band fails after a shock.
 
 ## 3. User Interface Design
 
-React app in the same container: Home (proof tiles, guided tour), Bond Valuation (fan chart, quote checker), Calibration Lab, Crisis Replay, Batch Valuation and a Live config panel over any page.
+React app, same container: Home (proof tiles, guided tour), Bond Valuation (fan chart, quote checker), Calibration Lab, Crisis Replay, Batch Valuation and a Live config panel over any page.
 
 ## 4. System Architecture & Technical Approach
 
@@ -26,7 +28,7 @@ An AST test enforces four layers. State is an immutable snapshot swapped under o
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Twenty-two named invariants are tested, including: price/yield round trip below 1e-8; no feature uses data dated on or after the valuation date; a worse rating never lowers the median; 95% band ⊇ 90% band; tracker error bound; concurrent ingests equal sequential, duplicates idempotent, out-of-order rejected. Edge tests cover leap years, holiday cash flows, stubs, zero coupon and insufficient cells (no band, never a fabricated one).
+Twenty-two invariants are tested, including: price/yield round trip below 1e-8; no feature uses data dated on or after the valuation date; a worse rating never lowers the median; 95% band ⊇ 90% band; tracker error bound; concurrent ingests equal sequential, duplicates idempotent, out-of-order rejected. Edge tests cover leap years, holiday cash flows, stubs, zero coupon and insufficient cells (no band, never a fabricated one).
 
 Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, stale timestamps, bursts) passed 16 of 16 checks; an out-of-sample run changes seed, size and shock, nothing retuned; a 10× stress run keeps the invariants. 419 tests pass.
 
@@ -50,7 +52,6 @@ At 10× the limits are monthly refits, point-in-time joins and the in-memory sna
 
 Tools: Claude Code (Opus 5.5 audits, Sonnet 5.5 coding, Haiku 5.5 checks); OpenAI Codex (frontend). Eighteen backend defects are in `docs/AI_AUDIT_LOG.md`, Codex's in `.codex/AI_BUGS.md`. Examples:
 
-- A-1: the AI claimed FBIL fits Nelson-Siegel-Svensson; its methodology says cubic spline. Design and docs corrected.
-- A-10: stylized-fact checks that could not fail; a plain Poisson market passed. Found by an Opus audit; tests now fail on wrong markets.
+- A-1: the AI claimed FBIL fits Nelson-Siegel-Svensson; its methodology says cubic spline. Corrected.
+- A-10: stylized-fact checks that could not fail; a plain Poisson market passed. Caught by an Opus audit; tests now fail on wrong markets.
 - A-12: a global running total let later-dated rows shift past features (≈1e-13 bp). Found by the Opus leakage audit; fixed with per-key sums and exact-equality tests.
-- A-17: the container lacked the OpenMP runtime, so LightGBM failed to load; found by the first real Docker run.

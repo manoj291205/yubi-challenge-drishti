@@ -2,6 +2,17 @@
 
 An India-calibrated valuation engine for corporate bonds that rarely trade. For each bond it returns a point price and a prediction interval whose coverage is backtested against the next real trade, calibrated per rating and staleness cell, and corrected online when a shock hits. Yubi Engineering Campus Challenge, Problem 2: Illiquid Asset Valuation & Uncertainty Calibration.
 
+## What sets it apart
+
+| Claim | Evidence (from the committed artifacts) |
+|---|---|
+| Error bars that keep their promise | 90% band holds 0.902 of 4,614 next real trades (95% CI 0.893–0.911); Kupiec p = 0.61, Christoffersen p = 0.88 |
+| Honest for every group, not just on average | Calibrated per rating × staleness cell; worst cell falls short by only 0.026 |
+| Beats the way Indian funds value bonds today | Lower error than last trade, matrix and the AMFI/CRISIL waterfall (Diebold-Mariano p = 0.014, <0.0001, <0.0001) |
+| Survives an IL&FS-style shock | Online tracker lifts the minimum rolling coverage from 0.58 (static band) to 0.74 |
+| Built to be attacked | A live hostile agent passes 16 of 16 checks; an out-of-sample run needs no retuning; a 10× universe keeps the invariants |
+| Changes live, no retrain | Switch 90% → 95% in 783 ms with preview, apply, rollback and a config hash |
+
 ## Run
 
 ```
