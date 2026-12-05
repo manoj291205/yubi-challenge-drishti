@@ -35,7 +35,17 @@ Local work needs `uv`, `make` and Node 22: `make local` builds the web app, inst
 
 The sample evaluation data is committed in `data/sample/` (bonds, trades, G-sec quotes, ratings, holidays): 1,877 bonds from 400 issuers (1,401 still alive on the last date), 2017 to 2019, with an IL&FS-style shock on 2018-09-21. It is synthetic, calibrated to published Indian market numbers; a test asserts the files equal the generator's output for the default seed. The model never reads the generator's ground truth.
 
-To run on other data, put the five files (same columns as the sample, checked by `src/valuation/market/schema.py`, bad input raises `DataContractError` with file, row and column) in a folder and run:
+To run on other data, put these five CSV files in a folder (Parquet works too). Every file is checked on load by `src/valuation/market/schema.py`; bad input stops the run with a `DataContractError` naming the file, row and column.
+
+| File | Columns |
+|---|---|
+| `bonds.csv` | `isin` (unique), `issuer_id`, `sector` (PSU, NBFC, HFC or CORP), `issue_date`, `maturity_date` (YYYY-MM-DD), `coupon_rate` (decimal, 0.1145 for 11.45%), `coupon_freq` (1 or 2), `face` |
+| `trades.csv` | `trade_id` (unique), `isin`, `trade_ts` (ISO 8601 with time zone, e.g. 2017-01-02T10:13:54+05:30), `price` (clean, per 100), `notional_cr` (rupees crore), `is_inter_scheme` (true/false or 1/0) |
+| `gsec_quotes.csv` | `date`, `gsec_id`, `maturity_date`, `coupon_rate`, `coupon_freq` (1 or 2), `clean_price` (at least `curve.min_quotes`, default 4, quotes per day) |
+| `ratings.csv` | `issuer_id`, `rating` (AAA, AA+, AA, AA-, A+, A, A-, BBB+, BBB, BBB-, BB, B, C or D), `published_ts` (ISO 8601 with time zone) |
+| `holidays.csv` | `date`, `name` |
+
+Months before your data are skipped. The crisis replay is produced only when the backtest spans `scenarios.ilfs.start_date`; set `YUBI__scenarios__ilfs__start_date=...` to a shock date in your data. Then run:
 
 ```
 DATA_DIR=path/to/folder make run
