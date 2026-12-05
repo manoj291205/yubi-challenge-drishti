@@ -134,12 +134,14 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
       <section className="panel crisis-chart">
         <div className="card-heading"><h2 className="eyebrow">Share of recent trades inside the range</h2>
           <span className="caption">Last {count(replay.window_trades)} trades, rolling · {promised} promised</span></div>
-        <CoverageRace replay={replay} frame={displayedFrame} />
-        <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
-          <h2 className="eyebrow" id="replay-width-title">Range width</h2>
-          <div className="range-width-values caption">
-            <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
-            <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+        <div className="crisis-race">
+          <CoverageRace replay={replay} frame={displayedFrame} />
+          <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
+            <h2 className="eyebrow" id="replay-width-title">Range width</h2>
+            <div className="range-width-values caption">
+              <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
+              <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+            </div>
           </div>
         </div>
       </section>
