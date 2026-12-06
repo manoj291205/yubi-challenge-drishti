@@ -82,19 +82,34 @@ def test_money_is_rounded_once_at_the_end() -> None:
     assert nav.value == Decimal("1.00")  # 3 x 0.333333, not 3 x 0.33
 
 
+BAND = Interval(0.9, (10.0, 20.0), (Decimal("99.0000"), Decimal("100.0000")), (7.0, 7.1))
+
+
 @pytest.mark.parametrize(
-    ("spread", "expected"),
-    [(5.0, ("rich", -5.0, None)), (30.0, ("cheap", 10.0, None)), (20.0, ("inside", 0.0, 1.0))],
+    ("spread", "price", "expected"),
+    [
+        (5.0, "100.0500", ("rich", -5.0, None)),
+        (30.0, "98.9000", ("cheap", 10.0, None)),
+        (20.0, "99.0000", ("inside", 0.0, 1.0)),
+    ],
 )
 def test_verdict_against_the_band_edges(
-    spread: float, expected: tuple[str, float | None, float | None]
+    spread: float, price: str, expected: tuple[str, float | None, float | None]
 ) -> None:
-    assert portfolio.verdict(spread, (10.0, 20.0)) == expected
+    assert portfolio.verdict(spread, Decimal(price), BAND) == expected
 
 
 def test_verdict_position_inside_and_without_a_band() -> None:
-    assert portfolio.verdict(15.0, (10.0, 20.0)) == ("inside", 0.0, 0.5)
-    assert portfolio.verdict(15.0, None) == ("no_band", None, None)
+    assert portfolio.verdict(15.0, Decimal("99.5000"), BAND) == ("inside", 0.0, 0.5)
+    assert portfolio.verdict(15.0, Decimal("99.5000"), None) == ("no_band", None, None)
+
+
+def test_a_quote_at_a_shown_band_price_is_inside() -> None:
+    # The band shows prices rounded to round_dp, so the exact edge can sit up to half a unit
+    # beyond the shown price; a quote typed at the shown edge is still inside the band.
+    assert portfolio.verdict(9.9999, Decimal("100.0000"), BAND) == ("inside", 0.0, 0.0)
+    assert portfolio.verdict(20.0001, Decimal("99.0000"), BAND) == ("inside", 0.0, 1.0)
+    assert portfolio.verdict(9.9999, Decimal("100.0001"), BAND)[0] == "rich"
 
 
 def test_quote_conversion_needs_exactly_one_input() -> None:

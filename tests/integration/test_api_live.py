@@ -252,6 +252,20 @@ def test_I21_a_price_and_its_equivalent_yield_give_one_verdict(
         schemas.QuoteCheck.model_validate(item)
 
 
+def test_I21_a_quote_at_either_shown_band_price_is_inside(client: TestClient, liquid: str) -> None:
+    valuation = client.get(f"/v1/bonds/{liquid}/valuation").json()
+    for edge in valuation["band"]["clean_price"]:
+        by_price = client.post(
+            "/v1/quotes/check", json={"isin": liquid, "clean_price": edge}
+        ).json()
+        by_yield = client.post(
+            "/v1/quotes/check", json={"isin": liquid, "yield_pct": by_price["quote"]["yield_pct"]}
+        ).json()
+        assert by_price["verdict"] == by_yield["verdict"] == "inside"
+        assert by_price["gap_bp"] == by_yield["gap_bp"] == 0
+        assert 0 <= by_price["band_position"] <= 1
+
+
 def test_quote_on_a_bond_without_a_band_is_no_band(
     client: TestClient, liquid: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

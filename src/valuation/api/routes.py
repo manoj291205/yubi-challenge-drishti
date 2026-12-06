@@ -468,8 +468,9 @@ def check_quote(request: schemas.QuoteCheckIn) -> Any:
         )
     except ValueError as err:
         raise state.InvalidChange(str(err)) from err
+    quoted = pricing.round_price(Decimal(repr(float(clean[0]))), s.pricing)
     band = v.band
-    kind, gap, position = portfolio.verdict(float(z[0]), None if band is None else band.spread_bp)
+    kind, gap, position = portfolio.verdict(float(z[0]), quoted, band)
     like = _like(engine.priced_like_rows(z, frame, snap.mkt, s)[0])
     return schemas.QuoteCheck(
         meta=_meta(snap, day),
@@ -477,9 +478,7 @@ def check_quote(request: schemas.QuoteCheckIn) -> Any:
         status=v.status,  # type: ignore[arg-type]
         quote=schemas.QuoteInput(
             input="clean_price" if request.clean_price is not None else "yield_pct",
-            clean_price=_money(
-                pricing.round_price(Decimal(repr(float(clean[0]))), snap.settings.pricing)
-            ),
+            clean_price=_money(quoted),
             yield_pct=float(yld[0]),
             spread_bp=float(z[0]),
         ),

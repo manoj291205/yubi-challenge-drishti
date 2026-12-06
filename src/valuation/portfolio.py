@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from valuation.engine import Valuation
+from valuation.engine import Interval, Valuation
 from valuation.schedule import PER_100
 
 CENT = Decimal("0.01")
@@ -78,19 +78,21 @@ def batch(
 
 
 def verdict(
-    spread_bp: float, band: tuple[float, float] | None
+    spread_bp: float, clean_price: Decimal, band: Interval | None
 ) -> tuple[str, float | None, float | None]:
     """(verdict, signed gap to the nearest band edge, position inside the band).
 
-    A quote below the band's lower spread edge is rich (the buyer overpays), above the upper edge
-    cheap, otherwise inside. No band means `no_band`.
+    A quote priced above the band's upper price is rich (the buyer overpays), below its lower
+    price cheap, otherwise inside. No band means `no_band`. The quote's clean price is rounded like
+    the band's prices, so a quote at a shown band price is inside; since price falls strictly in
+    spread, this is the spread rule at the reported precision.
     """
     if band is None:
         return "no_band", None, None
-    low, high = band
-    if spread_bp < low:
-        return "rich", spread_bp - low, None
-    if spread_bp > high:
-        return "cheap", spread_bp - high, None
+    low, high = band.spread_bp
+    if clean_price > band.clean_price[1]:
+        return "rich", min(spread_bp - low, 0.0), None
+    if clean_price < band.clean_price[0]:
+        return "cheap", max(spread_bp - high, 0.0), None
     position = 1 / 2 if high == low else (spread_bp - low) / (high - low)
-    return "inside", 0.0, position
+    return "inside", 0.0, min(max(position, 0.0), 1.0)
