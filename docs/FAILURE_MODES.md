@@ -1,6 +1,6 @@
 # Failure modes
 
-What the system does when something is wrong, what it cannot do, and which test or number backs each statement. Measured values come from `docs/BENCHMARKS.md` and `PROGRESS.md`.
+What the system does when something is wrong, what it cannot do, and which test or number backs each statement. Measured values come from `docs/BENCHMARKS.md`.
 
 ## Input and data
 
