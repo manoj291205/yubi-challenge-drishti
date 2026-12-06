@@ -164,5 +164,5 @@ def test_a_run_with_no_test_month_is_an_error(panel: Panel, cfg: Settings) -> No
             "backtest": cfg.backtest.model_copy(update={"start": pd.Timestamp("2017-03-01").date()})
         }
     )
-    with pytest.raises(ValueError, match="no test month"):
+    with pytest.raises(backtest.BacktestRangeError, match="no test month.*YUBI__backtest__start"):
         backtest.walk_forward(rows, panel.base, panel.hist.uni.grid, config)

@@ -48,6 +48,10 @@ def levels_of(s: Settings) -> tuple[float, ...]:
     return tuple(sorted({*s.eval.alphas, s.conformal.alpha}, reverse=True))
 
 
+class BacktestRangeError(ValueError):
+    """The data gives the walk-forward no month it can test; the message names the setting."""
+
+
 def month_starts(rows: pd.DataFrame, s: Settings) -> pd.DatetimeIndex:
     last = pd.Timestamp(rows["date"].max())
     return pd.date_range(pd.Timestamp(s.backtest.start), last, freq=s.backtest.refit_freq)
@@ -211,6 +215,14 @@ def walk_forward(
             train_rows=len(train),
             calibration_rows=len(cal),
             test_rows=len(test),
+        )
+    if not parts:
+        first, last = (pd.Timestamp(day).date() for day in (rows["date"].min(), rows["date"].max()))
+        raise BacktestRangeError(
+            f"the backtest produced no test month: backtest.start is {s.backtest.start}, the data "
+            f"runs {first} to {last}, and a test month needs training rows and "
+            f"{s.conformal.calibration_days} calibration days before it; "
+            "set YUBI__backtest__start to a month inside the data with that much history"
         )
     return _stack(parts, band_parts, refits, skipped, cache)
 

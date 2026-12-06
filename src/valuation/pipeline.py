@@ -21,7 +21,7 @@ from valuation.calendar import Calendar
 from valuation.config import Settings, config_hash, settings_from_env
 from valuation.features import History, build_history, build_rows, make_universe
 from valuation.market.generator import generate
-from valuation.market.schema import MarketData, load_dir
+from valuation.market.schema import DataContractError, MarketData, check_curve_days, load_dir
 from valuation.store import PitStore, daily, eligible, fit_curves, rating_events, trade_spreads
 
 logger = logging.getLogger("valuation.pipeline")
@@ -52,7 +52,9 @@ def load_market(settings: Settings) -> MarketData:
     if settings.data.source == "synthetic":
         generate(settings, GENERATED_DIR)
         directory = GENERATED_DIR
-    return load_dir(directory, settings.data)
+    market = load_dir(directory, settings.data)
+    check_curve_days(market.gsec_quotes, settings.curve.min_quotes)
+    return market
 
 
 def _stage(name: str, started: float, **fields: int | float) -> float:
@@ -190,7 +192,11 @@ def main(argv: list[str]) -> int:
     settings = settings_from_env(os.environ)
     log.setup(settings.logging)
     log.CURRENT_HASH_CTX.set(config_hash(settings))
-    run(settings, ARTIFACTS_DIR, DOCS_DIR if "--docs" in argv else None)
+    try:
+        run(settings, ARTIFACTS_DIR, DOCS_DIR if "--docs" in argv else None)
+    except (DataContractError, backtest.BacktestRangeError) as error:
+        log.event(logger, "pipeline_failed", logging.ERROR, error=str(error))
+        return 1
     if settings.runtime.serve and "--no-serve" not in argv:
         uvicorn.run(
             "valuation.api.app:app",

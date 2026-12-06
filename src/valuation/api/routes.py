@@ -290,7 +290,11 @@ def calibration_summary(alpha: float | None = Alpha) -> Any:
 def crisis_replay() -> Any:
     snap = _snap()
     if snap.crisis is None:
-        raise state.NoValuation("the backtest does not span the shock scenario")
+        shock = snap.settings.scenarios.ilfs.start_date
+        raise state.NoValuation(
+            f"the backtest does not span the shock date {shock}; "
+            "set YUBI__scenarios__ilfs__start_date to a date inside the backtest"
+        )
     return schemas.CrisisReplay.model_validate(snap.crisis)
 
 

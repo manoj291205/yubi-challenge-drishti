@@ -239,6 +239,19 @@ def _check_gsec(quotes: pd.DataFrame, limits: DataCfg) -> None:
     )
 
 
+def check_curve_days(quotes: pd.DataFrame, min_quotes: int) -> None:
+    """Every quote date must give the curve fit at least curve.min_quotes points."""
+    counts = quotes.groupby("date")["gsec_id"].size()
+    thin = counts[counts < min_quotes]
+    if not thin.empty:
+        raise DataContractError(
+            "gsec_quotes",
+            f"date {pd.Timestamp(thin.index[0]).date()} has {int(thin.iloc[0])} quotes; "
+            f"the curve needs at least curve.min_quotes = {min_quotes}",
+            column="date",
+        )
+
+
 def _check_ratings(ratings: pd.DataFrame, bonds: pd.DataFrame) -> None:
     _first_bad(
         "ratings", "rating", ~ratings["rating"].isin(RATING_SCALE), f"rating not in {RATING_SCALE}"

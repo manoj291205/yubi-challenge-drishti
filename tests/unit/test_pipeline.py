@@ -64,3 +64,16 @@ def test_run_logs_every_stage_with_its_counts(
     assert stages["features"]["rows"] > 7000
     assert stages["backtest"]["test_rows"] > 1000
     assert stages["backtest"]["refits"] > 10
+
+
+def test_main_reports_bad_data_in_one_log_line_and_exits_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(pipeline, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert pipeline.main(["--no-serve"]) == 1
+    printed = capsys.readouterr()
+    output = printed.out + printed.err
+    failed = [line for line in output.splitlines() if '"event": "pipeline_failed"' in line]
+    assert len(failed) == 1 and "missing bonds.csv" in json.loads(failed[0])["error"]
+    assert "Traceback" not in output

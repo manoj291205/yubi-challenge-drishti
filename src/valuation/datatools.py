@@ -11,7 +11,7 @@ import time
 from valuation import log
 from valuation.config import Settings, config_hash, settings_from_env
 from valuation.market.generator import generate, simulate
-from valuation.market.schema import DataContractError, load_dir
+from valuation.market.schema import DataContractError, check_curve_days, load_dir
 from valuation.market.stylized import check_files, check_truth
 
 logger = logging.getLogger("valuation.datatools")
@@ -37,6 +37,7 @@ def validate(settings: Settings) -> int:
     """Contract-check data.dir and run the file facts on it; truth facts need a fresh simulation."""
     try:
         market = load_dir(settings.data.dir, settings.data)
+        check_curve_days(market.gsec_quotes, settings.curve.min_quotes)
     except DataContractError as error:
         log.event(logger, "data_contract_error", logging.ERROR, error=str(error))
         return 1

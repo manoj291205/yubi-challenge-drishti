@@ -266,6 +266,14 @@ def test_I21_a_quote_at_either_shown_band_price_is_inside(client: TestClient, li
         assert 0 <= by_price["band_position"] <= 1
 
 
+def test_a_backtest_without_the_shock_names_the_setting_to_change(
+    client: TestClient, original: state.Snapshot
+) -> None:
+    state.set_current(replace(original, crisis=None))
+    body = client.get("/v1/crisis/replay").json()
+    assert body["code"] == "not_found" and "YUBI__scenarios__ilfs__start_date" in body["message"]
+
+
 def test_quote_on_a_bond_without_a_band_is_no_band(
     client: TestClient, liquid: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

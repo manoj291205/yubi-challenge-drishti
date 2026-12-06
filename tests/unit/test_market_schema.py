@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from valuation.config import DEFAULT_CONFIG, load_settings
-from valuation.market.schema import REQUIRED, DataContractError, load_dir
+from valuation.market.schema import REQUIRED, DataContractError, check_curve_days, load_dir
 
 LIMITS = load_settings(DEFAULT_CONFIG, {}).data
 
@@ -227,3 +227,10 @@ def test_I16_a_zero_byte_file_names_the_file(tmp_path: Path, name: str) -> None:
     with pytest.raises(DataContractError, match=f"{name}: the file is empty") as info:
         load_dir(write_folder(tmp_path, **{name: ""}), LIMITS)
     assert info.value.file == name
+
+
+def test_a_curve_day_with_too_few_quotes_names_the_date(tmp_path: Path) -> None:
+    md = load_dir(write_folder(tmp_path), LIMITS)
+    check_curve_days(md.gsec_quotes, 2)
+    with pytest.raises(DataContractError, match=r"gsec_quotes, column date: date 2019-03-04 has 2"):
+        check_curve_days(md.gsec_quotes, 3)
