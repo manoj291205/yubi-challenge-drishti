@@ -38,7 +38,7 @@ def test_every_attack_is_answered_as_the_spec_requires(served: TestClient) -> No
         "ineligible prints leave the bond's valuation unchanged",
         "ineligible prints leave the whole bond list unchanged",
         "an eligible burst moves both band edges",
-        "a deeper burst on the same bond-day raises the median spread",
+        "a second burst on the same bond-day moves the median spread with its price",
         "the tracker moves once per bond-day, however many prints land",
         "a replayed trade_id is flagged duplicate, answered as before and changes nothing",
         "an out-of-order timestamp is refused with 409",

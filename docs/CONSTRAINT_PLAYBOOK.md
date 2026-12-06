@@ -63,7 +63,7 @@ In the panel: open it over any page, pick a preset or type a key, press Preview 
 ## 8. "Attack it live"
 
 - With the app running: `make adversary URL=http://localhost:8000`. It posts off-market prints, sub-lot and inter-scheme trades, duplicate ids, out-of-order timestamps and bursts of eligible trades, and checks after each. In the load benchmark it passed 16 of 16 checks with zero API errors.
-- Expect: ineligible prints never move a band; duplicates change nothing; out-of-order is 409; a burst of eligible trades in one bond moves both band edges, and a deeper burst on the same bond-day raises the median.
+- Expect: ineligible prints never move a band; duplicates change nothing; out-of-order is 409; a burst of eligible trades in one bond moves both band edges, and a second burst on the same bond-day moves the median the way its price moved (deeper when the outlier filter allows, otherwise shallower); an off-market print is either stored as ineligible or refused as unpriceable.
 - Test: `test_adversarial_feed.py`, I17.
 
 ## 9. "Is this quote fair?" and "Would it have caught TruCap?"

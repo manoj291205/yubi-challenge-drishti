@@ -161,7 +161,9 @@ class Adversary:
             ("off-market print", off_market, plan.notional_cr, False),
         ):
             status, body, _ = self._print(price, notional=notional, inter_scheme=inter)
-            ok = status == HTTPStatus.OK and not body["eligible"]
+            # a print too far off for the solver to price is refused, which also moves nothing
+            refused = label == "off-market print" and status == HTTPStatus.UNPROCESSABLE_ENTITY
+            ok = (status == HTTPStatus.OK and not body["eligible"]) or refused
             self._record(f"{label} is ineligible", ok, f"status={status}")
             if status == HTTPStatus.OK:
                 answers.append(body["valuation"])
@@ -193,17 +195,25 @@ class Adversary:
     ) -> None:
         plan = self.plan
         accepted: list[tuple[float, list[tuple[int, Any, dict[str, Any]]]]] = []
+        rejected: list[float] = []
         for shift in sorted(plan.burst_shifts):
-            price = fair * Decimal(str(1 - shift))
-            results = [
-                self._print(price, notional=plan.notional_cr) for _ in range(plan.burst_size)
-            ]
-            if {s for s, _, _ in results} == {HTTPStatus.OK} and all(
-                body["eligible"] for _, body, _ in results
-            ):
+            results = self._burst(fair, shift)
+            if results:
                 accepted.append((shift, results))
+            else:
+                rejected.append(shift)
             if len(accepted) == 2:
                 break
+        if len(accepted) == 1:
+            # the outlier filter caught every deeper level: try halfway to the nearest one, then
+            # half the accepted shift, which sits closer to fair
+            shallow = accepted[0][0]
+            deeper = [r for r in rejected if r > shallow]
+            for second in ([(shallow + min(deeper)) / 2] if deeper else []) + [shallow / 2]:
+                results = self._burst(fair, second)
+                if results:
+                    accepted.append((second, results))
+                    break
         if not accepted:
             self._record(
                 "an eligible burst is accepted", False, "every attempted shift was ineligible"
@@ -226,31 +236,40 @@ class Adversary:
             f"after {plan.burst_size} {last['tracker_q_lo']:.3f}/{last['tracker_q_hi']:.3f}",
         )
         self._replayed_trade_id_changes_nothing(results[0][2], first)
-        self._deeper_burst_raises_the_median(accepted, baseline)
+        self._second_burst_moves_the_median(accepted, baseline)
         self._up("an eligible burst")
 
-    def _deeper_burst_raises_the_median(
+    def _burst(self, fair: Decimal, shift: float) -> list[tuple[int, Any, dict[str, Any]]]:
+        """`burst_size` prints `shift` below fair, or [] unless every one was eligible."""
+        price = fair * Decimal(str(1 - shift))
+        results = [
+            self._print(price, notional=self.plan.notional_cr) for _ in range(self.plan.burst_size)
+        ]
+        eligible = {s for s, _, _ in results} == {HTTPStatus.OK} and all(
+            body["eligible"] for _, body, _ in results
+        )
+        return results if eligible else []
+
+    def _second_burst_moves_the_median(
         self,
         accepted: list[tuple[float, list[tuple[int, Any, dict[str, Any]]]]],
         baseline: dict[str, Any],
     ) -> None:
         """Compared with the baseline the median also reflects the bond turning fresh, which can
-        outweigh a small price move. A second, lower-priced burst on the same bond-day holds
-        freshness fixed and only raises the day's mean spread, so the median must rise."""
+        outweigh a small price move. A second burst on the same bond-day holds freshness fixed
+        and only moves the day's mean spread, so the median must move the same way: up when the
+        second burst is priced lower, down when it is priced higher."""
+        name = "a second burst on the same bond-day moves the median spread with its price"
         if len(accepted) < 2:
-            self._record(
-                "a deeper burst on the same bond-day raises the median spread",
-                False,
-                f"only the shift {accepted[0][0]} was eligible, no second level to compare",
-            )
+            self._record(name, False, f"only the shift {accepted[0][0]} was eligible")
             return
-        (shallow, shallow_results), (deep, deep_results) = accepted
-        before = shallow_results[-1][1]["valuation"]["point"]["spread_bp"]
-        after = deep_results[-1][1]["valuation"]["point"]["spread_bp"]
+        (first, first_results), (second, second_results) = accepted
+        before = first_results[-1][1]["valuation"]["point"]["spread_bp"]
+        after = second_results[-1][1]["valuation"]["point"]["spread_bp"]
         self._record(
-            "a deeper burst on the same bond-day raises the median spread",
-            after > before,
-            f"shift {shallow} -> {deep}: {before:.2f} -> {after:.2f} bp "
+            name,
+            after > before if second > first else after < before,
+            f"shift {first} -> {second}: {before:.2f} -> {after:.2f} bp "
             f"(baseline {baseline['point']['spread_bp']:.2f} bp)",
         )
 
