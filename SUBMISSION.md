@@ -50,7 +50,7 @@ At 10× the limits are monthly refits, point-in-time joins and the in-memory sna
 
 ## 8. AI Assistance Audit Log
 
-Tools: Claude Code (Opus 5.5 audits, Sonnet 5.5 coding, Haiku 5.5 checks); OpenAI Codex (frontend). Nineteen backend defects are in `docs/AI_AUDIT_LOG.md`, Codex's in `.codex/AI_BUGS.md`. Examples:
+Tools: Claude Code (Opus 5.5 audits, Sonnet 5.5 coding, Haiku 5.5 checks); OpenAI Codex (frontend). Nineteen backend defects are in `docs/AI_AUDIT_LOG.md`, Codex's in `docs/FRONTEND_AI_BUGS.md`. Examples:
 
 - A-1: the AI claimed FBIL fits Nelson-Siegel-Svensson; its methodology says cubic spline. Corrected.
 - A-10: stylized-fact checks that could not fail; a plain Poisson market passed. Caught by an Opus audit; tests now fail on wrong markets.

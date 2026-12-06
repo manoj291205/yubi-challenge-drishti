@@ -35,7 +35,8 @@ src/web/dist/
 npm-debug.log*
 
 # Local tool settings
-.claude/settings.local.json
+.claude/
+.codex/
 .vscode/
 .idea/
 

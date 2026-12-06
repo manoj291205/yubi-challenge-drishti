@@ -1,6 +1,6 @@
 # AI assistance audit log (feeds SUBMISSION.md §8)
 
-Tools used: Claude Code (Opus 5.5 for planning, checkpoints and math audits; Sonnet 5.5 for coding; Haiku 5.5 for test/mandate/doc checks) and OpenAI Codex (frontend). Codex's own entries are in `.codex/AI_BUGS.md`.
+Tools used: Claude Code (Opus 5.5 for planning, checkpoints and math audits; Sonnet 5.5 for coding; Haiku 5.5 for test/mandate/doc checks) and OpenAI Codex (frontend). Codex's own entries are in `docs/FRONTEND_AI_BUGS.md`.
 
 Entry format: date (IST) · tool · what was wrong · how it was caught · fix · guarding test.
 

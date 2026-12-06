@@ -37,7 +37,7 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [ ] tokens.md · [ ] 01 Home · [ ] 02 Bond · [ ] 03 Calibration · [ ] 04 Crisis · [ ] 05 Batch · [ ] Config panel
 - [ ] Owner approved core pages (Fri 09:00) · [ ] Crisis + Config approved (Sat 09:00) · [ ] committed at M2
 
-## Codex track (branch `web`; Codex updates `.codex/WEB_PROGRESS.md`, owner mirrors here)
+## Frontend track (branch `web`, merged into main)
 - [ ] C0 scaffold · [ ] C1 component kit · [ ] C2 Bond Valuation + Home market card · [ ] C3 Calibration + Batch
 - [ ] C4 Crisis Replay · [ ] C5 Live config panel · [ ] C6 live API · [ ] C7 Home proof tiles + guided tour + polish · [ ] C8 fixes / freeze
 

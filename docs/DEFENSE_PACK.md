@@ -84,4 +84,4 @@ Also ready: "would it have caught TruCap?" (priced-like flag, I22), "attack it l
 6. Live change 1: panel, preset "95%", Apply (the table updates behind the panel), Roll back.
 7. `make test` summary and the invariant list; `make adversary` against the running app.
 
-**Backup if the live demo fails:** the screenshots in `.codex/screenshots/`, `artifacts/*.json` and `docs/BENCHMARKS.md`. If Docker is unavailable on the demo machine, `make local` runs the same pipeline.
+**Backup if the live demo fails:** `artifacts/*.json` and `docs/BENCHMARKS.md` (the pipeline output the UI reads). If Docker is unavailable on the demo machine, `make local` runs the same pipeline.

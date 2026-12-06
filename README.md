@@ -118,6 +118,6 @@ API reference: `contracts/openapi.yaml` (the running app has no `/docs` page). M
 - No lookup tables in the model: it learns from trades. Two tables exist only as config inputs: the AMFI outlier band used by the baseline B2 we compare against, and the rating-transition matrix used by the generator. The rating order is an ordinal encoding.
 - The data is synthetic. The generator uses a Svensson hump, per-ISIN noise, Ornstein-Uhlenbeck spreads with a sector factor and INGARCH arrivals, while the fitter uses plain Nelson-Siegel and LightGBM, so coverage is not a tautology; an out-of-sample test (different seed, smaller universe, milder and later shock, nothing retuned) guards it. Real NSE/BSE trade reports and the FBIL curve are the next step.
 - Scope: fixed-coupon bullet bonds. No FRNs, callables, amortisers or step-ups. The waterfall baseline uses only secondary-trade steps.
-- Assumptions that the sources do not fix (compounding, rounding, traded fraction, sector correlation, rating spread levels) are listed with their config keys in `.claude/OPEN_QUESTIONS.md`.
+- Assumptions that the sources do not fix (compounding, rounding, traded fraction, sector correlation, rating spread levels) are listed with their config keys in `docs/OPEN_QUESTIONS.md`.
 
 More: `docs/BENCHMARKS.md` (generated numbers), `docs/adr/` (six decisions), `docs/FAILURE_MODES.md`, `docs/CONSTRAINT_PLAYBOOK.md`, `docs/DEFENSE_PACK.md`, `docs/AI_AUDIT_LOG.md`.

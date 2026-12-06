@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - name: The web branch may only touch src/web and .codex
+      - name: The web branch may only touch src/web
         run: |
-          outside=$(git diff --name-only origin/main...HEAD | grep -v -e '^src/web/' -e '^\.codex/' || true)
+          outside=$(git diff --name-only origin/main...HEAD | grep -v -e '^src/web/' || true)
           if [ -n "$outside" ]; then echo "$outside"; exit 1; fi

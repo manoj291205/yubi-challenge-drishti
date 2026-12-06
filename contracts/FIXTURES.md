@@ -33,4 +33,4 @@
 | `quote_check_cheap.json` | POST /quotes/check | same bond; quoted YTM 14.70% → spread 780 bp, verdict cheap, `gap_bp` +45, `band_position` null, priced like BB (flag true); added 4 Dec |
 | `quote_check_no_band.json` | POST /quotes/check | status insufficient_evidence, verdict no_band, band null, gap null, tier challenge |
 
-After the freeze, changes are additive only (1.x), and only with the owner's OK. Codex requests go to `.codex/CONTRACT_REQUESTS.md` in its branch.
+After the freeze, changes are additive only (1.x), and only with the owner's OK. Requests for a change go to the owner.
