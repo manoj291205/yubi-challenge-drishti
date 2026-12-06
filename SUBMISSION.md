@@ -8,11 +8,11 @@ Target Commit Hash: 6f740bb1c076a951c35b7def12bb93d0f79647e4 (tag submission-v5-
 
 Indian corporate bonds trade rarely, so the last print is stale and today's price is a matrix lookup with no error bar. Drishti returns a point price and a calibrated (1 − α) interval in spread, yield and price for fixed-coupon bonds, plus an action tier (Auto, Review, Challenge). Synthetic data, calibrated to Indian numbers; real files use the same contract.
 
-What sets it apart: coverage proven per rating × staleness cell against the next real trade; it beats three baselines, AMFI/CRISIL waterfall included; an online tracker lifts the crisis coverage floor from 0.58 to 0.74; α changes live without retraining.
+What sets it apart: coverage proven per rating × staleness cell against the next real trade; it beats the AMFI/CRISIL waterfall and matrix pricing, and last trade only on the sample; an online tracker lifts the crisis coverage floor from 0.58 to 0.74; α changes live without retraining.
 
 ## 2. Solution Approach with usecase
 
-An analyst opens a stale NBFC bond and sees a price, a band widening with staleness, the drivers and a tier with its reason. Pasting a platform quote gives rich, cheap or inside, with the gap in bp. A risk officer changes α in a panel, previews it and rolls back.
+An analyst opens a stale NBFC bond and sees a price, a band widening with staleness, the drivers and a tier with its reason. Pasting a platform quote gives rich, cheap or inside, with the gap in bp. A risk officer changes α live, previews it and rolls back.
 
 Trade-offs: predict the residual to an anchor (last spread plus a learned share of the sector × rating index move), since trees cannot extrapolate; calibrate per cell, since a pooled band hides stale-bond under-coverage; add an online tracker, since a fixed band fails after a shock.
 
@@ -22,7 +22,7 @@ React app, same container: Home (proof tiles, guided tour), Bond Valuation (fan 
 
 ## 4. System Architecture & Technical Approach
 
-Validated data → separable Nelson-Siegel G-sec curve per day (linear betas over a τ grid, no local minima) → z-spread per eligible trade (vectorised safeguarded Newton, Decimal at the boundary, exact-integer Act/Act-SEBI) → DuckDB point-in-time store, strict `<` joins → LightGBM quantiles 10/50/90, monotone in rating notch → conformal quantile regression, each tail at α/2, per rating × staleness cell → online tracker `q ← q + η(err − α/2)` → exact price band (price falls strictly with spread).
+Validated data → separable Nelson-Siegel G-sec curve per day (linear betas over a τ grid) → z-spread per eligible trade (vectorised safeguarded Newton, Decimal at the boundary, exact-integer Act/Act-SEBI) → DuckDB point-in-time store, strict `<` joins → LightGBM quantiles 10/50/90, monotone in rating notch → conformal quantile regression, each tail at α/2, per rating × staleness cell → online tracker `q ← q + η(err − α/2)` → exact price band (price falls strictly with spread).
 
 An AST test enforces four layers. State is an immutable snapshot swapped under one lock. Config is typed, hashed, classed hot, warm or cold.
 
@@ -34,7 +34,7 @@ Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, st
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Environment: accuracy numbers from the Linux container (python:3.12-slim, seed 20261204); timings on an i7-13650HX, 32 GB, Windows 11. Synthetic 1,877 bonds, 2017–2019, monthly refits.
+Environment: accuracy numbers from the Linux container (python:3.12-slim, seed 20261204); timings on an i7-13650HX, 32 GB, Windows 11. Synthetic 1,877 bonds, 2017–2019.
 
 - Coverage at 90%: 0.902 on 4,614 trades (95% CI 0.893–0.911); at 80/95%: 0.797/0.948. Kupiec p = 0.61; Christoffersen conditional p = 0.88. Static band: 0.873.
 - Median MAE (bp): model 28.1, last trade 28.7, matrix 46.4, waterfall 48.0; Diebold-Mariano p = 0.014, <0.0001, <0.0001.
