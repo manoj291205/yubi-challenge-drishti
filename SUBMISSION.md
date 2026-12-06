@@ -2,7 +2,7 @@ Problem Number & Title: Problem 2 – Illiquid Asset Valuation & Uncertainty Cal
 Candidate Name: Manojkumar Ashokkumar
 Institution & Roll Identifier: Vellore Institute of Technology | 23BKT0135
 GitHub Repository Link: https://github.com/manoj291205/yubi-challenge-drishti
-Target Commit Hash: 6f740bb1c076a951c35b7def12bb93d0f79647e4 (tag submission-v5-content)
+Target Commit Hash:
 
 ## 1. Problem Definition
 
@@ -30,7 +30,7 @@ An AST test enforces four layers. State is an immutable snapshot swapped under o
 
 Twenty-two invariants are tested, including: price/yield round trip below 1e-8; no feature uses data dated on or after the valuation date; a worse rating never lowers the median; 95% band ⊇ 90% band; tracker error bound; concurrent ingests equal sequential, duplicates idempotent, out-of-order rejected. Edge tests cover leap years, holiday cash flows, stubs, zero coupon and insufficient cells (no band, never a fabricated one).
 
-Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, stale timestamps, bursts) passed 16 of 16 checks; an out-of-sample run changes seed, size and shock, nothing retuned; a 10× stress run keeps the invariants. 424 tests pass.
+Opposing agents: a live adversary (off-market and sub-lot prints, duplicates, stale timestamps, bursts) passed 16 of 16 checks; an out-of-sample run changes seed, size and shock, nothing retuned; a 10× stress run keeps the invariants. 431 tests pass.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
