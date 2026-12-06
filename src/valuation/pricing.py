@@ -37,12 +37,16 @@ def cashflow_arrays(
 ) -> tuple[FloatArray, FloatArray]:
     """Padded (t, cf) matrices, one row per bond, keeping only flows after settlement."""
     kept: list[list[tuple[float, float]]] = []
+    years: dict[tuple[date, date], float] = {}
     for flows, settle, use_pay in zip(schedules, settles, on_payment_date, strict=True):
-        rows = [
-            (float(yearfrac_actact(settle, when)), float(flow.amount))
-            for flow in flows
-            if (when := _pricing_date(flow, use_pay)) > settle
-        ]
+        rows: list[tuple[float, float]] = []
+        for flow in flows:
+            when = _pricing_date(flow, use_pay)
+            if when <= settle:
+                continue
+            if (settle, when) not in years:
+                years[settle, when] = float(yearfrac_actact(settle, when))
+            rows.append((years[settle, when], float(flow.amount)))
         kept.append(rows)
     width = max((len(rows) for rows in kept), default=0)
     t = np.zeros((len(kept), width))

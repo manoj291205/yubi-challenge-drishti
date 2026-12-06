@@ -22,7 +22,6 @@ from valuation.calendar import Calendar
 from valuation.config import Settings
 from valuation.conformal import CellTable, PoolKey, Scores, Tracker
 from valuation.curve import BP, CurveFit, discount_factor
-from valuation.daycount import accrued_interest
 from valuation.features import (
     STEPS,
     FloatArray,
@@ -39,6 +38,7 @@ from valuation.pricing import (
     settlement_date,
     use_payment_dates,
 )
+from valuation.schedule import accrued
 from valuation.solver import solve_yield, solve_zspread
 
 PERCENT = 100.0
@@ -229,13 +229,9 @@ def make_book(frame: pd.DataFrame, market: Market, s: Settings) -> Book:
     settles = [settlement_date(d, cal, s.pricing) for d in days]
     t, cf = cashflow_arrays(flows, settles, [use_payment_dates(d, s.pricing) for d in days])
     issue = uni.bonds.loc[frame["isin"], "issue_date"]
-    accrued = np.array(
+    accrued_per_100 = np.array(
         [
-            float(
-                accrued_interest(
-                    [f.pay for f in schedule], [f.coupon for f in schedule], i.date(), settle
-                )
-            )
+            float(accrued(schedule, i.date(), settle))
             for schedule, i, settle in zip(flows, issue, settles, strict=True)
         ]
     )
@@ -244,7 +240,7 @@ def make_book(frame: pd.DataFrame, market: Market, s: Settings) -> Book:
         df[position] = discount_factor(
             market.curves[day], t[position], s.pricing.compounding_per_year
         )
-    return Book(t, cf, df, accrued)
+    return Book(t, cf, df, accrued_per_100)
 
 
 def price_map(
@@ -329,6 +325,25 @@ def priced_like(
     actual = attrs["grade"].to_numpy(np.int64)
     judged = (usable.sum(axis=1) >= 2) & (actual >= 0)
     return implied, np.where(judged, implied - actual, 0).astype(np.int64), judged
+
+
+def priced_like_rows(
+    spread_bp: FloatArray, frame: pd.DataFrame, market: Market, s: Settings
+) -> list[PricedLike | None]:
+    implied, gap, judged = priced_like(spread_bp, frame, market, s)
+    actual = attributes(frame, market.uni, s)["grade"].to_numpy(np.int64)
+    grades = s.waterfall.grades
+    return [
+        PricedLike(
+            grades[actual[i]],
+            grades[implied[i]],
+            int(gap[i]),
+            bool(gap[i] >= s.flags.priced_like_min_grades),
+        )
+        if judged[i]
+        else None
+        for i in range(len(frame))
+    ]
 
 
 def _step_name(step: int) -> str:
@@ -428,7 +443,7 @@ def _tier(
     if not band:
         return "challenge", f"Not enough comparable trades in cell {cell} (n={n})"
     if half_width_bp > t.challenge_bp:
-        return "challenge", f"Range of +/-{half_width_bp:.0f} bp of price is too wide"
+        return "challenge", f"Range of ±{half_width_bp:.0f} bp of price is too wide"
     if row["rating_action"] == 1:
         return "challenge", f"Rating action in the last {s.events.window_days} days"
     flagged = like is not None and like.flag
@@ -441,12 +456,11 @@ def _tier(
     ):
         return (
             "auto",
-            f"Range of +/-{half_width_bp:.0f} bp of price from a recent trade of the bond",
+            f"Range of ±{half_width_bp:.0f} bp of price from a recent trade of the bond",
         )
     if half_width_bp > t.auto_bp:
         reason = (
-            f"Range of +/-{half_width_bp:.0f} bp of price is above the auto limit of "
-            f"{t.auto_bp:g} bp"
+            f"Range of ±{half_width_bp:.0f} bp of price is above the auto limit of {t.auto_bp:g} bp"
         )
     elif step > t.auto_max_step:
         reason = f"Valued from the {_step_name(step).replace('_', ' ')} step, below the auto level"
@@ -486,22 +500,12 @@ def value_rows(
     c_lo, _, y_lo = price_map(book, np.where(has_band, upper, predicted.median), s)
     half_width = np.where(has_band, (c_hi - c_lo) / 2 / clean * BP, np.nan)
     fans = _fan(frame, calibration, book, s, alpha) if fan else {}
-    implied, gap, judged = priced_like(predicted.median, frame, market, s)
-    actual = attributes(frame, market.uni, s)["grade"].to_numpy(np.int64)
-    grades, labels = s.waterfall.grades, labels_of(s)
+    likes = priced_like_rows(predicted.median, frame, market, s)
+    labels = labels_of(s)
     out: list[Valuation] = []
     for i in range(len(frame)):
         row = frame.iloc[i]
-        like = (
-            PricedLike(
-                grades[actual[i]],
-                grades[implied[i]],
-                int(gap[i]),
-                bool(gap[i] >= s.flags.priced_like_min_grades),
-            )
-            if judged[i]
-            else None
-        )
+        like = likes[i]
         used = labels.span(keys[i])
         tier, reason = _tier(
             bool(has_band[i]), float(half_width[i]), row, like, used, int(n_cell[i]), s

@@ -43,7 +43,6 @@ from valuation.store import PitStore, TradeSpreads, eligible, rating_events, tra
 logger = logging.getLogger("valuation.state")
 
 RELOAD_ORDER = {"hot": 0, "warm": 1, "cold": 2}
-PERCENT = 100.0
 LIBRARIES = ("lightgbm", "numpy", "pandas", "scipy", "duckdb", "fastapi", "pydantic")
 CONFIG_SECTIONS = (
     "conformal", "eval", "tiers", "flags", "fan", "crisis", "backtest", "model", "index",
@@ -340,7 +339,7 @@ def _with_valuations(snap: Snapshot) -> Snapshot:
             "coupon_pct": snap.hist.uni.bonds.loc[frame["isin"], "coupon_rate"]
             .astype(float)
             .to_numpy()
-            * PERCENT,
+            * engine.PERCENT,
             "days_since_trade": [v.days_since_trade for v in valued],
             "tier": [v.tier for v in valued],
             "rating_bucket": [v.rating_bucket for v in valued],
@@ -630,7 +629,7 @@ def _walk(node: Any, value: Any, prefix: str, out: list[dict[str, Any]]) -> None
 
 
 def curve_points(curve: CurveFit, tenors: Sequence[float]) -> list[tuple[float, float]]:
-    zero = zero_rate(curve, np.asarray(tenors, dtype=np.float64)) * PERCENT
+    zero = zero_rate(curve, np.asarray(tenors, dtype=np.float64)) * engine.PERCENT
     return [(float(t), float(z)) for t, z in zip(tenors, zero, strict=True)]
 
 

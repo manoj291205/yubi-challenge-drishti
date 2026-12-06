@@ -8,12 +8,11 @@ import json
 import logging
 import os
 import time
-from datetime import date, timedelta, timezone
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -23,13 +22,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from valuation import backtest, engine, log, portfolio, pricing, state
 from valuation.api import schemas
 from valuation.config import config_hash, settings_from_env
-from valuation.features import attributes
-from valuation.market.schema import DataContractError
+from valuation.market.schema import IST, DataContractError
 
 API_VERSION = "1.0.0"
 MANIFEST_PATH = Path("artifacts/manifest.json")
-IST = timezone(timedelta(hours=5, minutes=30))
-PERCENT = 100.0
 
 settings = settings_from_env(os.environ)
 active_hash = config_hash(settings)
@@ -93,7 +89,7 @@ def _summary(snap: state.Snapshot, v: engine.Valuation, rating: str) -> schemas.
         sector=bond["sector"],
         rating=rating,  # type: ignore[arg-type]
         maturity_date=bond["maturity_date"].date(),
-        coupon_pct=float(bond["coupon_rate"]) * PERCENT,
+        coupon_pct=float(bond["coupon_rate"]) * engine.PERCENT,
         days_since_trade=v.days_since_trade,
         tier=v.tier,  # type: ignore[arg-type]
     )
@@ -474,19 +470,7 @@ def check_quote(request: schemas.QuoteCheckIn) -> Any:
         raise state.InvalidChange(str(err)) from err
     band = v.band
     kind, gap, position = portfolio.verdict(float(z[0]), None if band is None else band.spread_bp)
-    implied, delta, judged = engine.priced_like(z, frame, snap.mkt, s)
-    grades = s.waterfall.grades
-    actual = attributes(frame, snap.mkt.uni, s)["grade"].to_numpy(np.int64)
-    like = (
-        schemas.PricedLike(
-            actual_grade=grades[actual[0]],  # type: ignore[arg-type,unused-ignore]
-            implied_grade=grades[implied[0]],  # type: ignore[arg-type,unused-ignore]
-            gap_grades=int(delta[0]),
-            flag=bool(delta[0] >= s.flags.priced_like_min_grades),
-        )
-        if judged[0]
-        else None
-    )
+    like = _like(engine.priced_like_rows(z, frame, snap.mkt, s)[0])
     return schemas.QuoteCheck(
         meta=_meta(snap, day),
         isin=request.isin,

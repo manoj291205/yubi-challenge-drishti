@@ -19,10 +19,9 @@ from numpy.typing import NDArray
 from valuation.calendar import Calendar
 from valuation.config import Settings
 from valuation.curve import BP, CurveFit, GsecDay, discount_factor, fit_all
-from valuation.daycount import accrued_interest
 from valuation.market.schema import MarketData
 from valuation.pricing import cashflow_arrays, settlement_date, use_payment_dates
-from valuation.schedule import BondTerms, CashFlow, build_schedule
+from valuation.schedule import BondTerms, CashFlow, accrued, build_schedule
 from valuation.solver import solve_zspread
 
 FloatArray = NDArray[np.float64]
@@ -35,10 +34,6 @@ DAILY_COLUMNS = ["isin", "date", "s_bp", "n_trades", "notional"]
 class TradeSpreads:
     spreads: pd.DataFrame
     rejected: pd.DataFrame
-
-
-def _accrued(flows: Sequence[CashFlow], issue: date, settle: date) -> float:
-    return float(accrued_interest([f.pay for f in flows], [f.coupon for f in flows], issue, settle))
 
 
 def _rows_by_day(days: Sequence[date]) -> dict[date, NDArray[np.int64]]:
@@ -70,10 +65,13 @@ def gsec_inputs(md: MarketData, cal: Calendar, s: Settings) -> dict[date, GsecDa
     t, cf = cashflow_arrays(
         [flows[i] for i in ids], settles, [use_payment_dates(d, s.pricing) for d in days]
     )
-    accrued = np.array(
-        [_accrued(flows[i], terms[i].issue_date, st) for i, st in zip(ids, settles, strict=True)]
+    accrued_per_100 = np.array(
+        [
+            float(accrued(flows[i], terms[i].issue_date, st))
+            for i, st in zip(ids, settles, strict=True)
+        ]
     )
-    dirty = quotes["clean_price"].astype(float).to_numpy() + accrued
+    dirty = quotes["clean_price"].astype(float).to_numpy() + accrued_per_100
     by_day: dict[date, GsecDay] = {}
     has_flow = (cf > 0).any(axis=1)
     for day, index in _rows_by_day(days).items():
@@ -110,10 +108,13 @@ def trade_spreads(
     t, cf = cashflow_arrays(
         [flows[i] for i in isins], settles, [use_payment_dates(d, s.pricing) for d in days]
     )
-    accrued = np.array(
-        [_accrued(flows[i], terms[i].issue_date, st) for i, st in zip(isins, settles, strict=True)]
+    accrued_per_100 = np.array(
+        [
+            float(accrued(flows[i], terms[i].issue_date, st))
+            for i, st in zip(isins, settles, strict=True)
+        ]
     )
-    dirty = trades["price"].astype(float).to_numpy() + accrued
+    dirty = trades["price"].astype(float).to_numpy() + accrued_per_100
     m = s.pricing.compounding_per_year
     df_curve = np.ones_like(t)
     has_curve = np.array([d in curves for d in days])

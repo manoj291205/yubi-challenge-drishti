@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from valuation.engine import Valuation
+from valuation.schedule import PER_100
 
 CENT = Decimal("0.01")
-HUNDRED = Decimal(100)
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ def batch(
             rows.append(Row(isin, face, "unknown_isin", None, None, None, None))
             n_excluded += 1
             continue
-        units = face / HUNDRED
+        units = face / PER_100
         flag = None if v.priced_like is None else v.priced_like.flag
         if v.status != "ok" or v.band is None:
             rows.append(Row(isin, face, v.status, None, None, v.tier, flag))

@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from valuation.calendar import Calendar
-from valuation.daycount import yearfrac_actact
+from valuation.daycount import accrued_interest, yearfrac_actact
 
 PER_100 = Decimal(100)
 MONTHS_PER_YEAR = 12
@@ -86,3 +86,7 @@ def build_schedule(bond: BondTerms, cal: Calendar) -> list[CashFlow]:
         pay = cal.prev_working(due) if is_last else cal.next_working(due)
         flows.append(CashFlow(due, pay, coupon, PER_100 if is_last else Decimal(0)))
     return flows
+
+
+def accrued(flows: list[CashFlow], issue: date, settle: date) -> Decimal:
+    return accrued_interest([f.pay for f in flows], [f.coupon for f in flows], issue, settle)

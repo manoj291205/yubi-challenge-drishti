@@ -23,11 +23,7 @@ BoolArray = NDArray[np.bool_]
 
 def rolling_coverage(hits: BoolArray, window: int) -> FloatArray:
     """Mean of the last `window` hits; NaN until a full window exists."""
-    total = np.concatenate([[0.0], np.cumsum(hits, dtype=np.float64)])
-    out = np.full(len(hits), np.nan)
-    if len(hits) >= window:
-        out[window - 1 :] = (total[window:] - total[:-window]) / window
-    return out
+    return _rolling_mean(hits.astype(np.float64), window)
 
 
 def _rolling_mean(values: FloatArray, window: int) -> FloatArray:
@@ -85,13 +81,13 @@ def replay(preds: Predictions, s: Settings, config_hash: str) -> dict[str, Any] 
     reached = np.flatnonzero(adapted[shock:] >= needed)
     adaptation = int(reached[0]) + 1 if len(reached) and delta_q > 0 else None
     series: list[dict[str, Any]] = []
-    dates = rows["date"].dt.date.to_numpy()
-    for day in sorted(set(dates)):
+    dates = rows["date"].to_numpy("datetime64[D]")
+    for day in np.unique(dates):
         chosen = np.flatnonzero(dates == day)
         last = int(chosen[-1])
         series.append(
             {
-                "date": day.isoformat(),
+                "date": str(day),
                 "split_coverage": _nan_none(split_roll[last]),
                 "tracker_coverage": _nan_none(track_roll[last]),
                 "split_width_bp": float(np.mean((split_hi - split_lo)[chosen])),

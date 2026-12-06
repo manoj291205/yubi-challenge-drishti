@@ -77,6 +77,10 @@ def window_sum(
     Sums are running totals that restart at each key and add in a fixed (key, pos, value) order,
     so no other key's rows, and no input row order, can change a result even in the last bit.
     """
+    keep = np.isin(key, q_key)
+    if not keep.any():
+        return np.zeros(len(q_key)), np.zeros(len(q_key), dtype=np.int64)
+    key, pos, value = key[keep], pos[keep], value[keep]
     span = int(max(pos.max(initial=0), q_pos.max(initial=0))) + 2
     flat = key * span + pos
     order = np.lexsort((value, flat))

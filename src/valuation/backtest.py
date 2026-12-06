@@ -22,13 +22,13 @@ from numpy.typing import NDArray
 from valuation import conformal, engine, log, model, stats
 from valuation.config import Settings
 from valuation.conformal import Tracker
+from valuation.curve import BP
 from valuation.features import positions
 
 logger = logging.getLogger("valuation.backtest")
 
 FloatArray = NDArray[np.float64]
 BASELINES = ("b0", "b1", "b2")
-BP_PER_UNIT = 1e4
 FACE = 100.0
 
 
@@ -182,13 +182,15 @@ def walk_forward(
             continue
         test = rows[in_test].sort_values(["date", "isin"], kind="stable")
         fitted = model.fit(train, s, s.seed)
-        calibration = engine.calibrate(fitted, cal, s, carry=carry)
+        cal_predicted = model.predict(fitted, cal)
+        cal_y = (cal["y"] + cal["anchor"]).to_numpy(np.float64)
+        calibration = engine.calibrate_cached(fitted, cal_predicted, cal_y, cal, s, carry=carry)
         inputs = MonthInputs(
             month,
             fitted,
             cal.reset_index(drop=True),
-            model.predict(fitted, cal),
-            (cal["y"] + cal["anchor"]).to_numpy(np.float64),
+            cal_predicted,
+            cal_y,
             test,
             model.predict(fitted, test),
             (test["y"] + test["anchor"]).to_numpy(np.float64),
@@ -363,9 +365,7 @@ def evaluate(preds: Predictions, s: Settings, kind: str | None = None) -> Evalua
                 error_model[both], err[both], s.eval.dm_lag
             )
     interval = float(np.mean(stats.winkler(low[ok], high[ok], y[ok], alpha)))
-    price_width = (
-        (high - low)[ok] / BP_PER_UNIT * FACE * frame["mod_duration"].to_numpy(np.float64)[ok]
-    )
+    price_width = (high - low)[ok] / BP * FACE * frame["mod_duration"].to_numpy(np.float64)[ok]
     min_n = s.eval.min_cell_trades
     return Evaluation(
         alpha=alpha,

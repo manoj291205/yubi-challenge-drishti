@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,7 @@ from valuation.calendar import Calendar
 from valuation.config import RATING_SCALE, SECTORS, DataCfg
 
 TIMEZONE = "Asia/Kolkata"
+IST = timezone(timedelta(hours=5, minutes=30))
 COUPON_FREQUENCIES = (1, 2)
 DECIMAL_PATTERN = re.compile(r"^-?[0-9]+(?:\.[0-9]+)?$")
 OFFSET_PATTERN = re.compile(r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$")

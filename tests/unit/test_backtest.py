@@ -27,22 +27,28 @@ def test_walk_forward_covers_every_month_from_the_start_in_trade_order(
 def test_each_month_trains_and_calibrates_strictly_before_it_with_an_embargo(
     panel: Panel, cfg: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The frames walk_forward hands to model.fit and engine.calibrate, checked against the test
-    month they serve: train ends `embargo` working days before calibration starts, calibration
-    ends `embargo` working days before the month, and the month's rows are all on or after it."""
+    """The frames walk_forward hands to model.fit and engine.calibrate_cached, checked against
+    the test month they serve: train ends `embargo` working days before calibration starts,
+    calibration ends `embargo` working days before the month, and the month's rows are all on
+    or after it."""
     grid = panel.hist.uni.grid
     seen: list[tuple[str, pd.DataFrame]] = []
-    fit, calibrate, month_bands = model.fit, engine.calibrate, backtest._month_bands
+    fit, calibrate, month_bands = model.fit, engine.calibrate_cached, backtest._month_bands
 
     def spy_fit(train: pd.DataFrame, s: Settings, seed: int) -> model.Models:
         seen.append(("train", train))
         return fit(train, s, seed)
 
     def spy_calibrate(
-        models: model.Models, cal: pd.DataFrame, s: Settings, **kwargs: object
+        models: model.Models,
+        predicted: model.Prediction,
+        y: np.ndarray,
+        cal: pd.DataFrame,
+        s: Settings,
+        **kwargs: object,
     ) -> engine.Calibration:
         seen.append(("cal", cal))
-        return calibrate(models, cal, s, **kwargs)  # type: ignore[arg-type]
+        return calibrate(models, predicted, y, cal, s, **kwargs)  # type: ignore[arg-type]
 
     def spy_bands(
         calibration: engine.Calibration,
@@ -55,7 +61,7 @@ def test_each_month_trains_and_calibrates_strictly_before_it_with_an_embargo(
         return month_bands(calibration, test, predicted, y, s)
 
     monkeypatch.setattr(model, "fit", spy_fit)
-    monkeypatch.setattr(engine, "calibrate", spy_calibrate)
+    monkeypatch.setattr(engine, "calibrate_cached", spy_calibrate)
     monkeypatch.setattr(backtest, "_month_bands", spy_bands)
     rows = panel.rows[panel.rows["date"] < pd.Timestamp("2018-10-01")]
     walk = backtest.walk_forward(rows, panel.base, grid, cfg)

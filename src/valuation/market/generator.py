@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -25,7 +25,9 @@ from valuation.config import (
     Settings,
 )
 from valuation.curve import ns_basis
-from valuation.daycount import accrued_interest, add_years
+from valuation.daycount import add_years
+from valuation.features import DAYS_PER_YEAR
+from valuation.market.schema import IST
 from valuation.pricing import (
     cashflow_arrays,
     dirty_from_z,
@@ -33,15 +35,13 @@ from valuation.pricing import (
     settlement_date,
     use_payment_dates,
 )
-from valuation.schedule import BondTerms, CashFlow, build_schedule
+from valuation.schedule import BondTerms, CashFlow, accrued, build_schedule
 
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 
-IST = timezone(timedelta(hours=5, minutes=30))
 BP = 1e-4
 BASE36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-DAYS_PER_YEAR = 365
 NOTIONAL_DP = 2
 STREAMS = ("universe", "rates", "spreads", "regime", "ratings", "arrivals", "prints", "gsec")
 FACE = "100"
@@ -118,10 +118,7 @@ def _price_from_spread(
     dirty = dirty_from_z(t, cf, df_curve, spread, m)
     prices: list[str] = []
     for k, flow in enumerate(flows):
-        accrued = accrued_interest(
-            [f.pay for f in flow], [f.coupon for f in flow], terms[k].issue_date, settles[k]
-        )
-        clean = Decimal(float(dirty[k])) - accrued
+        clean = Decimal(float(dirty[k])) - accrued(flow, terms[k].issue_date, settles[k])
         prices.append(str(round_price(clean, s.pricing)))
     return prices
 
