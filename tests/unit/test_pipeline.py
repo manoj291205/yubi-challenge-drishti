@@ -77,3 +77,14 @@ def test_main_reports_bad_data_in_one_log_line_and_exits_one(
     failed = [line for line in output.splitlines() if '"event": "pipeline_failed"' in line]
     assert len(failed) == 1 and "missing bonds.csv" in json.loads(failed[0])["error"]
     assert "Traceback" not in output
+
+
+def test_regenerating_benchmarks_keeps_the_performance_block(tmp_path: Path) -> None:
+    path = tmp_path / "BENCHMARKS.md"
+    perf = "<!-- perf:start -->\n\n## Performance\n\n| bonds/s | 1494 |\n<!-- perf:end -->"
+    path.write_text("# old calibration\n\n" + perf + "\n", encoding="utf-8")
+    pipeline.write_benchmarks(path, "# new calibration\n")
+    assert path.read_text(encoding="utf-8") == "# new calibration\n\n" + perf + "\n"
+    fresh = tmp_path / "NEW.md"
+    pipeline.write_benchmarks(fresh, "# new calibration\n")
+    assert fresh.read_text(encoding="utf-8") == "# new calibration\n"

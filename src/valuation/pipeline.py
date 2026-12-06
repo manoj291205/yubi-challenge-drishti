@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 import time
 from datetime import date
@@ -28,6 +29,7 @@ logger = logging.getLogger("valuation.pipeline")
 
 ARTIFACTS_DIR = Path("artifacts")
 GENERATED_DIR = Path("data/generated")
+PERF_BLOCK = re.compile(r"<!-- perf:start -->.*?<!-- perf:end -->", re.S)
 DOCS_DIR = Path("docs")
 
 
@@ -118,9 +120,16 @@ def write_artifacts(
         (out_dir / "crisis.json").write_text(json.dumps(replay, indent=2) + "\n", encoding="utf-8")
     if docs_dir is not None:
         docs_dir.mkdir(parents=True, exist_ok=True)
-        (docs_dir / "BENCHMARKS.md").write_text(
-            backtest.benchmarks_markdown(ev, replay, preds), encoding="utf-8"
-        )
+        markdown = backtest.benchmarks_markdown(ev, replay, preds)
+        write_benchmarks(docs_dir / "BENCHMARKS.md", markdown)
+
+
+def write_benchmarks(path: Path, generated: str) -> None:
+    """Write the generated calibration part and keep the performance block `make bench` wrote."""
+    kept = PERF_BLOCK.search(path.read_text(encoding="utf-8")) if path.exists() else None
+    if kept is not None:
+        generated = generated.rstrip("\n") + "\n\n" + kept.group(0) + "\n"
+    path.write_text(generated, encoding="utf-8")
 
 
 def _data_dir(settings: Settings) -> Path:

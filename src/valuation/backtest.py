@@ -476,7 +476,9 @@ def benchmarks_markdown(
     lines = [
         "# Benchmarks (generated)",
         "",
-        "Written by `make benchmarks` from the walk-forward backtest. Do not edit by hand.",
+        "The calibration sections are written by `make benchmarks` from the walk-forward "
+        "backtest and are overwritten by it. The performance section is copied from "
+        "`make bench` runs.",
         "",
         f"Out-of-sample rows: {ev.n_rows} ({preds.refits} monthly refits, "
         f"{ev.n_insufficient} without a band for lack of evidence).",
