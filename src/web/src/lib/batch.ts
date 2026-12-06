@@ -1,10 +1,9 @@
 import type { Schema } from "../api/hooks";
+import { normalizeIsin } from "../routes";
 
 export type Holding = Schema["Holding"];
 export type BatchRowError = { line: number; reason: string; raw: string };
 export type BatchParseResult = { holdings: Holding[]; errors: BatchRowError[] };
-
-const isinPattern = /^[A-Z0-9]{12}$/;
 
 export function parseBatch(input: string): BatchParseResult {
   const holdings: Holding[] = [];
@@ -19,11 +18,11 @@ export function parseBatch(input: string): BatchParseResult {
 
   dataRows.forEach(({ row, line }) => {
     const fields = row.split(",").map((field) => field.trim());
-    const isin = fields[0]?.toUpperCase() ?? "";
+    const isin = normalizeIsin(fields[0] ?? "");
     const face = fields[1] ?? "";
     if (fields.length !== 2) {
       errors.push({ line, reason: "Use exactly two columns: ISIN and face value.", raw: row });
-    } else if (!isinPattern.test(isin)) {
+    } else if (isin === null) {
       errors.push({ line, reason: "ISIN must be 12 letters or digits.", raw: row });
     } else if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(face) || !/[1-9]/.test(face)) {
       errors.push({ line, reason: "Face value must be a positive number.", raw: row });

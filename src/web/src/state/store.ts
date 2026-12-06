@@ -11,12 +11,16 @@ let state: AppState = {
 };
 const listeners = new Set<() => void>();
 
+function set(next: AppState): void {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
 export function getState(): AppState { return state; }
 
 export function updateMeta(meta: Partial<Meta>): void {
   if (Object.entries(meta).every(([key, value]) => state.meta[key as keyof Meta] === value)) return;
-  state = { ...state, meta: { ...state.meta, ...meta } };
-  listeners.forEach((listener) => listener());
+  set({ ...state, meta: { ...state.meta, ...meta } });
 }
 
 export function recordResponseMeta(meta: Partial<Meta>): void {
@@ -28,14 +32,12 @@ export function applyConfigMeta(meta: Pick<Meta, "config_hash" | "as_of">, previ
   action: ConfigChange["action"] = "apply",
 ): void {
   const configChange = previousHash ? { action, hash: meta.config_hash, previousHash } : null;
-  state = { ...state, meta: { ...state.meta, ...meta }, configChange, alpha };
-  listeners.forEach((listener) => listener());
+  set({ ...state, meta: { ...state.meta, ...meta }, configChange, alpha });
 }
 
 export function setAlpha(alpha: number | null): void {
   if (state.alpha === alpha) return;
-  state = { ...state, alpha };
-  listeners.forEach((listener) => listener());
+  set({ ...state, alpha });
 }
 
 export function useAppState(): AppState {

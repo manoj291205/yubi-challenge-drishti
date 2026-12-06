@@ -64,7 +64,7 @@ export function PriceHero({ point, band, tier, reason, quote }: {
         <span>Yield <code>{yieldPct(point.yield_pct)}</code></span>
         <span>Spread <code>{bp(point.spread_bp)}</code></span>
       </div>
-      <p className="reason">{reason.replace("+/-", "±")}</p>
+      <p className="reason">{reason}</p>
     </section>
   );
 }

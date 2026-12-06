@@ -20,7 +20,7 @@ function BondQuote({ valuation, demoQuote, result, setResult }: {
   const [mode, setMode] = useState<"price" | "yield">("yield");
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const pending = quoteCheck.isPending;
   const upperPrice = valuation.band?.clean_price[1];
   const richExample = demoQuote && apiMode() === "live" && upperPrice !== undefined ? offsetPrice(upperPrice, 10n) : null;
   async function check(inputValue: string, inputMode: "price" | "yield") {
@@ -30,7 +30,6 @@ function BondQuote({ valuation, demoQuote, result, setResult }: {
     if (!Number.isFinite(value) || value <= 0) { setError("Enter a positive quote."); return; }
     const cleanPrice = /^\d+(?:\.\d+)?$/.test(trimmed) ? trimmed : String(value);
     setError("");
-    setPending(true);
     try {
       setResult(await quoteCheck.mutateAsync({
         isin: valuation.bond.isin, date: valuation.meta.as_of,
@@ -39,7 +38,6 @@ function BondQuote({ valuation, demoQuote, result, setResult }: {
       }));
     }
     catch (failure) { setError(failure instanceof Error ? failure.message : unavailable); }
-    finally { setPending(false); }
   }
 
   return <section className="quote-card" data-tour="quote">

@@ -64,8 +64,10 @@ export function modelWins(test: Schema["TestResult"]): boolean {
   return test.reject_at_5pct && test.statistic < 0;
 }
 
+const baselineOf = { dm_vs_B0: "B0", dm_vs_B1: "B1", dm_vs_B2: "B2" } as const;
+
 export function TestCard({ test, scores }: { test: Schema["TestResult"]; scores: readonly Schema["Score"][] }) {
-  const baseline = (/^dm_vs_(B[012])$/i.exec(test.name)?.[1].toUpperCase()) as keyof typeof baselineNames | undefined;
+  const baseline = baselineOf[test.name as keyof typeof baselineOf];
   const info = testLabels[test.name as keyof typeof testLabels];
   const model = scores.find(({ method }) => method === "model");
   const competitor = scores.find(({ method }) => method === baseline);

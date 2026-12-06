@@ -36,7 +36,7 @@ export function TourStep({ title, copy, step, total, onBack, onNext, onExit, act
       <div className="tour-actions">
         <Button disabled={step === 1} onClick={onBack}><ChevronLeft size={16} /> Back</Button>
         {action}
-        <Button variant="primary" onClick={onNext}>{isLast ? "Finish" : "Next"} <ChevronRight size={16} /></Button>
+        <Button variant="accent" onClick={onNext}>{isLast ? "Finish" : "Next"} <ChevronRight size={16} /></Button>
       </div>
     </motion.section>
   );

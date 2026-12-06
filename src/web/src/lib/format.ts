@@ -42,7 +42,7 @@ export function horizonDays(value: number): string {
 }
 
 export function seconds(value: number | null): string {
-  return value === null ? "—" : `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })} s`;
+  return value === null ? "—" : `${decimal(value, 2)} s`;
 }
 
 export function decimal(value: number, maximumFractionDigits = 1, minimumFractionDigits = 0): string {
@@ -62,8 +62,8 @@ export function rupees(value: string, unit: "full" | "crore" = "full"): string {
     const hundredths = (amount * 100n + scale / 2n) / scale;
     return `₹${price(`${hundredths / 100n}.${String(hundredths % 100n).padStart(2, "0")}`)} Cr`;
   }
-  const [whole, paise] = price(value).split(".");
-  return `₹${BigInt(whole.replace("−", "-")).toLocaleString("en-IN")}${paise === "00" ? "" : `.${paise}`}`;
+  const [whole, paise] = offsetPrice(value, 0n).split(".");
+  return `₹${BigInt(whole).toLocaleString("en-IN")}${paise === "00" ? "" : `.${paise}`}`;
 }
 
 export function pct(value: number): string {
@@ -82,7 +82,7 @@ export function percentagePoints(value: number, unit: "short" | "long"): string 
 }
 
 export function intervalLabel(level: number): string {
-  return `${(level * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}% interval`;
+  return `${decimal(level * 100)}% interval`;
 }
 
 export function days(value: number | null): string {

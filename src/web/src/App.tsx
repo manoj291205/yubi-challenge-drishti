@@ -240,7 +240,7 @@ export function App() {
           setPreviewedAlpha(undefined);
           setModal("config");
         }}><Settings2 size={15} /> Live config</Button>
-        <Button ref={tourTrigger} className="button--accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
+        <Button ref={tourTrigger} variant="accent" onClick={() => goToTour(0)}><Play size={14} /> Guided demo</Button>
       </div>
     </header>
     <div className="stripe" />
