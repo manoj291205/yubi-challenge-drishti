@@ -33,10 +33,6 @@ Clock check: compare against CLAUDE.md §6.1 at every session start.
 - [ ] **Final gate** (owner)
 - [ ] Submission commit + submit · by Sun 14:00 · `submission`
 
-## Design (D0, parallel Claude session; `docs/design/`)
-- [ ] tokens.md · [ ] 01 Home · [ ] 02 Bond · [ ] 03 Calibration · [ ] 04 Crisis · [ ] 05 Batch · [ ] Config panel
-- [ ] Owner approved core pages (Fri 09:00) · [ ] Crisis + Config approved (Sat 09:00) · [ ] committed at M2
-
 ## Frontend track (branch `web`, merged into main)
 - [ ] C0 scaffold · [ ] C1 component kit · [ ] C2 Bond Valuation + Home market card · [ ] C3 Calibration + Batch
 - [ ] C4 Crisis Replay · [ ] C5 Live config panel · [ ] C6 live API · [ ] C7 Home proof tiles + guided tour + polish · [ ] C8 fixes / freeze

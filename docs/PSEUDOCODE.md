@@ -684,7 +684,7 @@ Batch
 
 ## W2 · Web app pages and components (Codex)
 
-**Source of truth for looks.** Positions, sizes and spacing come from the approved Figma handoff (`docs/design/*.png`, `tokens.md`, `FIGMA.md`). This section fixes *what* each page contains, which contract field feeds each element, its states and its interactions, and is the same whichever Figma direction (A/B/C) is chosen. If the handoff and this section disagree on content, the contract wins, then this section; on looks, the handoff wins.
+**Source of truth for looks.** Positions, sizes and spacing come from the owner-approved Figma design. This section fixes *what* each page contains, which contract field feeds each element, its states and its interactions, and is the same whichever Figma direction (A/B/C) is chosen. If the handoff and this section disagree on content, the contract wins, then this section; on looks, the handoff wins.
 
 ### W2.0 Files, routes, global state
 ```

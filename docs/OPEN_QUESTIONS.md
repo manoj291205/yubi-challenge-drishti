@@ -10,8 +10,7 @@ Do not decide an OWNER item yourself. If your task depends on one, stop: `BLOCKE
 | OA-1 | GitHub username and repo name (repo must be public or reviewer-accessible) | M0 (Thu 18:30) | RESOLVED: `manoj291205/yubi-challenge-drishti`, public. Remote URL `https://manoj291205@github.com/manoj291205/yubi-challenge-drishti.git` (the username in the URL makes Git Credential Manager push as manoj291205, not the other gh login on this machine) |
 | OA-2 | Git identity: `git config user.name` / `user.email` are set globally on this machine. Is that the identity to use? | M0 | OWNER (confirm) |
 | OA-3 | Full name + roll number for the SUBMISSION header | Sun 13:30 (placeholders until then) | OWNER |
-| OA-4 | Commit the AI-workflow files? Owner decision, 6 Dec: keep CLAUDE.md, AGENTS.md and PROGRESS.md; `.claude/`, `.codex/` and HANDOFF.md stay local and are not committed | M0 | DECIDED |
-| OA-5 | Owner-made screen designs in `docs/design/` (optional) | Fri 09:00 (core screens), Sat 09:00 (Crisis, Config) | OWNER (optional) |
+| OA-4 | Commit the AI-workflow files? Owner decision, 6 Dec: keep CLAUDE.md and PROGRESS.md; AGENTS.md and `docs/design/` are removed; `.claude/`, `.codex/` and HANDOFF.md stay local and are not committed | M0 | DECIDED |
 
 ## B. Domain assumptions (from the algorithm review; state each in SUBMISSION)
 | ID | Assumption | Default used | Config key | Why it is an assumption | Status |
