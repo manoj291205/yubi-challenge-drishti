@@ -21,7 +21,7 @@ describe("fixture-backed quote verdicts", () => {
     const recorded = await fixture<Schema["QuoteCheck"]>("quote_check_rich");
     expect(recorded.priced_like?.flag).toBe(false);
     const html = renderToStaticMarkup(<QuoteVerdict quote={recorded} />);
-    expect(html).toContain("Quote priced-like flag: none.");
+    expect(html).toContain("Priced in line with its rating");
     expect(html).not.toContain("This quote prices");
   });
 

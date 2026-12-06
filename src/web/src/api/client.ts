@@ -2,8 +2,6 @@ import type { components } from "./types.gen";
 
 type Schema = components["schemas"];
 
-export type ApiMeta = { config_hash: string; as_of: string; pipeline_seconds?: number };
-
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -30,9 +28,8 @@ async function loadFixtures() {
 
 async function readError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => ({})) as Partial<Schema["Error"]>;
-  const command = readCommand(body.detail);
   return new ApiError(body.code ?? "HTTP_ERROR", body.message ?? response.statusText, response.status,
-    typeof command === "string" ? command : undefined);
+    readCommand(body.detail));
 }
 
 function readCommand(detail: unknown): string | undefined {
@@ -89,14 +86,14 @@ export function post<Response>(path: string, request?: object) {
   });
 }
 
-export async function checkQuote(request: components["schemas"]["QuoteCheckIn"]) {
+export async function checkQuote(request: Schema["QuoteCheckIn"]) {
   if (mode() === "fixtures") {
     const { recordedQuote } = await loadFixtures();
     return request.clean_price == null
       ? recordedQuote(request.isin, "yield", request.yield_pct ?? NaN)
       : recordedQuote(request.isin, "price", Number(request.clean_price));
   }
-  return post<components["schemas"]["QuoteCheck"]>("/quotes/check", request);
+  return post<Schema["QuoteCheck"]>("/quotes/check", request);
 }
 
 export async function previewConfig(request: Schema["ConfigChange"]): Promise<Schema["ConfigPreview"]> {

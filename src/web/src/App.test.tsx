@@ -123,20 +123,20 @@ it("highlights the fifth-step preset even when 95% coverage is already active", 
 
 it("shows the sample size and AMFI test from the Home responses", async () => {
   renderApp();
-  expect(await screen.findByText("of 3,054 test trades landed inside the promised 90.0% interval.")).toBeTruthy();
+  expect(await screen.findByText("of 3,054 test trades landed inside the promised 90.0% interval")).toBeTruthy();
   expect(screen.getByText(/including AMFI \(p = 0\.0093\)/)).toBeTruthy();
 });
 
 it("discloses the synthetic data and calibration source near the hero", () => {
   renderApp();
   const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
-  expect(within(hero).getByText("Synthetic data calibrated to published Indian market numbers.")).toBeTruthy();
+  expect(within(hero).getByText("Synthetic data calibrated to published Indian market numbers")).toBeTruthy();
 });
 
 it("distinguishes the rolling coverage floors from the tracker quantile trade count on Home", async () => {
   renderApp();
   expect(await screen.findByText("21 trades")).toBeTruthy();
-  expect(screen.getByText("Trades for the tracker quantile to reach the post-shock level.")).toBeTruthy();
+  expect(screen.getByText("Trades for the tracker quantile to reach the post-shock level")).toBeTruthy();
   expect(screen.getByText("The tracker’s rolling coverage floor was higher than the fixed range’s: 83.1% vs 65.2%.")).toBeTruthy();
 });
 

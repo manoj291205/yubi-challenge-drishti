@@ -41,8 +41,8 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
   return <>
     <header className="page-heading">
       <div><p className="eyebrow">Batch valuation</p>
-        <h1>{stale ? `Previous portfolio value was ${rupees(nav.value_inr, "crore")}.` : `Your portfolio is worth ${rupees(nav.value_inr, "crore")} today.`}</h1>
-        <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out.</p>
+        <h1>{stale ? `Previous portfolio value was ${rupees(nav.value_inr, "crore")}` : `Your portfolio is worth ${rupees(nav.value_inr, "crore")} today`}</h1>
+        <p>{count(portfolio.rows.length)} bonds sent · {count(nav.n_valued)} valued · {count(nav.n_excluded)} left out</p>
         {stale && <p role="status">This batch result is stale. Revalue these holdings using the current configuration.</p>}
       </div>
       <div className="batch-actions">
@@ -60,7 +60,7 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
       <div className="kpi"><h2 className="eyebrow">Needs a person</h2><div className="num-xl">{count(review + challenge)} of {count(nav.n_valued)}</div><p>{count(review)} to review · {count(challenge)} to challenge</p></div>
       <div className="kpi"><h2 className="eyebrow">Speed</h2><div className="num-xl">{seconds(portfolio.elapsed_ms / 1000)}</div><p>Server time for the whole portfolio</p></div>
     </section>
-    <div className="batch-result-grid">
+    <div className={excluded.length ? "batch-result-grid" : "batch-result-grid batch-result-grid--all-valued"}>
       <section className="panel table-panel">
         {listing.error && <ErrorPanel code="bonds_unavailable" message={listing.error.message} onRetry={() => void listing.refetch()} />}
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Valued holdings table">
@@ -83,17 +83,17 @@ function BatchResults({ portfolio, alpha, stale, revalue, reset }: {
           </table>
         </div>
         {rows.length === 0 && <p className="table-footer">There are no valued holdings in this batch.</p>}
-        <p className="table-footer caption"><span>{count(rows.length)} valued</span><span><TriangleAlert size={13} aria-hidden="true" /> Market prices this bond below its rating</span></p>
+        <p className="table-footer caption"><span>{count(rows.length)} valued{excluded.length === 0 && " · every submitted holding was valued"}</span><span><TriangleAlert size={13} aria-hidden="true" /> Market prices this bond below its rating</span></p>
       </section>
-      <aside className="panel left-out" aria-label="Left out holdings">
+      {excluded.length > 0 && <aside className="panel left-out" aria-label="Left out holdings">
         <h2 className="eyebrow">Left out ({count(excluded.length)})</h2>
-        <p>{excluded.length ? "These holdings were left out of the portfolio value." : "Every submitted holding was valued."}</p>
+        <p>These holdings were left out of the portfolio value</p>
         {excluded.map(({ isin, status }, index) => <div key={`${index}:${isin}`}>
           <span><CircleX size={13} aria-hidden="true" /> <code>{isin}</code></span>
           <strong>{status === "unknown_isin" ? "Unknown ISIN" : "Excluded: not enough data"}</strong>
           <span>{status === "unknown_isin" ? "Check the ISIN or add it to the bond universe." : "Too few comparable trades to price safely."}</span>
         </div>)}
-      </aside>
+      </aside>}
     </div>
     {notice && <Toast message={notice} dismiss={() => setNotice("")} />}
   </>;
@@ -154,7 +154,7 @@ export function Batch({ asOf, demo = false }: { asOf: string; demo?: boolean }) 
   return <>
     <header className="page-heading">
       <div><p className="eyebrow">Batch valuation</p>
-        <h1>{errors.length ? `${count(errors.length)} ${errors.length === 1 ? "row needs" : "rows need"} a quick fix.` : "Value a portfolio of bonds."}</h1>
+        <h1>{errors.length ? `${count(errors.length)} ${errors.length === 1 ? "row needs" : "rows need"} a quick fix` : "Value a portfolio of bonds"}</h1>
         <p>{errors.length ? "Fix the highlighted rows, or value the valid ones now." : "Upload a CSV or paste holdings to see their fair value and range."}</p>
       </div>{mode() === "fixtures" && <span className="sample-tag">Sample data</span>}
     </header>

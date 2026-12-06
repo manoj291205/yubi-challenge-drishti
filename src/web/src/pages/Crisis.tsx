@@ -60,14 +60,14 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
   const recoveryDay = tracker && tracker.recovery !== -1 && displayedFrame >= tracker.recovery ? series[tracker.recovery].date : null;
   const phase = displayedFrame < shock ? "before" : recoveryDay ? "recovery" : "shock";
   const promised = pct(target);
-  const recoveryTitle = recoveryDay && `Drishti returned to within ${toleranceShort} of target on ${date(recoveryDay)}.`;
+  const recoveryTitle = recoveryDay && `Drishti returned to within ${toleranceShort} of target on ${date(recoveryDay)}`;
   const recoveryNote = recoveryDay && floor !== null && current.tracker_coverage !== null && current.tracker_coverage < floor
-    ? `Rolling coverage is now ${pct(current.tracker_coverage)}, below the ${pct(floor)} recovery threshold.` : null;
-  const title = recoveryTitle || (demo === "recovery" ? "How quickly coverage recovered after the shock."
-    : phase === "before" ? "Before the shock, coverage tracks the target."
-      : !fixed || fixed.dip === -1 ? "The shock hits. Follow the rolling coverage." : "The shock hits. Fixed-range coverage drops.");
+    ? `Rolling coverage is now ${pct(current.tracker_coverage)}, below the ${pct(floor)} recovery threshold` : null;
+  const title = recoveryTitle || (demo === "recovery" ? "How quickly coverage recovered after the shock"
+    : phase === "before" ? "Before the shock, coverage tracks the target"
+      : !fixed || fixed.dip === -1 ? "The shock hits: follow the rolling coverage" : "The shock hits: fixed-range coverage drops");
   const caption = phase === "before" ? "Coverage before the shock." : recoveryTitle
-    ? `${recoveryTitle}${recoveryNote ? " Rolling coverage is now below the recovery threshold." : ""}`
+    ? `${recoveryTitle}.${recoveryNote ? " Rolling coverage is now below the recovery threshold." : ""}`
     : displayedFrame >= splitLow && splitLow !== -1
       ? `The fixed range falls to ${pct(summary.split_min_coverage)} coverage.`
       : "The IL&FS shock hits NBFC spreads.";
@@ -134,12 +134,14 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
       <section className="panel crisis-chart">
         <div className="card-heading"><h2 className="eyebrow">Share of recent trades inside the range</h2>
           <span className="caption">Last {count(replay.window_trades)} trades, rolling · {promised} promised</span></div>
-        <CoverageRace replay={replay} frame={displayedFrame} />
-        <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
-          <h2 className="eyebrow" id="replay-width-title">Range width</h2>
-          <div className="range-width-values caption">
-            <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
-            <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+        <div className="crisis-race">
+          <CoverageRace replay={replay} frame={displayedFrame} />
+          <div className="range-width-heading" role="group" aria-labelledby="replay-width-title">
+            <h2 className="eyebrow" id="replay-width-title">Range width</h2>
+            <div className="range-width-values caption">
+              <span className="series-title">Drishti <code>{bp(current.tracker_width_bp)}</code></span>
+              <span className="series-title series-title--fixed">Fixed range <code>{bp(current.split_width_bp)}</code></span>
+            </div>
           </div>
         </div>
       </section>
@@ -166,18 +168,18 @@ function CrisisReplay({ replay, demo, recoveryTolerance }: {
             <p>Fixed range <span>{recoveredTrades(summary.recovery_trades_split_observed, fixed, displayedFrame, last, toleranceShort)}</span></p>
           </div>
         </section>
+        <div className="caption-cards" aria-label="Replay phases">
+          <div className={phase === "before" ? "current" : undefined} aria-current={phase === "before" ? "step" : undefined}>
+            <strong>Before</strong><p>Measured coverage leading up to the shock</p>
+          </div>
+          <div className={phase === "shock" ? "current" : undefined} aria-current={phase === "shock" ? "step" : undefined}>
+            <strong>The shock</strong><p>{shockText}</p>
+          </div>
+          <div className={phase === "recovery" ? "current" : undefined} aria-current={phase === "recovery" ? "step" : undefined}>
+            <strong>Recovery</strong><p>{recoveryText}</p>
+          </div>
+        </div>
       </aside>
-    </div>
-    <div className="caption-cards" aria-label="Replay phases">
-      <div className={phase === "before" ? "current" : undefined} aria-current={phase === "before" ? "step" : undefined}>
-        <strong>Before</strong><p>Measured coverage leading up to the shock.</p>
-      </div>
-      <div className={phase === "shock" ? "current" : undefined} aria-current={phase === "shock" ? "step" : undefined}>
-        <strong>The shock</strong><p>{shockText}</p>
-      </div>
-      <div className={phase === "recovery" ? "current" : undefined} aria-current={phase === "recovery" ? "step" : undefined}>
-        <strong>Recovery</strong><p>{recoveryText}</p>
-      </div>
     </div>
     <p className="sr-only" role="status">{caption}</p>
     <div className="replay-controls-bar" aria-label="Replay controls">

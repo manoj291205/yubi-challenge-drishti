@@ -78,7 +78,7 @@ function CalibrationResults({ summary, alphas, openConfig }: {
     <div className="cal-grid">
       <section className="panel" data-tour="reliability">
         <p className="eyebrow">Promised vs actual</p>
-        <h2>Promises checked against trades.</h2>
+        <h2>Promises checked against trades</h2>
         <ReliabilityChart points={reliability.map(({ nominal, empirical, ci_low, ci_high }) =>
           ({ nominal, empirical, low: ci_low, high: ci_high }))} />
         <p className="caption">The diagonal is the promised rate. Bars show the 95% Clopper–Pearson interval.</p>

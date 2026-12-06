@@ -112,7 +112,7 @@ export function FanChart({ points, point, tier }: {
   if (!points.length) return <p>No intervals available.</p>;
   const axis = lensAxis([...points.flatMap(({ band }) => band ?? []), ...(point === undefined ? [] : [point])]);
   return <>
-    {point !== undefined && <p className="caption">Pupil: today’s fair price, held as the reference across horizons.</p>}
+    {point !== undefined && <p className="caption">The dot is today’s fair price, held fixed across horizons</p>}
     <div className="fan-lenses" role="group" aria-label="Lower and upper clean-price bounds by horizon">
       {points.map(({ day, band }) => <div className="fan-lens" key={day}>
         <code>{horizonDays(day)}</code>
@@ -215,7 +215,7 @@ export function CoverageRace({ replay, frame }: { replay: Schema["CrisisReplay"]
           const value = current?.[key];
           return value == null ? "" : `${name} ${pct(value)}`;
         },
-        color: key.startsWith("tracker") ? colors.blueText : colors.reviewText,
+        color: key.startsWith("tracker") ? colors.modelText : colors.baselineText,
         fontSize: 11,
       },
       labelLayout: { moveOverlap: "shiftY" as const },

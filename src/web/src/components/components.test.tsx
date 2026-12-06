@@ -12,7 +12,7 @@ describe("valuation components", () => {
   it.each(["auto", "review", "challenge"] as const)("labels the %s tier", (tier) => {
     const markup = renderToStaticMarkup(<TierBadge tier={tier} />);
     expect(markup).toContain(`tier--${tier}`);
-    expect(markup).toContain(`</svg>${tier[0].toUpperCase() + tier.slice(1)}`);
+    expect(markup).toContain(`>${tier[0].toUpperCase() + tier.slice(1)}</span>`);
   });
   it("renders the priced-like states", () => {
     expect(renderToStaticMarkup(<PricedLikeBadge pricedLike={null} />)).toContain("n/a");
