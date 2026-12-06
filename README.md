@@ -59,10 +59,10 @@ To run on other data, put these five CSV files in a folder (Parquet works too). 
 Months before your data are skipped. The crisis replay is produced only when the backtest spans `scenarios.ilfs.start_date`; set `YUBI__scenarios__ilfs__start_date=...` to a shock date in your data. Then run:
 
 ```
-DATA_DIR=path/to/folder make run
+make run DATA_DIR=path/to/folder
 ```
 
-`make run` mounts the folder read-only into the container. Without `make`: `docker run --rm -p 8000:8000 -v /abs/path/to/folder:/judge-data:ro -e DATA_DIR=/judge-data yubi-p2`.
+This form works from PowerShell, cmd and sh; a relative path is taken from the repo folder, and a path with spaces needs quotes. `make run` mounts the folder read-only into the container, and `HOST_PORT=8080` serves on another port if 8000 is taken. Without `make`: `docker run --rm -p 8000:8000 -v /abs/path/to/folder:/judge-data:ro -e DATA_DIR=/judge-data yubi-p2`.
 
 Set `YUBI__data__source=synthetic` to generate a market instead. Any config key can be overridden as `YUBI__section__key=value` (see `.env.example`).
 

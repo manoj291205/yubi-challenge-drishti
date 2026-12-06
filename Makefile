@@ -2,11 +2,18 @@
 
 IMAGE ?= yubi-p2
 
+# The run recipe uses make functions, not shell syntax, so it works the same from sh (Linux,
+# macOS, Git Bash) and from Windows cmd or PowerShell. A relative DATA_DIR is taken from this
+# folder, and the quotes keep a path with spaces whole. MSYS_NO_PATHCONV stops Git Bash
+# rewriting /app/judge-data into a Windows path.
+HOST_PORT ?= 8000
+DATA_HEAD = $(firstword $(subst \,/,$(DATA_DIR)))
+DATA_PATH = $(if $(or $(filter /%,$(DATA_HEAD)),$(findstring :/,$(DATA_HEAD))),$(DATA_DIR),$(CURDIR)/$(DATA_DIR))
+
+run: export MSYS_NO_PATHCONV = 1
 run:
 	docker build -t $(IMAGE) .
-	MSYS_NO_PATHCONV=1 docker run --rm -p 8000:8000 \
-		$(if $(DATA_DIR),-v "$$(cd "$(DATA_DIR)" && (pwd -W 2>/dev/null || pwd))":/app/judge-data:ro -e DATA_DIR=judge-data) \
-		$(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
+	docker run --rm -p $(HOST_PORT):8000 $(if $(DATA_DIR),-v "$(DATA_PATH):/app/judge-data:ro" -e DATA_DIR=judge-data) $(foreach v,$(filter YUBI__%,$(.VARIABLES)),-e $(v)=$($(v))) $(IMAGE)
 
 web:
 	cd src/web && npm ci --no-audit --no-fund && npm run build
@@ -21,8 +28,7 @@ pipeline:
 benchmarks:
 	uv run python -m valuation.pipeline --no-serve --docs
 
-test:
-	@test -f src/web/dist/index.html || $(MAKE) web
+test: $(if $(wildcard src/web/dist/index.html),,web)
 	uv run pytest -q --hypothesis-profile=ci --cov
 
 stress:
